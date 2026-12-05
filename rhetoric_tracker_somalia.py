@@ -1,6 +1,6 @@
 """
 Somalia Rhetoric & Pressure Tracker — Asifah Analytics
-version: 1.0.0 — July 20, 2026  |  Africa backend (asifah-africa-backend.onrender.com)
+version: 1.2.0 — Dec 5, 2026 (foreign 'al-Shabaab' filter: Mozambique's IS province and Al-Shabab FC no longer score as Somalia; v1.0.0 July 20, 2026)  |  Africa backend (asifah-africa-backend.onrender.com)
 
 Somalia is a JUNCTION, not a country tracker: a crossing-point where three
 existing wheels intersect (Turkey / Russia / Bab-el-Mandeb-Houthi) plus an
@@ -906,8 +906,71 @@ def fetch_rhetoric_articles(days=3):
         print(f"[Somalia Rhetoric] Dedup: {len(articles) - len(deduped)} duplicate URLs dropped")
     articles = deduped
 
+    # ── v1.2.0 (Dec 5 2026): NOT EVERY "AL-SHABAAB" IS SOMALIA'S ──
+    articles = _drop_foreign_shabaab(articles)
+
     print(f"[Somalia Rhetoric] Total articles: {len(articles)}")
     return articles
+
+
+# ============================================
+# v1.2.0 (Dec 5 2026) -- FOREIGN "AL-SHABAAB" FILTER
+# ============================================
+# Two other things share the name, and both were reaching this tracker through
+# the global "al-Shabaab" Google News feed and the bare 'shabaab' keyword:
+#   1. Mozambique's insurgents. Locals call them "al-Shabaab", but they are the
+#      Islamic State's Mozambique province -- not Somalia's al-Qaeda affiliate.
+#      They have their own tracker (rhetoric_tracker_mozambique, 5 Dec 2026).
+#   2. Al-Shabab FC, the Riyadh football club.
+# An item is dropped ONLY when it names one of those AND names nothing Somali.
+# A story about both countries stays (that is Somalia news too).
+SOMALIA_ANCHORS = [
+    'somalia', 'somali', 'somalis', 'soomaaliya', 'somaliland', 'mogadishu', 'muqdisho', 'puntland',
+    'jubaland', 'galmudug', 'hirshabelle', 'south west state', 'kismayo', 'baidoa', 'beledweyne',
+    'bosaso', 'garowe', 'hargeisa', 'berbera', 'lower shabelle', 'middle shabelle', 'gedo', 'bakool',
+    'hiraan', 'mudug', 'aussom', 'amisom', 'atmis', 'turksom', 'hassan sheikh', 'amniyat',
+    'harakat al-shabaab', 'ahmed diriye', 'al-qaeda', 'al qaeda',
+    '\u0627\u0644\u0635\u0648\u0645\u0627\u0644', '\u0645\u0642\u062f\u064a\u0634\u0648',
+]
+MOZAMBIQUE_MARKERS = [
+    'mozambique', 'mozambican', 'moçambique', 'mocambique', 'cabo delgado', 'mocímboa', 'mocimboa',
+    'macomia', 'montepuez', 'mueda', 'muidumbe', 'nangade', 'ancuabe', 'meluco', 'quissanga', 'balama',
+    'namuno', 'niassa', 'afungi', 'ansar al-sunna', 'ahlu sunnah', 'iscap', 'is-mozambique',
+    'islamic state mozambique', 'rwandan troops', 'totalenergies',
+]
+FOOTBALL_MARKERS = [
+    'al-shabab fc', 'al shabab fc', 'al-shabab club', 'saudi pro league', 'roshn', 'al-hilal', 'al hilal',
+    'al-nassr', 'al nassr', 'al-ittihad', 'al-ahli', 'ronaldo', 'kick-off', 'goalkeeper', 'striker',
+    'midfielder', 'league match', 'afc champions',
+]
+_FOREIGN_SHABAAB_LAST = {'mozambique': 0, 'football': 0, 'examples': []}
+
+
+def _drop_foreign_shabaab(articles):
+    kept = []
+    stats = {'mozambique': 0, 'football': 0, 'examples': []}
+    for a in articles:
+        body = ' %s %s ' % ((a.get('title') or '').lower(), (a.get('description') or '').lower())
+        if any(t in body for t in SOMALIA_ANCHORS):
+            kept.append(a)
+            continue
+        why = None
+        if any(t in body for t in MOZAMBIQUE_MARKERS):
+            why = 'mozambique'
+        elif any(t in body for t in FOOTBALL_MARKERS):
+            why = 'football'
+        if why:
+            stats[why] += 1
+            if len(stats['examples']) < 5:
+                stats['examples'].append({'why': why, 'title': (a.get('title') or '')[:120]})
+            continue
+        kept.append(a)
+    _FOREIGN_SHABAAB_LAST.clear()
+    _FOREIGN_SHABAAB_LAST.update(stats)
+    if stats['mozambique'] or stats['football']:
+        print(f"[Somalia Rhetoric] Foreign al-Shabaab dropped: {stats['mozambique']} Mozambique, "
+              f"{stats['football']} football")
+    return kept
 
 
 # ============================================
@@ -1549,6 +1612,7 @@ def run_somalia_rhetoric_scan(days=3):
 
     # Assemble result
     result = {
+        'foreign_shabaab_dropped': dict(_FOREIGN_SHABAAB_LAST),
         'success': True,
         'country': 'somalia',
         'theatre': 'Somalia / Horn of Africa',
