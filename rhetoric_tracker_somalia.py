@@ -1405,6 +1405,27 @@ def _write_crosstheater_signal(result, theatre_summary):
         }
         _redis_set(CANONICAL_KEY, canonical, ttl=14 * 3600)
 
+        # ── Key 3 (v1.2.0, Dec 5 2026): the NON-STATE wheels ──
+        # al-Shabaab is al-Qaeda's affiliate; IS-Somalia (Puntland) is an
+        # Islamic State province. Each gets its OWN vector level -- never the
+        # theatre level, which al-Shabaab mostly sets (spoke_wheel_reader
+        # v1.7.0 refuses a non-state spoke without a group-specific signal).
+        _now = datetime.now(timezone.utc).isoformat()
+        for _hub, _vec, _cls, _name in (('aq', 'shabaab_max', 'affiliate', 'al-Shabaab (al-Qaeda affiliate)'),
+                                        ('isis', 'isis_max', 'province', 'IS-Somalia (Islamic State province)')):
+            _lv = int(theatre_summary.get(_vec, 0) or 0)
+            _sil = shabaab_silent if _hub == 'aq' else False
+            _redis_set('spoke:%s:somalia' % _hub, {
+                'ts': _now, 'hub': _hub, 'country': 'somalia', 'level': _lv,
+                'node_class': _cls, 'relationship': _cls,
+                'top_signal': ('Somalia: %s at L%d%s' % (_name, _lv,
+                               ' -- claims have gone SILENT (silence is the signal)' if _sil else ''))[:180],
+                'why': ('Al-Shabaab is al-Qaeda\'s largest affiliate by territory.' if _hub == 'aq' else
+                        'IS-Somalia, based in Puntland\'s Cal Miskaad mountains, is an Islamic State province.'),
+                'theatre_level': theatre_level, 'silent': _sil,
+                'source': 'rhetoric_tracker_somalia',
+            }, ttl=30 * 3600)
+
         print(f"[Somalia Rhetoric] \u2705 Junction fingerprint written "
               f"(collective + canonical); wheels active: "
               f"{convergence['active_wheels'] or 'none'}")

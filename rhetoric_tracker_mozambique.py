@@ -64,6 +64,7 @@ WHEELS (spokes written by this tracker)
     spoke:china:mozambique    resource_client   (CNPC in Area 4; yuan debt)
     spoke:uae:mozambique      investment_partner (XRG / ADNOC in Area 4)
     spoke:russia:mozambique   security_courtship (silent thread)
+    spoke:isis:mozambique     province          (Islamic State network -- v1.0.1)
 
 RIPPLE CHAINS (Rachel's standing rule)
     Every actor carries what it touches at four scales -- the country, the
@@ -107,7 +108,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print('[Mozambique Rhetoric] feedparser unavailable -- RSS disabled')
 
-MODULE_VERSION = '1.0.0'
+MODULE_VERSION = '1.0.1'   # Dec 5 2026 (b): writes spoke:isis:mozambique (Islamic State network wheel)
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -442,17 +443,17 @@ SPOKES_OUT = {
                'why': 'CNPC in Area 4 through Mozambique Rovuma Venture; about $1.4B of Chinese debt moved into yuan in 2026.'},
     'uae':    {'actor': 'uae_gulf', 'node_class': 'investment_partner',
                'why': 'XRG (ADNOC) holds 10% of Area 4.'},
+    # v1.0.1 Dec 5 2026: the Islamic State network wheel exists (spoke_wheel_reader v1.7.0).
+    'isis':   {'actor': 'is_mozambique', 'node_class': 'province',
+               'why': ('IS-Mozambique (locally "al-Shabaab") is an Islamic State province -- not Somalia\'s '
+                       'al-Qaeda-aligned al-Shabaab.')},
     'russia': {'actor': 'russia_silent', 'node_class': 'security_courtship',
                'why': ('Wagner in Cabo Delgado in 2019 (left after losses); Lavrov offered security cooperation in '
                        'Maputo on 9 Jul 2026. Written every scan at its real level -- usually quiet, which is the '
                        'reading.')},
 }
-# Planned, not yet written: is_mozambique -> the IS-Africa hub (NEVER the AQ hub).
-SPOKES_PENDING = {
-    'is_africa': {'actor': 'is_mozambique', 'node_class': 'province',
-                  'note': ('Waits for non-state hub support in spoke_wheel_reader. IS-Mozambique is an Islamic '
-                           'State province; Somalia\'s al-Shabaab is al-Qaeda. Never the AQ hub.')},
-}
+# v1.0.1: nothing pending -- is_mozambique writes to the 'isis' wheel above (never 'aq').
+SPOKES_PENDING = {}
 
 
 # ════════════════════════════════════════════════════════════
