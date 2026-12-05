@@ -22,7 +22,7 @@ THREE LENSES
     1. THE WHEEL (read, not re-scored). spoke_wheel_reader.read_wheel('rwanda')
        reads what the SPOKE trackers say: CAR (security_partner), the DRC
        (proxy_backing -- contested, attributed) and Mozambique (security_partner;
-       NOT REPORTING until the Mozambique tracker ships). Convergence = two or
+       live from 5 Dec 2026 -- rhetoric_tracker_mozambique). Convergence = two or
        more spokes lit.
     2. THE HUB LENS. This tracker's own actors read the same relationships from
        Kigali's side (car_mission, mozambique_mission, drc_file). Shown beside
@@ -85,7 +85,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print('[Rwanda Rhetoric] feedparser unavailable -- RSS disabled')
 
-MODULE_VERSION = '1.0.0'
+MODULE_VERSION = '1.0.1'   # Dec 5 2026: the Mozambique spoke is live -- bullet and spoke fingerprint read updated
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -1205,7 +1205,7 @@ def _read_spoke_fingerprints():
         v = _redis_get('crosstheater:%s:fingerprint' % c)
         if v:
             out[c] = {'theatre_level': v.get('theatre_level'), 'kinetic_level': v.get('kinetic_level'),
-                      'deal_state': v.get('deal_state'), 'ts': v.get('ts')}
+                      'deal_state': v.get('deal_state'), 'fence_state': v.get('fence_state'), 'ts': v.get('ts')}
     return out
 
 
@@ -1409,8 +1409,8 @@ def _prose(theatre_level, home, actor_summaries, tripwires, export, wheel):
     if lvl('mozambique_mission') in _LIT:
         so_what.append({'weight': 0.85, 'actor': 'mozambique_mission', 'bullet': (
             'The Mozambique mission is in the news. It is the spoke that pays Rwanda\'s way -- political capital in '
-            'Maputo, with TotalEnergies and with donors -- and the one the Mozambique tracker will read from the '
-            'other side once it ships. Until then this is the hub\'s lens only.')})
+            'Maputo, with TotalEnergies and with donors. The Mozambique tracker reads the same deployment from '
+            'Maputo\'s side as the guard on the LNG fence -- see its fence-vs-field read on the wheel.')})
     if lvl('burundi_strand') in _LIT or 'interstate_clash_burundi' in tw_ids:
         so_what.append({'weight': 0.8, 'actor': 'burundi_strand', 'bullet': (
             'Burundi is above baseline. No relations since January 2024, Burundian troops on Kinshasa\'s side in '

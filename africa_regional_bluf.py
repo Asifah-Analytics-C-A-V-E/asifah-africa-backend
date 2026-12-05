@@ -89,7 +89,7 @@ except ImportError:
 # ONE version string, read by the payload, the debug route and every log line.
 # Three hand-maintained copies is how this file spent weeks reporting v1.0.0
 # in /debug while the payload said v1.0.1.
-MODULE_VERSION = '1.2.7'   # Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
+MODULE_VERSION = '1.2.8'   # Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
 
 UPSTASH_REDIS_URL   = (os.environ.get('UPSTASH_REDIS_URL')
                        or os.environ.get('UPSTASH_REDIS_REST_URL') or '')
@@ -126,6 +126,10 @@ TRACKER_KEYS = {
                                             # hub-first). Reads its own wheel (CAR, DRC, Mozambique) via
                                             # spoke_wheel_reader; export-vs-pressure axis; L5 only from the
                                             # home-soil ladder. Writes spoke:us:rwanda and spoke:china:rwanda.
+    'mozambique':   'rhetoric:mozambique:latest', # v1.0 Dec 5 2026 -- the Rwanda wheel's third spoke. Two kinetic
+                                            # ladders (the FIELD = Cabo Delgado and beyond, standing since 2017;
+                                            # the FENCE = the LNG perimeter), fence-vs-field axis, Rovuma LNG
+                                            # FID gate. Writes spokes on Rwanda, US, China, UAE and Russia.
     # 'ethiopia':     'rhetoric:ethiopia:latest',
     # 'nigeria':      'rhetoric:nigeria:latest',
 }
@@ -139,6 +143,7 @@ THEATRE_FLAGS = {
     'car':          '\U0001F1E8\U0001F1EB',  # CF
     'drc':          '\U0001F1E8\U0001F1E9',  # CD
     'rwanda':       '\U0001F1F7\U0001F1FC',  # RW
+    'mozambique':   '\U0001F1F2\U0001F1FF',  # MZ
     'ethiopia':     '\U0001F1EA\U0001F1F9',  # ET
     'nigeria':      '\U0001F1F3\U0001F1EC',  # NG
 }
@@ -152,6 +157,7 @@ THEATRE_DISPLAY = {
     'car':          'CENTRAL AFRICAN REPUBLIC',
     'drc':          'DR CONGO',
     'rwanda':       'RWANDA',
+    'mozambique':   'MOZAMBIQUE',
     'ethiopia':     'ETHIOPIA',
     'nigeria':      'NIGERIA',
 }
@@ -387,6 +393,10 @@ STANDING_INSURGENCIES = {
     # v1.2.5 Nov 27 2026 -- DRC: the eastern war (South Kivu, North Kivu, Ituri). M23's
     # current campaign dates to 2021-22; armed conflict in the east to the 1990s.
     'drc':   'war in the east on three fronts (South Kivu, North Kivu, Ituri), the M23 campaign running since 2021',
+    # v1.2.8 Dec 5 2026 -- Mozambique: the IS-Mozambique insurgency in Cabo Delgado (since Oct 2017).
+    # Only the FIELD front is standing; the FENCE (LNG perimeter) is not, so an attack on the fence
+    # always reads as news, never as condition.
+    'mozambique': 'the Islamic State insurgency in Cabo Delgado (the field), running since October 2017',
 }
 STANDING_INSURGENCY_STATE = {
     0: 'insurgency continuing: no reporting reached the scanners (unread, not calm)',
