@@ -348,6 +348,23 @@ COUNTRY_CONFIG = {
         'capital':      'Maputo',
         'franco':       False,
     },
+    # ── Dec 6 2026: coastal West Africa pair (matches app.py v1.5.2) ──
+    # Two sub-themes each on purpose: every sub-theme is one Brave query
+    # per day (22h cache), and Brave runs on the free tier.
+    'cote_d_ivoire': {
+        'display_name': "C\u00f4te d'Ivoire",
+        'gdelt_terms':  '"Ivory Coast" OR Abidjan OR Ouattara',
+        'sub_themes':   ['Ouattara succession', 'cocoa'],
+        'capital':      'Abidjan',
+        'franco':       True,
+    },
+    'ghana': {
+        'display_name': 'Ghana',
+        'gdelt_terms':  'Ghana OR Accra OR Mahama',
+        'sub_themes':   ['cedi gold economy', 'Bawku northern border'],
+        'capital':      'Accra',
+        'franco':       False,
+    },
 }
 
 
@@ -729,6 +746,13 @@ def _build_match_terms(country_id):
         terms.update(['sudan', 'khartoum', 'darfur', 'rsf'])
     elif country_id == 'burkina_faso':
         terms.update(['burkina', 'ouagadougou', 'burkinabe'])
+    elif country_id == 'cote_d_ivoire':
+        # 'c\u00f4te' alone would match French "c\u00f4te" (coast) anywhere -- drop it
+        terms.discard('c\u00f4te')
+        terms.update(['ivory coast', 'ivorian', "cote d'ivoire", "c\u00f4te d'ivoire",
+                      'abidjan', 'ouattara', 'ivoirien'])
+    elif country_id == 'ghana':
+        terms.update(['ghanaian', 'mahama', 'cocobod', 'bawku', 'kumasi'])
     return terms
 
 
@@ -1116,6 +1140,6 @@ def register_africa_articles_endpoints(app, start_scheduler=True):
 # ============================================================
 # MODULE METADATA
 # ============================================================
-__version__   = '1.0.3'
+__version__   = '1.0.4'   # Dec 6 2026: Ghana + Cote d'Ivoire (article tabs on the new stability pages)
 __module_id__ = 'africa_article_gatherer'
 print(f'[Africa Article Gatherer] Module loaded -- v{__version__}')
