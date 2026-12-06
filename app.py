@@ -12,6 +12,11 @@ v1.1 EXPANSION (Jul 2026, +6 countries -- 20 total):
   CAR 62, Chad 58, Mozambique 48, Guinea 45, Madagascar 45,
   Equatorial Guinea 40 (base conflict pct, calibrated Jul 18 2026)
 
+v1.5.2 (Dec 5 2026, +2 countries -- 22 total):
+  Cote d'Ivoire 35, Ghana 25 -- the coastal West Africa pair: the
+  world's #1 and #2 cocoa producers, and the states the Sahel jihadist
+  push (JNIM / IS Sahel) would reach next if it turns south.
+
 DELIBERATELY EXCLUDED (canonical in MENA):
   Morocco, Libya, Egypt -- live in asifah-backend (ME) and are
   mirrored on the Africa dashboard via Redis fingerprint linkage.
@@ -367,9 +372,13 @@ RENDER_DEPLOY_TAG  = 'asifa-africa-backend'
 # July. A version that disagrees with itself cannot answer "which build is
 # live?", which is the only question it exists to answer.
 # Both now derive from this line. Bump it here and every surface follows.
-AFRICA_BACKEND_VERSION = '1.5.1'
+AFRICA_BACKEND_VERSION = '1.5.2'
 ASIFAH_USER_AGENT = (f"AsifahAnalytics-AF/{AFRICA_BACKEND_VERSION} "
                      f"(OSINT monitoring tool; +https://asifahanalytics.com)")
+
+# ── v1.5.2 (Dec 5 2026) Ghana + Cote d'Ivoire join COUNTRY_CONFIG (scan
+#    loop, dashboard, travel advisories GH / IV). Slugs: 'ghana' and
+#    'cote_d_ivoire' (pages ghana-stability.html, cote_d_ivoire-stability.html).
 
 # ── v1.5.1 (Nov 6 2026) card scores, same contract as the ME backend 3.9.0:
 #    * stored scores live 36h in Upstash (was 12h -- the SAME length as the
@@ -1613,6 +1622,102 @@ COUNTRY_CONFIG = {
     },
 
     # ────────────────────────────────────────────────────────────
+    # v1.5.2 (Dec 5 2026) -- coastal West Africa pair.
+    'cote_d_ivoire': {
+        'name':              "C\u00f4te d'Ivoire",
+        'flag':              '\U0001f1e8\U0001f1ee',  # CI flag
+        'base_conflict_pct': 35,
+        'context': ("Ouattara (84) won a 4th term Oct 2025; brother T\u00e9n\u00e9 "
+                    "Birahima Ouattara made vice PM + defence minister Jan 2026 -- "
+                    "succession is the open question. World #1 cocoa and cashew "
+                    "producer; Baleine offshore oil rising. North (Savanes, Zanzan, "
+                    "Como\u00e9) borders the JNIM belt; no attacks since 2021 "
+                    "(as of Dec 2026)."),
+        'labels': {
+            'low':    'Stable / growth baseline',
+            'medium': 'Political or border pressure',
+            'high':   'Succession stress / northern incursions',
+            'surge':  'Political crisis / jihadist front opens',
+        },
+        'gdelt_queries_en': [
+            'ivory coast ouattara', 'ivory coast cocoa',
+            'ivory coast jihadist north', 'ivory coast abidjan protests',
+        ],
+        'gdelt_queries_fr': [
+            "Cote d'Ivoire Ouattara",
+            "Cote d'Ivoire cacao",
+            "Cote d'Ivoire nord jihadistes",
+            "Abidjan manifestations opposition",
+        ],
+        'newsapi_queries': [
+            'Ivory Coast Ouattara',
+            'Ivory Coast cocoa',
+            'Ivory Coast jihadist border',
+            "Cote d'Ivoire politics",
+        ],
+        'rss_feeds': [
+            'https://news.google.com/rss/search?q=%22ivory+coast%22+OR+%22cote+d%27ivoire%22+OR+ouattara&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=%22c%C3%B4te+d%27ivoire%22+OR+abidjan+OR+ouattara&hl=fr&gl=CI&ceid=CI:fr',
+        ],
+        'keywords_escalation': [
+            'attack northern ivory coast', 'jihadists ivory coast',
+            'kafolo', 'tougbo', 'jnim ivory coast',
+            'protesters killed abidjan', 'opposition arrested ivory coast',
+            'mutiny ivory coast', 'coup attempt ivory coast',
+            'attaque nord cote d\'ivoire', 'cocoa smuggling crackdown',
+        ],
+        'keywords_deescalation': [
+            'opposition dialogue ivory coast', 'prisoners released ivory coast',
+            'ivory coast reconciliation', 'cocoa farmgate price raised',
+        ],
+    },
+
+    # ────────────────────────────────────────────────────────────
+    'ghana': {
+        'name':              'Ghana',
+        'flag':              '\U0001f1ec\U0001f1ed',  # GH flag
+        'base_conflict_pct': 25,
+        'context': ("Mahama government (since Jan 2025) in IMF-programme recovery; "
+                    "redesigned cedi notes in circulation from 1 Dec 2026; "
+                    "Gold Board now channels gold-for-FX. Africa's #1 gold and "
+                    "world #2 cocoa producer. Risks: galamsey (illegal mining), "
+                    "Bawku chieftaincy conflict, northern border with Burkina "
+                    "(JNIM) (as of Dec 2026)."),
+        'labels': {
+            'low':    'Democratic / recovery baseline',
+            'medium': 'Economic or local-conflict pressure',
+            'high':   'Northern spillover / unrest',
+            'surge':  'Jihadist front opens / political crisis',
+        },
+        'gdelt_queries_en': [
+            'ghana mahama', 'ghana cedi gold', 'ghana cocoa cocobod',
+            'ghana bawku conflict', 'ghana galamsey',
+        ],
+        'gdelt_queries_fr': [
+            'Ghana Mahama', 'Ghana frontiere Burkina jihadistes',
+        ],
+        'newsapi_queries': [
+            'Ghana Mahama economy',
+            'Ghana cedi',
+            'Ghana cocoa Cocobod',
+            'Ghana Bawku',
+        ],
+        'rss_feeds': [
+            'https://news.google.com/rss/search?q=ghana+mahama+OR+cedi+OR+cocobod+OR+bawku&hl=en&gl=GH&ceid=GH:en',
+        ],
+        'keywords_escalation': [
+            'bawku clashes', 'bawku killed', 'curfew bawku',
+            'jihadists ghana', 'attack northern ghana', 'jnim ghana',
+            'galamsey clashes', 'protesters killed ghana',
+            'cedi crisis', 'coup attempt ghana',
+        ],
+        'keywords_deescalation': [
+            'bawku peace', 'bawku curfew lifted', 'cedi stabilises',
+            'cedi gains', 'imf review approved ghana',
+        ],
+    },
+
+    # ────────────────────────────────────────────────────────────
     'madagascar': {
         'name':              'Madagascar',
         'flag':              '\U0001f1f2\U0001f1ec',  # MG flag
@@ -2172,9 +2277,11 @@ _COUNTRY_DISPLAY_NAMES = {
     'burkina_faso':      'Burkina Faso',
     'car':               'Central African Republic',
     'chad':              'Chad',
+    'cote_d_ivoire':     "C\u00f4te d'Ivoire",
     'drc':               'Democratic Republic of Congo',
     'equatorial_guinea': 'Equatorial Guinea',
     'ethiopia':          'Ethiopia',
+    'ghana':             'Ghana',
     'guinea':            'Guinea',
     'kenya':             'Kenya',
     'madagascar':        'Madagascar',
@@ -2264,9 +2371,11 @@ AFRICA_TRAVEL_ADVISORY_CODES = {
     'burkina_faso':      ['UV'],   # Burkina Faso (FIPS — UV)
     'car':               ['CT'],   # Central African Republic (FIPS — CT)
     'chad':              ['CD'],   # Chad (FIPS — CD; NOT DRC, which is CG!)
+    'cote_d_ivoire':     ['IV'],   # Cote d'Ivoire (FIPS — IV, not CI = Chile!)
     'drc':               ['CG'],   # DRC (FIPS — Congo Kinshasa = CG)
     'equatorial_guinea': ['EK'],   # Equatorial Guinea (FIPS — EK)
     'ethiopia':          ['ET'],   # Ethiopia
+    'ghana':             ['GH'],   # Ghana
     'guinea':            ['GV'],   # Guinea (FIPS — GV; Guinea-Bissau = PU)
     'kenya':             ['KE'],   # Kenya
     'madagascar':        ['MA'],   # Madagascar (FIPS — MA; Morocco = MO)

@@ -47,6 +47,7 @@ AFRICA_COMMODITY_TARGETS = [
     'kenya', 'tanzania', 'ethiopia', 'somalia', 'nigeria',
     'mali', 'niger', 'burkina_faso', 'south_africa',
     'car',          # Nov 22 2026: the CAR page's commodity card was only working via its ME-direct fallback
+    'mozambique', 'ghana', 'cote_d_ivoire',   # Dec 5 2026
 ]
 
 # ── Upstash Redis (shared with main app.py) ──
