@@ -1,6 +1,6 @@
 """
 Sudan Rhetoric & Pressure Tracker — Asifah Analytics
-version: 1.1.0 — Nov 15, 2026 (spoke:russia:sudan + spoke:uae:sudan) | 1.0.0 — July 24, 2026  |  Africa backend (asifah-africa-backend.onrender.com)
+version: 1.2.0 — Dec 6, 2026 (the new plumbing via tracker_discipline: recency gate, voice-of lane, historical-year guard, two-outlet rule for L3+, L5 only from kinetic vectors, ripple chains) | 1.1.0 — Nov 15, 2026 (spoke:russia:sudan + spoke:uae:sudan) | 1.0.0 — July 24, 2026  |  Africa backend (asifah-africa-backend.onrender.com)
 
 Sudan is a HUB, not a peripheral country tracker: four wheels plug into Khartoum
 (Russia state-level + Wagner/Africa Corps, UAE, Egypt/KSA, Iran/Turkey), and
@@ -61,6 +61,79 @@ CROSS-TRACKER READS (compound risk layer):
 
 Endpoint: GET /api/rhetoric/sudan
 """
+SUDAN_TRACKER_VERSION = '1.2.0'
+
+# ── v1.2.0 (6 Dec 2026): ripple chains -- static, dated, never scored ──
+RIPPLES_AS_OF = '2026-12-06'
+RIPPLES = {
+    'saf_burhan': {
+        'country': 'The army (SAF) under Burhan holds Port Sudan, Khartoum and the east.',
+        'region': 'Egypt, Saudi Arabia, Turkey and Iran back the army to different degrees.',
+        'continent': 'The largest displacement crisis in the world.',
+        'globe': 'Port Sudan is the Red Sea gateway Russia wants a naval base in.',
+        'questions': ['Does the army trade the Port Sudan base for weapons?'],
+    },
+    'rsf_hemedti': {
+        'country': 'The RSF holds most of Darfur and pushes into Kordofan.',
+        'region': 'Supplied through Chad, Libya (Haftar) and the CAR, per UN panels.',
+        'continent': 'A militia with a gold economy running a parallel state.',
+        'globe': 'Gold sold through the Gulf finances the war.',
+        'questions': ['If the RSF holds Darfur, is Sudan partitioned in fact?'],
+    },
+    'russia_africa_corps': {
+        'country': 'Russia courts the army for Port Sudan while Haftar\'s Libya supplies the RSF.',
+        'region': 'Two Russian plugs pulling opposite ways.',
+        'continent': 'A Red Sea base would replace what Russia risks losing at Tartus.',
+        'globe': 'Naval reach into the Red Sea and Indian Ocean.',
+        'questions': ['Which Russian plug wins -- the state deal or the Haftar supply line?'],
+    },
+    'uae_axis': {
+        'country': 'Reported arms and drones to the RSF; gold out through the Gulf.',
+        'region': 'The UAE\'s Sudan role strains its ties with Egypt and Saudi Arabia.',
+        'continent': 'The Gulf as the war economy\'s clearing house.',
+        'globe': 'Pressure on Abu Dhabi in Washington and at the UN.',
+        'questions': ['Does pressure on the UAE change the RSF\'s supply?'],
+    },
+    'saf_patrons': {
+        'country': 'Egypt, Saudi Arabia, Turkey and Iran keep the army armed.',
+        'region': 'The Red Sea states choosing sides.',
+        'continent': 'Middle Eastern rivalries fought on African ground.',
+        'globe': 'Iranian drones in Sudan link it to the wider Iran file.',
+        'questions': ['Is Iran\'s role growing as its other fronts shrink?'],
+    },
+    'peace_track': {
+        'country': 'Talks come and go; neither side has accepted a ceasefire that holds.',
+        'region': 'Saudi, US and African mediation compete.',
+        'continent': 'The AU\'s credibility on African wars.',
+        'globe': 'A test of US mediation in Africa.',
+        'questions': ['Does a truce come before or after the fight for Kordofan?'],
+    },
+    'chad_border': {
+        'country': 'Darfur\'s refugees and the RSF\'s supply line both cross into Chad.',
+        'region': 'Chad\'s own stability is exposed.',
+        'continent': 'The Sahel and the Horn meet here.',
+        'globe': 'A refugee crisis donors are underfunding.',
+        'questions': ['Does the war cross the border into eastern Chad?'],
+    },
+    'south_sudan_corridor': {
+        'country': 'South Sudan\'s oil runs through Sudan\'s pipeline to Port Sudan.',
+        'region': 'War damage to the pipeline hits Juba\'s budget.',
+        'continent': 'Two fragile states tied by one pipe.',
+        'globe': 'Small oil volumes, big fiscal stakes for Juba.',
+        'questions': ['If the pipeline stops, does Juba\'s fragile peace hold?'],
+    },
+    'libya_haftar': {
+        'country': 'Supply routes from eastern Libya into Darfur.',
+        'region': 'Haftar\'s Libya links the Sahel, Sudan and Russia.',
+        'continent': 'The corridor that also feeds the Sahel.',
+        'globe': 'A Russia-aligned network supplying one side Russia\'s state does not back.',
+        'questions': ['Does the Libya route tighten or close?'],
+    },
+}
+UNASKED_QUESTION = ('The war is the headline. The unasked question: is Sudan being partitioned in fact -- and which '
+                    'outside power is buying which half?')
+VOICE_OF_EXTRA = {}
+
 
 import os
 import json
@@ -1665,7 +1738,26 @@ def _write_hub_spokes(theatre_summary, result):
                 'war_level': result.get('theatre_escalation_level', 0),
                 'trajectory': {'direction': tj.get('direction', 'holding'), 'level': lvl,
                                'confidence': tj.get('confidence', 'reported' if titles else 'no_evidence')},
-                'source': 'rhetoric_tracker_sudan v1.1.0',
+                'source': 'rhetoric_tracker_sudan v%s' % SUDAN_TRACKER_VERSION,
+            }, ttl=SPOKE_TTL)
+            print(f"[Sudan Rhetoric] spoke:{hub}:sudan written (L{lvl})")
+        except Exception as e:
+            print(f"[Sudan Rhetoric] spoke:{hub}:sudan write error: {str(e)[:120]}")
+
+    # ── v1.2.0 (6 Dec 2026): the army's patrons as their own spokes. The SAF-patron vector is
+    # sub-tagged by patron (Egypt / Saudi / Iran / Turkey); Iran and Turkey are wheels we run. ──
+    _pt = result.get('patron_subtags') or {}
+    for hub, why in (('turkey', 'Turkish drones and arms reported for the army (SAF); Ankara courts Port Sudan.'),
+                     ('iran', 'Iranian drones (Mohajer, Ababil) reported with the army (SAF) -- Iran\'s Red Sea angle.')):
+        try:
+            lvl = min(4, int(_pt.get(hub, 0) or 0))
+            _redis_set('spoke:%s:sudan' % hub, {
+                'ts': datetime.now(timezone.utc).isoformat(), 'hub': hub, 'country': 'sudan', 'level': lvl,
+                'node_class': 'arms_client', 'relationship': 'arms_client',
+                'top_signal': ('Sudan: %s support to the army reported at L%d.' % (hub.capitalize(), lvl) if lvl >= 2 else
+                               'Sudan: no %s arms reporting this window. Unread, not calm.' % hub.capitalize()),
+                'why': why, 'items': 0, 'war_level': result.get('theatre_escalation_level', 0),
+                'source': 'rhetoric_tracker_sudan v%s' % SUDAN_TRACKER_VERSION,
             }, ttl=SPOKE_TTL)
             print(f"[Sudan Rhetoric] spoke:{hub}:sudan written (L{lvl})")
         except Exception as e:
@@ -1807,7 +1899,33 @@ def run_sudan_rhetoric_scan(days=3):
         # Deliberately does NOT write the cache: last-known-good survives.
         return payload
 
+    # ── v1.2.0: recency gate + voice-of lane (tracker_discipline) ──
+    _voice_of, _recency, _discipline = [], {'note': 'tracker_discipline not installed'}, {}
+    try:
+        import tracker_discipline as _TD
+        articles, _voice_of, _recency = _TD.prepare(articles, days, extra_voice=VOICE_OF_EXTRA)
+    except ImportError:
+        _TD = None
     actor_results, theatre_summary = classify_articles(articles)
+    # ── v1.2.0: historical guard + two-outlet rule, BEFORE the co-occurrence matcher (which only raises) ──
+    if _TD:
+        try:
+            _discipline = _TD.gate_vectors(articles, [
+                ('kinetic_max', 'kinetic_score', KINETIC_TRIGGERS),
+                ('russia_plug_max', 'russia_plug_score', RUSSIA_PLUG_TRIGGERS),
+                ('uae_axis_max', 'uae_axis_score', UAE_AXIS_TRIGGERS),
+                ('saf_patron_max', 'saf_patron_score', SAF_PATRON_TRIGGERS),
+                ('spillover_south_max', 'spillover_south_score', SPILLOVER_SOUTH_TRIGGERS),
+                ('spillover_west_max', 'spillover_west_score', SPILLOVER_WEST_TRIGGERS),
+                ('libya_haftar_max', 'libya_haftar_score', LIBYA_HAFTAR_TRIGGERS)],
+                theatre_summary, actor_results,
+                ['kinetic_score', 'russia_plug_score', 'uae_axis_score', 'saf_patron_score',
+                 'spillover_south_score', 'spillover_west_score', 'libya_haftar_score'])
+            _held = [k for k, v in _discipline.items() if v['held_by_two_outlet_rule']]
+            if _held:
+                print('[Sudan Rhetoric] Two-outlet rule held: %s' % ', '.join(_held))
+        except Exception as _e:
+            print('[Sudan Rhetoric] discipline gate failed (non-fatal): %s' % str(_e)[:120])
 
     # ── v1.2.0 (Nov 2 2026): CO-OCCURRENCE MATCHING (africa_signal_matcher) ──
     # The exact-phrase triggers above almost never fire on real headlines
@@ -1858,9 +1976,11 @@ def run_sudan_rhetoric_scan(days=3):
     max_spillover_south = theatre_summary['spillover_south_max']
     max_spillover_west  = theatre_summary['spillover_west_max']
     max_libya_haftar    = theatre_summary['libya_haftar_max']
+    # v1.2.0: L5 only from the KINETIC vectors (the war itself and its spillover into Chad / South Sudan).
+    # Patrons, Russia's base deal, the UAE axis and the Libya route are pressures that stop at L4.
     theatre_escalation_level = max(
-        max_kinetic, max_russia_plug, max_uae_axis, max_saf_patron,
-        max_spillover_south, max_spillover_west, max_libya_haftar,
+        max_kinetic, max_spillover_south, max_spillover_west,
+        min(4, max(max_russia_plug, max_uae_axis, max_saf_patron, max_libya_haftar)),
     )
 
     spec_scores = theatre_summary.get('specificity_scores', [])
@@ -2000,6 +2120,34 @@ def run_sudan_rhetoric_scan(days=3):
             result['top_signals'] = []
     else:
         result['top_signals'] = []
+
+    # ── v1.2.0: the new-plumbing fields (read by the page extras, the country voice and the BLUF) ──
+    result['version'] = SUDAN_TRACKER_VERSION
+    result['theatre_level'] = result.get('theatre_escalation_level', 0)
+    result['country_display'] = 'Sudan'
+    result['discipline'] = _discipline
+    result['recency'] = _recency
+    _kin = max(max_kinetic, max_spillover_south, max_spillover_west)
+    result['l5_gate'] = {
+        'kinetic': _kin >= 5, 'any': result['theatre_level'] >= 5,
+        'reason': ('The war ladder reached L5 on two or more outlets (a city falls, an offensive on a new region, or '
+                   'a mass atrocity).' if _kin >= 5 else
+                   'No L5. For Sudan, L5 needs a city falling, a new offensive or a mass atrocity reported by two or '
+                   'more outlets. The war is long-running (since April 2023): its tempo alone is L3-L4. Patrons, the '
+                   'Port Sudan base talks, the UAE axis and the Libya route stop at L4.')}
+    result['standing_fronts'] = ['saf_rsf_war']
+    result['voice_of_lane'] = {'label': 'Voice of Moscow -- watched, never scored', 'items': _voice_of,
+                               'note': ('Russian state media on Sudan. The army\'s and the RSF\'s own channels join '
+                                        'once their handles are verified. Weight 0.')}
+    result['ripple_map'] = RIPPLES
+    result['ripples_as_of'] = RIPPLES_AS_OF
+    try:
+        result['ripples_lit'] = _TD.lit_ripples(RIPPLES, actor_results) if _TD else []
+    except Exception:
+        result['ripples_lit'] = []
+    result['unasked_question'] = UNASKED_QUESTION
+    _sw = (result.get('interpretation') or {}).get('so_what') or {}
+    result['executive_summary'] = ' '.join(x for x in [_sw.get('scenario', ''), _sw.get('assessment', '')] if x)
 
     # ── Save cache + last-known-good ──
     _cache_bytes = len(json.dumps(result, default=str))
@@ -2181,7 +2329,7 @@ def register_sudan_rhetoric_endpoints(app):
         hum, com = _read_compound_layers()
         russia_hub = _read_russia_hub()
         return jsonify({
-            'module': 'rhetoric_tracker_sudan v1.0.0',
+            'module': 'rhetoric_tracker_sudan v%s' % SUDAN_TRACKER_VERSION,
             'redis_url_set': bool(UPSTASH_REDIS_URL),
             'redis_token_set': bool(UPSTASH_REDIS_TOKEN),
             'gdelt_available': GDELT_AVAILABLE,

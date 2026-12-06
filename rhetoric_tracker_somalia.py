@@ -1,6 +1,6 @@
 """
 Somalia Rhetoric & Pressure Tracker — Asifah Analytics
-version: 1.2.0 — Dec 5, 2026 (foreign 'al-Shabaab' filter: Mozambique's IS province and Al-Shabab FC no longer score as Somalia; v1.0.0 July 20, 2026)  |  Africa backend (asifah-africa-backend.onrender.com)
+version: 1.3.0 — Dec 6, 2026 (the new plumbing via tracker_discipline: recency gate, voice-of lane, historical-year guard, two-outlet rule for L3+, L5 only from kinetic vectors, ripple chains) | 1.2.0 — Dec 5, 2026 (foreign 'al-Shabaab' filter: Mozambique's IS province and Al-Shabab FC no longer score as Somalia; v1.0.0 July 20, 2026)  |  Africa backend (asifah-africa-backend.onrender.com)
 
 Somalia is a JUNCTION, not a country tracker: a crossing-point where three
 existing wheels intersect (Turkey / Russia / Bab-el-Mandeb-Houthi) plus an
@@ -39,6 +39,67 @@ EMISSION (emit once, consume many) — writes THREE keys:
 
 Endpoint: GET /api/rhetoric/somalia
 """
+
+SOMALIA_TRACKER_VERSION = '1.3.0'
+
+# ── v1.3.0 (6 Dec 2026): ripple chains -- static, dated, never scored ──
+RIPPLES_AS_OF = '2026-12-06'
+RIPPLES = {
+    'federal_govt': {
+        'country': 'Villa Somalia\'s authority rests on an electoral calendar disputed by the member states.',
+        'region': 'Mogadishu\'s quarrels with Somaliland and the member states draw in Ethiopia, Turkey and the Gulf.',
+        'continent': 'The AU\'s longest-running mission exists to keep this government standing.',
+        'globe': 'A weak centre on the Gulf of Aden is what lets piracy and al-Shabaab breathe.',
+        'questions': ['If the federal mandate dispute turns armed, who does the army follow?'],
+    },
+    'member_states': {
+        'country': 'Puntland and Jubaland run their own forces and foreign relations.',
+        'region': 'Kenya (Jubaland) and the UAE (Puntland, Berbera) have their own stakes.',
+        'continent': 'Federal fracture is the classic opening for an insurgency.',
+        'globe': 'Gulf money follows the member states, not Mogadishu.',
+        'questions': ['Does a member-state split pull troops off the al-Shabaab front?'],
+    },
+    'al_shabaab': {
+        'country': 'Al-Shabaab taxes, governs and fights across the south and centre.',
+        'region': 'Attacks in Kenya, and a cross-Gulf link with the Houthis reported by the UN panel.',
+        'continent': 'Al-Qaeda\'s largest affiliate by territory.',
+        'globe': 'A jihadist group near a capital on a global shipping lane.',
+        'questions': ['Is al-Shabaab\'s silence a pause or preparation?',
+                      'What happens to the front if AU funding gaps pull troops out?'],
+    },
+    'isis_somalia': {
+        'country': 'IS-Somalia holds mountain bases in Puntland\'s Cal Miskaad.',
+        'region': 'A finance node for Islamic State provinces in East and Central Africa.',
+        'continent': 'Linked by money to IS provinces in the DRC and Mozambique.',
+        'globe': 'Targeted by US strikes since 2025.',
+        'questions': ['If Puntland\'s campaign succeeds, where does the money network move?'],
+    },
+    'aussom': {
+        'country': 'The African Union mission is the security floor under Mogadishu.',
+        'region': 'Troop contributors (Ethiopia, Kenya, Uganda, Egypt) bring their own rivalries.',
+        'continent': 'A test of whether African-led missions can be funded.',
+        'globe': 'Who pays (the UN, the EU, the US) decides whether it stays.',
+        'questions': ['Does a funding gap become a troop withdrawal?'],
+    },
+    'us_africom': {
+        'country': 'US strikes on al-Shabaab and IS-Somalia set the air environment.',
+        'region': 'Camp Lemonnier in Djibouti is the base for the Horn.',
+        'continent': 'Somalia is AFRICOM\'s main live campaign.',
+        'globe': 'A barometer of US appetite for counter-terrorism abroad.',
+        'questions': ['Does the strike cadence change with US policy at home?'],
+    },
+    'foreign_patrons': {
+        'country': 'Turkey (TURKSOM, drones, oil), the UAE, Egypt, Ethiopia and Qatar each back someone.',
+        'region': 'Somalia is where the Red Sea rivalries play out on land.',
+        'continent': 'A crowded field of external patrons.',
+        'globe': 'Turkey\'s naval and hydrocarbon projection runs through here; Russia wants a Red Sea foothold.',
+        'questions': ['When two patrons light up together, which local actor is each backing?'],
+    },
+}
+UNASKED_QUESTION = ('Al-Shabaab is the headline. The unasked question: is the state that is fighting it holding '
+                    'together -- and which outside power is paying for which piece of it?')
+VOICE_OF_EXTRA = {'radio andalus': 'voice_of_shabaab', 'shahada news agency': 'voice_of_shabaab'}
+
 
 import os
 import json
@@ -1544,7 +1605,32 @@ def run_somalia_rhetoric_scan(days=3):
     print(f"[Somalia Rhetoric] Starting scan ({days}-day window)...")
 
     articles = fetch_rhetoric_articles(days)
+    # ── v1.3.0: recency gate + voice-of lane (tracker_discipline) ──
+    _voice_of, _recency, _discipline = [], {'note': 'tracker_discipline not installed'}, {}
+    try:
+        import tracker_discipline as _TD
+        articles, _voice_of, _recency = _TD.prepare(articles, days, extra_voice=VOICE_OF_EXTRA)
+    except ImportError:
+        _TD = None
     actor_results, theatre_summary = classify_articles(articles)
+    # ── v1.3.0: historical guard + two-outlet rule, BEFORE the co-occurrence matcher (which only raises) ──
+    if _TD:
+        try:
+            _discipline = _TD.gate_vectors(articles, [
+                ('shabaab_max', 'shabaab_score', SHABAAB_TRIGGERS), ('isis_max', 'isis_score', ISIS_TRIGGERS),
+                ('fracture_max', 'fracture_score', FRACTURE_TRIGGERS), ('aussom_max', 'aussom_score', AUSSOM_TRIGGERS),
+                ('africom_max', 'africom_score', AFRICOM_TRIGGERS), ('patron_max', 'patron_score', PATRON_TRIGGERS),
+                ('somaliland_max', 'somaliland_score', SOMALILAND_TRIGGERS),
+                ('maritime_max', 'maritime_score', MARITIME_TRIGGERS),
+                ('diplomatic_max', 'diplomatic_score', DIPLOMATIC_TRIGGERS)],
+                theatre_summary, actor_results,
+                ['shabaab_score', 'isis_score', 'fracture_score', 'aussom_score', 'africom_score', 'patron_score',
+                 'somaliland_score', 'maritime_score'])
+            _held = [k for k, v in _discipline.items() if v['held_by_two_outlet_rule']]
+            if _held:
+                print('[Somalia Rhetoric] Two-outlet rule held: %s' % ', '.join(_held))
+        except Exception as _e:
+            print('[Somalia Rhetoric] discipline gate failed (non-fatal): %s' % str(_e)[:120])
 
     # ── v1.1.0 (Nov 2 2026): CO-OCCURRENCE MATCHING + CORPUS HEALTH ──────
     # Exact phrases ('shabaab attack') miss real headlines ("Al-Shabaab fighters
@@ -1585,7 +1671,9 @@ def run_somalia_rhetoric_scan(days=3):
     # themselves put the country at L5: on Nov 2 one piracy headline did exactly
     # that, while al-Shabaab read L1. Side vectors are capped at L4 here; their
     # own vector levels are reported unchanged.
-    _core_level = max(max_shabaab, max_isis, max_fracture, max_aussom, max_africom)
+    # v1.3.0: L5 only from the KINETIC vectors (al-Shabaab, IS, US strikes). Federal fracture and the AU
+    # mission's funding are severe pressures but stop at L4, like the side vectors.
+    _core_level = max(max_shabaab, max_isis, max_africom, min(4, max(max_fracture, max_aussom)))
     _side_level = min(4, max(max_patron, max_somaliland, max_maritime))
     theatre_escalation_level = max(_core_level, _side_level)
 
@@ -1713,6 +1801,35 @@ def run_somalia_rhetoric_scan(days=3):
     else:
         result['top_signals'] = []
     result.pop('_red_line_corpus', None)          # Nov 6 2026: never cached / served
+
+    # ── v1.3.0: the new-plumbing fields (read by the page extras, the country voice and the BLUF) ──
+    result['version'] = SOMALIA_TRACKER_VERSION
+    result['theatre_level'] = result.get('theatre_escalation_level', 0)
+    result['country_display'] = 'Somalia'
+    result['discipline'] = _discipline
+    result['recency'] = _recency
+    result['l5_gate'] = {
+        'kinetic': max(max_shabaab, max_isis, max_africom) >= 5,
+        'any': result['theatre_level'] >= 5,
+        'reason': ('A kinetic ladder (al-Shabaab, IS-Somalia or US strikes) reached L5 on two or more outlets.'
+                   if max(max_shabaab, max_isis, max_africom) >= 5 else
+                   'No L5. For Somalia, L5 needs al-Shabaab or IS taking a town, entering Mogadishu or a major '
+                   'operation, reported by two or more outlets. Federal fracture, AU funding, patrons, piracy and '
+                   'Somaliland stop at L4.')}
+    result['standing_fronts'] = ['al_shabaab_insurgency']
+    result['voice_of_lane'] = {'label': 'Voice of Moscow and of al-Shabaab -- watched, never scored',
+                               'items': _voice_of,
+                               'note': ('Russian state media, and al-Shabaab\'s own outlets when they surface in the '
+                                        'feeds. Weight 0; never an outlet, never a rung.')}
+    result['ripple_map'] = RIPPLES
+    result['ripples_as_of'] = RIPPLES_AS_OF
+    try:
+        result['ripples_lit'] = _TD.lit_ripples(RIPPLES, actor_results) if _TD else []
+    except Exception:
+        result['ripples_lit'] = []
+    result['unasked_question'] = UNASKED_QUESTION
+    _sw = (result.get('interpretation') or {}).get('so_what') or {}
+    result['executive_summary'] = ' '.join(x for x in [_sw.get('scenario', ''), _sw.get('assessment', '')] if x)
 
     # ── Save cache + last-known-good ──
     # v1.0.1 (Jul 23 2026): report the write outcome. Scans were returning data
@@ -1863,7 +1980,7 @@ def register_somalia_rhetoric_routes(app, start_background=True):
         baseline, which masked the failure).
         """
         out = {
-            'module': 'rhetoric_tracker_somalia',
+            'module': 'rhetoric_tracker_somalia', 'version': SOMALIA_TRACKER_VERSION,
             'url_set': bool(UPSTASH_REDIS_URL),
             'token_set': bool(UPSTASH_REDIS_TOKEN),
             'url_scheme': (UPSTASH_REDIS_URL.split('://')[0] + '://')
