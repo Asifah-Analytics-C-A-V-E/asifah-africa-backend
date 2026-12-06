@@ -1,5 +1,5 @@
 """
-rhetoric_tracker_cote_d_ivoire.py -- Asifah Analytics Africa Backend -- v1.0.1
+rhetoric_tracker_cote_d_ivoire.py -- Asifah Analytics Africa Backend -- v1.0.2
 6 December 2026
 
 COTE D'IVOIRE TRACKER. The analyst layer behind cote_d_ivoire-stability.html
@@ -79,7 +79,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print("[CI Rhetoric] feedparser unavailable -- RSS disabled")
 
-MODULE_VERSION = '1.0.1'   # Dec 6 2026 (b): writes its northern ladder to the shared coast:reached signal (coast_reached.py) and carries the coast panel. 1.0.0 Dec 6 2026: first build (succession watch, northern shield, China debt-call watch)
+MODULE_VERSION = '1.0.2'   # Dec 6 2026 (c): Burkina Faso's coast-edge read feeds the northern shield (pressure next door, labelled, never an incident). 1.0.1 Dec 6 2026 (b): writes its northern ladder to the shared coast:reached signal (coast_reached.py) and carries the coast panel. 1.0.0 Dec 6 2026: first build (succession watch, northern shield, China debt-call watch)
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -1597,6 +1597,11 @@ def scan_cote_d_ivoire_rhetoric(force=False, days=7):
     actor_summaries, tripwires = S['actor_summaries'], S['tripwires']
     theatre_level, shield, succ, debt, fronts = (S['theatre_level'], S['shield'], S['succession_watch'],
                                                  S['debt_call'], S['fronts'])
+    try:   # v1.0.2: Burkina Faso's coast-edge read as a second witness for "pressure next door"
+        import coast_reached as _cr2
+        _cr2.apply_sibling(shield, 'cote_d_ivoire', _cr2.sibling_edge('cote_d_ivoire'))
+    except Exception as _e:
+        print('[CI Rhetoric] Burkina edge read failed (non-fatal): %s' % str(_e)[:100])
     top_signals, executive_summary, so_what = _prose(theatre_level, fronts, shield, succ, debt, actor_summaries,
                                                      tripwires)
     # v1.0.1: the shared coast-reached signal (Ghana writes the same key). The

@@ -1,5 +1,5 @@
 """
-rhetoric_tracker_ghana.py -- Asifah Analytics Africa Backend -- v1.0.0
+rhetoric_tracker_ghana.py -- Asifah Analytics Africa Backend -- v1.0.1
 6 December 2026
 
 GHANA TRACKER. The analyst layer behind ghana-stability.html and
@@ -80,7 +80,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print("[Ghana Rhetoric] feedparser unavailable -- RSS disabled")
 
-MODULE_VERSION = '1.0.0'   # Dec 6 2026: two northern ladders, gold-cedi axis with live prices, China deal compliance, AES bridge, coast reached
+MODULE_VERSION = '1.0.1'   # Dec 6 2026 (b): Burkina Faso's coast-edge read feeds the northern frontier (pressure next door, labelled). 1.0.0 Dec 6 2026: two northern ladders, gold-cedi axis with live prices, China deal compliance, AES bridge, coast reached
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -1611,6 +1611,11 @@ def scan_ghana_rhetoric(force=False, days=7):
     actor_summaries, tripwires = S['actor_summaries'], S['tripwires']
     theatre_level, frontier, gold, deal, aes, fronts = (S['theatre_level'], S['frontier'], S['gold_cedi'],
                                                         S['deal_watch'], S['aes_bridge'], S['fronts'])
+    try:   # v1.0.1: Burkina Faso's coast-edge read as a second witness for "pressure next door"
+        import coast_reached as _cr2
+        _cr2.apply_sibling(frontier, 'ghana', _cr2.sibling_edge('ghana'))
+    except Exception as _e:
+        print('[Ghana Rhetoric] Burkina edge read failed (non-fatal): %s' % str(_e)[:100])
     now = datetime.now(timezone.utc).isoformat()
     coast = None
     try:

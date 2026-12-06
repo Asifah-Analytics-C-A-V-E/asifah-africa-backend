@@ -1,5 +1,5 @@
 """
-coast_reached.py -- Asifah Analytics Africa Backend -- v1.0.0
+coast_reached.py -- Asifah Analytics Africa Backend -- v1.1.0
 6 December 2026
 
 THE SHARED "COAST REACHED" SIGNAL. One record, written by every coastal-state
@@ -22,6 +22,13 @@ KEY: coast:reached   (JSON, 14-day TTL, refreshed by every scan)
 Never scored here. The trackers emit the signal; the Africa BLUF carries it up.
 Unread != calm: a country with no row, or a stale row (>36h), reads UNREAD.
 
+v1.1.0 (6 Dec 2026): THE VIEW FROM THE OTHER SIDE OF THE BORDER.
+    sibling_edge(country) reads Burkina Faso's coast-edge read (its fingerprint's
+    coast_pressure block): attacks on Burkina's east / south-west fronts in
+    stories that name this coastal country. The coastal trackers use it as a
+    second witness for "pressure next door" -- labelled as read from Burkina's
+    tracker, never counted as an incident on their own soil, never scored.
+
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
@@ -31,7 +38,7 @@ from datetime import datetime, timezone
 
 import requests
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 KEY = 'coast:reached'
 TTL_SEC = 14 * 24 * 3600
 STALE_HOURS = 36
@@ -161,3 +168,75 @@ def signal(country, pnl):
                           '%s. The Sahel war now has a front in another coastal state; Benin and Togo show what '
                           'followed there: a steady rhythm of attacks on army posts within a year.'
                           % (row.get('name', country), row.get('baseline', '')))}
+
+
+# ════════════════════════════════════════════════════════════
+# v1.1.0 -- the view from Burkina Faso
+# ════════════════════════════════════════════════════════════
+SIBLING_KEYS = {'burkina_faso': 'crosstheater:burkina_faso:fingerprint'}
+
+
+def sibling_edge(country, now=None):
+    """What Burkina Faso's tracker says about pressure toward THIS coastal country.
+    One Redis read. Never raises. Stale (>36h) or missing reads UNREAD."""
+    out = {'source': 'burkina_faso', 'source_name': 'Burkina Faso', 'state': 'unread', 'names_this_country': False,
+           'outlets_naming': 0, 'edge_level': 0, 'age_hours': None,
+           'reading': 'Burkina Faso\'s border read is not available this cycle. Unread, not calm.'}
+    if not UPSTASH_REDIS_URL or not UPSTASH_REDIS_TOKEN:
+        return out
+    try:
+        r = requests.get('%s/get/%s' % (UPSTASH_REDIS_URL, SIBLING_KEYS['burkina_faso']),
+                         headers={'Authorization': 'Bearer %s' % UPSTASH_REDIS_TOKEN}, timeout=8)
+        raw = r.json().get('result') if r.status_code == 200 else None
+        fp = json.loads(raw) if raw else None
+    except Exception as e:
+        print('[Coast Reached] sibling read error: %s' % str(e)[:100])
+        return out
+    return _sibling_from_fp(country, fp, now)
+
+
+def _sibling_from_fp(country, fp, now=None):
+    out = {'source': 'burkina_faso', 'source_name': 'Burkina Faso', 'state': 'unread', 'names_this_country': False,
+           'outlets_naming': 0, 'edge_level': 0, 'age_hours': None,
+           'reading': 'Burkina Faso\'s border read is not available this cycle. Unread, not calm.'}
+    if not isinstance(fp, dict) or not isinstance(fp.get('coast_pressure'), dict):
+        return out
+    try:
+        now_dt = datetime.fromisoformat(now) if now else datetime.now(timezone.utc)
+        age = (now_dt - datetime.fromisoformat(str(fp.get('ts')))).total_seconds() / 3600
+    except Exception:
+        age = 999
+    out['age_hours'] = round(age, 1)
+    if age > STALE_HOURS:
+        out['reading'] = 'Burkina Faso\'s border read is older than %d hours: stale, read as unread.' % STALE_HOURS
+        return out
+    cp = fp['coast_pressure']
+    n = int((cp.get('neighbours_named') or {}).get(country, 0) or 0)
+    lvl = int(cp.get('edge_level') or 0)
+    name = COAST_STATES.get(country, {}).get('name', country)
+    out.update({'state': cp.get('state') or 'unread', 'names_this_country': n > 0, 'outlets_naming': n,
+                'edge_level': lvl})
+    if n and cp.get('state') == 'pressure_on_coast':
+        out['reading'] = ('Seen from Burkina Faso: attacks on its east or south-west fronts (L%d) in %d outlet(s) that '
+                          'name %s. Pressure next door, read from the other side of the border.' % (lvl, n, name))
+    elif n:
+        out['reading'] = ('Burkina Faso\'s tracker has jihadist reporting naming %s (%d outlet(s)) without a confirmed '
+                          'L3 on its border fronts.' % (name, n))
+    else:
+        out['reading'] = 'Burkina Faso\'s tracker names no jihadist activity toward %s this window.' % name
+    return out
+
+
+def apply_sibling(axis, country, sib, upgrade_from=('unread', 'thin', 'quiet', 'shield_holds')):
+    """Attach Burkina's view to a coastal tracker's northern axis. Upgrades the state to
+    pressure_next_door ONLY when the axis read nothing stronger itself and Burkina names this
+    country at L3 on its border fronts. Never touches an incident state."""
+    axis['next_door_from_burkina'] = sib
+    if (sib.get('names_this_country') and sib.get('state') == 'pressure_on_coast'
+            and axis.get('state') in upgrade_from):
+        axis['state_own'] = axis['state']
+        axis['state'] = 'pressure_next_door'
+        axis['reading'] = sib['reading'] + ' ' + ('Nothing on this side of the border on two outlets yet; this '
+                                                   'tracker\'s own read was: %s' % axis.get('reading', ''))
+        axis['state_basis'] = 'burkina_faso_tracker'
+    return axis
