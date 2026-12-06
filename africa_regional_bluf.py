@@ -89,7 +89,7 @@ except ImportError:
 # ONE version string, read by the payload, the debug route and every log line.
 # Three hand-maintained copies is how this file spent weeks reporting v1.0.0
 # in /debug while the payload said v1.0.1.
-MODULE_VERSION = '1.2.8'   # Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
+MODULE_VERSION = '1.2.9'   # Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
 
 UPSTASH_REDIS_URL   = (os.environ.get('UPSTASH_REDIS_URL')
                        or os.environ.get('UPSTASH_REDIS_REST_URL') or '')
@@ -130,6 +130,9 @@ TRACKER_KEYS = {
                                             # ladders (the FIELD = Cabo Delgado and beyond, standing since 2017;
                                             # the FENCE = the LNG perimeter), fence-vs-field axis, Rovuma LNG
                                             # FID gate. Writes spokes on Rwanda, US, China, UAE and Russia.
+    'cote_d_ivoire': 'rhetoric:cote_d_ivoire:latest', # v1.0 Dec 6 2026 -- first coastal tracker. Northern
+                                            # shield on a kinetic ladder (L5 only there), Succession Watch,
+                                            # China debt-call watch. Writes spokes on China, US and Russia.
     # 'ethiopia':     'rhetoric:ethiopia:latest',
     # 'nigeria':      'rhetoric:nigeria:latest',
 }
@@ -144,6 +147,7 @@ THEATRE_FLAGS = {
     'drc':          '\U0001F1E8\U0001F1E9',  # CD
     'rwanda':       '\U0001F1F7\U0001F1FC',  # RW
     'mozambique':   '\U0001F1F2\U0001F1FF',  # MZ
+    'cote_d_ivoire': '\U0001F1E8\U0001F1EE', # CI
     'ethiopia':     '\U0001F1EA\U0001F1F9',  # ET
     'nigeria':      '\U0001F1F3\U0001F1EC',  # NG
 }
@@ -158,6 +162,7 @@ THEATRE_DISPLAY = {
     'drc':          'DR CONGO',
     'rwanda':       'RWANDA',
     'mozambique':   'MOZAMBIQUE',
+    'cote_d_ivoire': "C\u00d4TE D'IVOIRE",
     'ethiopia':     'ETHIOPIA',
     'nigeria':      'NIGERIA',
 }
@@ -217,7 +222,7 @@ AFRICAN_COUNTRY_CODES = {
     'tanzania', 'rwanda', 'kigali', 'burundi', 'south_sudan', 'ethiopia', 'tigray', 'amhara',
     'afar_region', 'somalia', 'somaliland', 'mogadishu', 'eritrea', 'sudan', 'darfur',
     'el_fasher', 'khartoum', 'nigeria', 'borno_state', 'ghana', 'senegal', 'guinea',
-    'guinea_bissau', 'liberia', 'sierra_leone', 'cote_divoire', 'mali', 'burkina_faso',
+    'guinea_bissau', 'liberia', 'sierra_leone', 'cote_divoire', 'cote_d_ivoire', 'mali', 'burkina_faso',
     'niger', 'benin', 'togo', 'gambia', 'mauritania', 'south_africa', 'zambia', 'zimbabwe',
     'malawi', 'mozambique', 'cabo_delgado', 'botswana', 'namibia', 'angola', 'lesotho',
     'eswatini', 'madagascar', 'egypt', 'libya', 'tunisia', 'algeria', 'morocco',

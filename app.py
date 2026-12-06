@@ -342,6 +342,14 @@ except ImportError as e:
     MOZAMBIQUE_RHETORIC_AVAILABLE = False
     print(f"[Africa] ⚠️ rhetoric_tracker_mozambique not yet available: {e}")
 
+try:   # v1.5.3 Dec 6 2026: Côte d'Ivoire tracker (succession watch, northern shield, China debt-call)
+    from rhetoric_tracker_cote_d_ivoire import register_cote_d_ivoire_rhetoric_routes
+    CI_RHETORIC_AVAILABLE = True
+    print("[Africa] ✅ rhetoric_tracker_cote_d_ivoire loaded")
+except ImportError as e:
+    CI_RHETORIC_AVAILABLE = False
+    print(f"[Africa] ⚠️ rhetoric_tracker_cote_d_ivoire not yet available: {e}")
+
 
 # ============================================================
 # FLASK APP
@@ -372,10 +380,11 @@ RENDER_DEPLOY_TAG  = 'asifa-africa-backend'
 # July. A version that disagrees with itself cannot answer "which build is
 # live?", which is the only question it exists to answer.
 # Both now derive from this line. Bump it here and every surface follows.
-AFRICA_BACKEND_VERSION = '1.5.2'
+AFRICA_BACKEND_VERSION = '1.5.3'
 ASIFAH_USER_AGENT = (f"AsifahAnalytics-AF/{AFRICA_BACKEND_VERSION} "
                      f"(OSINT monitoring tool; +https://asifahanalytics.com)")
 
+# ── v1.5.3 (Dec 6 2026) rhetoric_tracker_cote_d_ivoire registered.
 # ── v1.5.2 (Dec 5 2026) Ghana + Cote d'Ivoire join COUNTRY_CONFIG (scan
 #    loop, dashboard, travel advisories GH / IV). Slugs: 'ghana' and
 #    'cote_d_ivoire' (pages ghana-stability.html, cote_d_ivoire-stability.html).
@@ -2741,6 +2750,13 @@ if MOZAMBIQUE_RHETORIC_AVAILABLE:
     except Exception as e:
         print(f'[Africa] ⚠️ Mozambique rhetoric registration failed: {e}')
 
+if CI_RHETORIC_AVAILABLE:
+    try:
+        register_cote_d_ivoire_rhetoric_routes(app, start_background=True)
+        print("[Africa] ✅ Côte d'Ivoire rhetoric endpoints registered (12h scheduler ON)")
+    except Exception as e:
+        print(f"[Africa] ⚠️ Côte d'Ivoire rhetoric registration failed: {e}")
+
 
 # ============================================================
 # BOOT
@@ -2773,6 +2789,7 @@ _rw_mods = [RWANDA_HUMANITARIAN_AVAILABLE, RWANDA_FINANCIAL_AVAILABLE, RWANDA_RH
 print(f'  Rwanda:    {"✅ humanitarian + financial + rhetoric" if all(_rw_mods) else f"⏳ {sum(_rw_mods)}/3 loaded"}')
 _moz_mods = [MOZAMBIQUE_HUMANITARIAN_AVAILABLE, MOZAMBIQUE_FINANCIAL_AVAILABLE, MOZAMBIQUE_RHETORIC_AVAILABLE]
 print(f'  Mozambique:{"✅ humanitarian + financial + rhetoric" if all(_moz_mods) else f" ⏳ {sum(_moz_mods)}/3 loaded"}')
+print(f'  C. d\'Ivoire:{" ✅ rhetoric" if CI_RHETORIC_AVAILABLE else " ⏳ pending"}')
 print('=' * 60)
 
 
