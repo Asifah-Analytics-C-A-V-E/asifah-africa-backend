@@ -350,6 +350,22 @@ except ImportError as e:
     CI_RHETORIC_AVAILABLE = False
     print(f"[Africa] ⚠️ rhetoric_tracker_cote_d_ivoire not yet available: {e}")
 
+try:   # v1.5.4 Dec 6 2026: Ghana gold / cocoa / cedi pulse (feeds the tracker's gold-cedi axis)
+    from ghana_financial import register_ghana_financial_endpoints
+    GHANA_FINANCIAL_AVAILABLE = True
+    print("[Africa] ✅ ghana_financial loaded")
+except ImportError as e:
+    GHANA_FINANCIAL_AVAILABLE = False
+    print(f"[Africa] ⚠️ ghana_financial not yet available: {e}")
+
+try:   # v1.5.4 Dec 6 2026: Ghana tracker (two northern ladders, gold-cedi, China deal watch, AES bridge)
+    from rhetoric_tracker_ghana import register_ghana_rhetoric_routes
+    GHANA_RHETORIC_AVAILABLE = True
+    print("[Africa] ✅ rhetoric_tracker_ghana loaded")
+except ImportError as e:
+    GHANA_RHETORIC_AVAILABLE = False
+    print(f"[Africa] ⚠️ rhetoric_tracker_ghana not yet available: {e}")
+
 
 # ============================================================
 # FLASK APP
@@ -380,7 +396,7 @@ RENDER_DEPLOY_TAG  = 'asifa-africa-backend'
 # July. A version that disagrees with itself cannot answer "which build is
 # live?", which is the only question it exists to answer.
 # Both now derive from this line. Bump it here and every surface follows.
-AFRICA_BACKEND_VERSION = '1.5.3'
+AFRICA_BACKEND_VERSION = '1.5.4'
 ASIFAH_USER_AGENT = (f"AsifahAnalytics-AF/{AFRICA_BACKEND_VERSION} "
                      f"(OSINT monitoring tool; +https://asifahanalytics.com)")
 
@@ -2757,6 +2773,20 @@ if CI_RHETORIC_AVAILABLE:
     except Exception as e:
         print(f"[Africa] ⚠️ Côte d'Ivoire rhetoric registration failed: {e}")
 
+if GHANA_FINANCIAL_AVAILABLE:
+    try:
+        register_ghana_financial_endpoints(app, start_background=True)
+        print('[Africa] ✅ Ghana financial endpoints registered (12h scheduler ON)')
+    except Exception as e:
+        print(f'[Africa] ⚠️ Ghana financial registration failed: {e}')
+
+if GHANA_RHETORIC_AVAILABLE:
+    try:
+        register_ghana_rhetoric_routes(app, start_background=True)
+        print('[Africa] ✅ Ghana rhetoric endpoints registered (12h scheduler ON)')
+    except Exception as e:
+        print(f'[Africa] ⚠️ Ghana rhetoric registration failed: {e}')
+
 
 # ============================================================
 # BOOT
@@ -2790,6 +2820,7 @@ print(f'  Rwanda:    {"✅ humanitarian + financial + rhetoric" if all(_rw_mods)
 _moz_mods = [MOZAMBIQUE_HUMANITARIAN_AVAILABLE, MOZAMBIQUE_FINANCIAL_AVAILABLE, MOZAMBIQUE_RHETORIC_AVAILABLE]
 print(f'  Mozambique:{"✅ humanitarian + financial + rhetoric" if all(_moz_mods) else f" ⏳ {sum(_moz_mods)}/3 loaded"}')
 print(f'  C. d\'Ivoire:{" ✅ rhetoric" if CI_RHETORIC_AVAILABLE else " ⏳ pending"}')
+print(f'  Ghana:     {"✅ financial + rhetoric" if (GHANA_FINANCIAL_AVAILABLE and GHANA_RHETORIC_AVAILABLE) else "⏳ pending"}')
 print('=' * 60)
 
 

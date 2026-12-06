@@ -1,5 +1,5 @@
 """
-rhetoric_tracker_cote_d_ivoire.py -- Asifah Analytics Africa Backend -- v1.0.0
+rhetoric_tracker_cote_d_ivoire.py -- Asifah Analytics Africa Backend -- v1.0.1
 6 December 2026
 
 COTE D'IVOIRE TRACKER. The analyst layer behind cote_d_ivoire-stability.html
@@ -79,7 +79,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print("[CI Rhetoric] feedparser unavailable -- RSS disabled")
 
-MODULE_VERSION = '1.0.0'   # Dec 6 2026: first build (succession watch, northern shield, China debt-call watch)
+MODULE_VERSION = '1.0.1'   # Dec 6 2026 (b): writes its northern ladder to the shared coast:reached signal (coast_reached.py) and carries the coast panel. 1.0.0 Dec 6 2026: first build (succession watch, northern shield, China debt-call watch)
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -1599,6 +1599,20 @@ def scan_cote_d_ivoire_rhetoric(force=False, days=7):
                                                  S['debt_call'], S['fronts'])
     top_signals, executive_summary, so_what = _prose(theatre_level, fronts, shield, succ, debt, actor_summaries,
                                                      tripwires)
+    # v1.0.1: the shared coast-reached signal (Ghana writes the same key). The
+    # Ivorian north ladder IS the jihadist ladder here -- there is no Bawku.
+    coast = None
+    try:
+        import coast_reached as _cr
+        nl = fronts.get('north') or {}
+        w = nl.get('worst') or {}
+        coast = _cr.update('cote_d_ivoire', nl.get('level', 0), nl.get('outlets_at_level', 0), shield['state'],
+                           evidence=[w] if w.get('title') else [])
+        cs = _cr.signal('cote_d_ivoire', coast)
+        if cs:
+            top_signals = sorted([cs] + list(top_signals), key=lambda x: -x.get('priority', 0))[:10]
+    except Exception as e:
+        print('[CI Rhetoric] coast_reached update failed (non-fatal): %s' % str(e)[:100])
     _rl = [{'id': t.get('id'), 'actor': t.get('actor'), 'severity': t.get('severity'),
             'status': 'BREACHED' if t.get('severity') in ('surge', 'high') else 'APPROACHING',
             'note': t.get('note') or (TRIPWIRES.get(t.get('id')) or {}).get('note', '')} for t in tripwires]
@@ -1623,7 +1637,7 @@ def scan_cote_d_ivoire_rhetoric(force=False, days=7):
         'theatre_label': PLATFORM_LABELS.get(theatre_level, 'Monitoring'),
         'composite_score': composite_score, 'kinetic_level': S['kinetic_level'], 'l5_gate': S['l5_gate'],
         'fronts': fronts, 'standing_fronts': [],
-        'northern_shield': shield, 'succession_watch': succ, 'china_debt_call': debt,
+        'northern_shield': shield, 'succession_watch': succ, 'china_debt_call': debt, 'coast_watch': coast,
         'outbound_spokes': outbound, 'pending_spokes': SPOKES_PENDING,
         'ripples_lit': _lit_ripples(actor_summaries), 'ripple_map': RIPPLES, 'ripples_as_of': RIPPLES_AS_OF,
         'ripple_note': ('Ripple chains are dated reference knowledge: what each actor TOUCHES at the scale of the '

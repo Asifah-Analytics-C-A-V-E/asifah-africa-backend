@@ -89,7 +89,7 @@ except ImportError:
 # ONE version string, read by the payload, the debug route and every log line.
 # Three hand-maintained copies is how this file spent weeks reporting v1.0.0
 # in /debug while the payload said v1.0.1.
-MODULE_VERSION = '1.2.9'   # Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
+MODULE_VERSION = '1.3.0'   # Dec 6 2026 (b): Ghana tracker joins the rollup (two northern ladders, gold-cedi, China deal watch; shared coast-reached signal). 1.2.9 Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
 
 UPSTASH_REDIS_URL   = (os.environ.get('UPSTASH_REDIS_URL')
                        or os.environ.get('UPSTASH_REDIS_REST_URL') or '')
@@ -133,6 +133,9 @@ TRACKER_KEYS = {
     'cote_d_ivoire': 'rhetoric:cote_d_ivoire:latest', # v1.0 Dec 6 2026 -- first coastal tracker. Northern
                                             # shield on a kinetic ladder (L5 only there), Succession Watch,
                                             # China debt-call watch. Writes spokes on China, US and Russia.
+    'ghana':        'rhetoric:ghana:latest',  # v1.0 Dec 6 2026 -- second coastal tracker. Two northern ladders
+                                            # (communal Bawku capped at L4; jihadist -> L5 and "coast reached"),
+                                            # gold-cedi axis, China deal-compliance watch, AES bridge.
     # 'ethiopia':     'rhetoric:ethiopia:latest',
     # 'nigeria':      'rhetoric:nigeria:latest',
 }
@@ -148,6 +151,7 @@ THEATRE_FLAGS = {
     'rwanda':       '\U0001F1F7\U0001F1FC',  # RW
     'mozambique':   '\U0001F1F2\U0001F1FF',  # MZ
     'cote_d_ivoire': '\U0001F1E8\U0001F1EE', # CI
+    'ghana':        '\U0001F1EC\U0001F1ED',  # GH
     'ethiopia':     '\U0001F1EA\U0001F1F9',  # ET
     'nigeria':      '\U0001F1F3\U0001F1EC',  # NG
 }
@@ -163,6 +167,7 @@ THEATRE_DISPLAY = {
     'rwanda':       'RWANDA',
     'mozambique':   'MOZAMBIQUE',
     'cote_d_ivoire': "C\u00d4TE D'IVOIRE",
+    'ghana':        'GHANA',
     'ethiopia':     'ETHIOPIA',
     'nigeria':      'NIGERIA',
 }
