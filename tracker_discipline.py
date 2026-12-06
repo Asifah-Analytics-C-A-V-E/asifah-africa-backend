@@ -1,5 +1,5 @@
 """
-tracker_discipline.py -- Asifah Analytics Africa Backend -- v1.0.0
+tracker_discipline.py -- Asifah Analytics Africa Backend -- v1.0.1
 6 December 2026
 
 THE NEW PLUMBING, AS A RETROFIT. The coastal frame (Côte d'Ivoire, Ghana, Mali,
@@ -30,7 +30,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
     'rt': 'voice_of_russia', 'rt france': 'voice_of_russia', 'rt en français': 'voice_of_russia',
@@ -140,3 +140,24 @@ def lit_ripples(ripples, actor_results, lit_level=3):
             out.append(dict(rp, actor=aid, name=(actor_results.get(aid) or {}).get('name', aid), platform_level=lv))
     out.sort(key=lambda r: -r['platform_level'])
     return out
+
+
+def split_voice(articles, extra_voice=None):
+    """(scoring_pool, voice_of_items) -- the voice-of split alone, for trackers that run their own recency gate."""
+    voices = dict(VOICE_OF_DEFAULT)
+    voices.update(extra_voice or {})
+    pool, voice_of = [], []
+    for a in articles or []:
+        v = voices.get(_src(a)) or (a.get('voice') if str(a.get('voice', '')).startswith('voice_of') else None)
+        if v:
+            voice_of.append({'title': str(a.get('title', ''))[:200], 'url': a.get('url', ''),
+                             'source': a.get('source', ''), 'published': a.get('published', ''), 'voice': v,
+                             'voice_label': VOICE_OF_LABELS.get(v, v.replace('_', ' '))})
+        else:
+            pool.append(a)
+    return pool, voice_of[:10]
+
+
+def historical(text):
+    """True when a story names a past year (2024 or earlier): it cannot push a rung to L3+."""
+    return bool(_HISTORICAL_YEAR.search(text or ''))

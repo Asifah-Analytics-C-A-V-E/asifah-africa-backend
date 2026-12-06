@@ -87,7 +87,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print('[CAR Rhetoric] feedparser unavailable -- RSS disabled')
 
-MODULE_VERSION = '1.0.2'   # Nov 27 2026 (b): outlet cap (one site counts for 2 articles per actor max) + URL-signed outlets shown as hostnames. 1.0.1 Nov 27 2026: recency gate (old Google News / Brave stories no longer score) + Brave freshness=pw + Google News when:7d
+MODULE_VERSION = '1.0.3'   # Dec 6 2026: historical-year guard, voice-of lane, ripple chains. Was 1.0.2:   # Nov 27 2026 (b): outlet cap (one site counts for 2 articles per actor max) + URL-signed outlets shown as hostnames. 1.0.1 Nov 27 2026: recency gate (old Google News / Brave stories no longer score) + Brave freshness=pw + Google News when:7d
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2   # max articles per outlet per actor that add to its score (Nov 27 2026)   # last recency-gate stats, shown on the debug route
 
@@ -950,11 +950,21 @@ def _check_tripwires(text):
     return fired
 
 
+_HIST_YEAR = re.compile(r'(?<!\d)(?:20(?:0[0-9]|1[0-9]|2[0-4])|19[5-9][0-9])(?!\d)')
+VOICE_OF_EXTRA = {}
+UNASKED_QUESTION = "Russia's oldest African client is stable on paper. The unasked question: who actually controls the gold -- and the roads?"
+RIPPLES_AS_OF = '2026-12-06'
+RIPPLES = {'touadera_govt': {'country': 'President Touadéra, re-elected Dec 2025, governs with Russian protection.', 'region': "Bangui is Russia's oldest African client.", 'continent': "The template for Wagner's regime-survival model.", 'globe': 'Gold, diamonds and timber pay for the protection.', 'questions': ['What does Touadéra owe Russia after the 2025 vote?']}, 'opposition_repression': {'country': 'Opponents arrested or exiled.', 'region': '—', 'continent': 'Russia-backed regimes and dissent.', 'globe': '—', 'questions': ['Is the opposition organising outside the country?']}, 'front_northwest': {'country': 'Armed groups near Cameroon and Chad.', 'region': 'Pastoral routes cross three borders.', 'continent': '—', 'globe': '—', 'questions': []}, 'front_southeast': {'country': 'The Azande Ani Kpi Gbe and others in the southeast.', 'region': 'South Sudan and the DRC next door.', 'continent': '—', 'globe': '—', 'questions': []}, 'front_northeast': {'country': 'The Vakaga and Sudan border: RSF supply lines.', 'region': "Sudan's war spills over here.", 'continent': 'The Sudan-CAR-Chad triangle.', 'globe': '—', 'questions': ['Is CAR a supply corridor for the RSF?']}, 'attacks_unplaced': {'country': 'Attacks the reporting does not place.', 'region': '—', 'continent': '—', 'globe': '—', 'questions': []}, 'russia_axis_car': {'country': 'Wagner/Africa Corps protects the regime and runs gold and timber concessions.', 'region': "Bangui is a hub for Russia's Central Africa operations.", 'continent': 'The oldest Russian security client in Africa.', 'globe': 'A revenue source outside sanctions.', 'questions': ['Is Africa Corps paid in concessions?']}, 'rwanda_axis': {'country': 'Rwandan troops guard Bangui alongside the UN.', 'region': "Rwanda's regional security reach.", 'continent': 'Kigali as a security exporter.', 'globe': '—', 'questions': []}, 'uae_gold': {'country': 'Gold leaves through the Gulf.', 'region': 'The same channel as Sudan and the Sahel.', 'continent': 'Dubai as the clearing house.', 'globe': '—', 'questions': []}, 'us_axis': {'country': 'US re-engaging with Bangui.', 'region': 'Competition with Russia for influence.', 'continent': '—', 'globe': '—', 'questions': ['Does Washington offer an alternative to Wagner?']}, 'china_axis': {'country': 'Chinese miners in gold and diamonds.', 'region': '—', 'continent': 'Resource extraction under weak governance.', 'globe': '—', 'questions': []}, 'france_axis': {'country': "France's influence is largely gone.", 'region': '—', 'continent': '—', 'globe': '—', 'questions': []}, 'minusca': {'country': 'The UN mission is the other security floor.', 'region': '—', 'continent': "A test of UN peacekeeping's future.", 'globe': 'Funding cuts threaten it.', 'questions': ['Does MINUSCA shrink with UN budget cuts?']}, 'chad_axis': {'country': 'Chad next door: rebels, refugees, herders.', 'region': "Chad's own instability crosses the border.", 'continent': '—', 'globe': '—', 'questions': []}, 'mineral_economy': {'country': 'Gold, diamonds and timber fund every side.', 'region': 'Smuggled through Cameroon, Sudan and the Gulf.', 'continent': '—', 'globe': '—', 'questions': []}, 'fuel_corridor': {'country': 'Fuel and goods arrive by the Douala corridor.', 'region': "Cameroon's road is CAR's lifeline.", 'continent': '—', 'globe': '—', 'questions': ['If the corridor is cut, how long does Bangui last?']}}
+
+
 def ladder_rung(text):
     """The worst rung a single article reports (platform scale, 1-5)."""
     body = _norm(text)
     for lv, rxs in _LADDER_RX:
         if any(rx.search(body) for rx in rxs):
+            # Dec 6 2026: historical-year guard -- an anniversary or retrospective cannot reach L3+
+            if lv >= 3 and _HIST_YEAR.search(body):
+                return 1
             return lv
     return 1
 
@@ -1417,6 +1427,13 @@ def scan_car_rhetoric(force=False, days=7):
     except Exception as _e:
         _recency = {'error': 'recency gate failed open: %s' % str(_e)[:100]}
     _RECENCY_STATE['last'] = _recency
+    # Dec 6 2026: the voice-of lane (tracker_discipline) -- Russian state media etc. listed, never scored
+    _voice_of = []
+    try:
+        import tracker_discipline as _TD
+        articles, _voice_of = _TD.split_voice(articles, VOICE_OF_EXTRA)
+    except Exception as _e:
+        print('voice-of split skipped: %s' % str(_e)[:80])
     print('[CAR Rhetoric] recency gate: %s' % _recency)
 
     S = score_articles(articles)
@@ -1462,6 +1479,17 @@ def scan_car_rhetoric(force=False, days=7):
         'scan_time_seconds': round(time.time() - t0, 1), 'days_analyzed': days, 'recency': _recency,
         'last_updated': now, 'cached': False,
     }
+    # Dec 6 2026: new-plumbing fields
+    result['voice_of_lane'] = {'label': 'Voice of Moscow -- watched, never scored', 'items': _voice_of,
+                               'note': 'Russian state media (RT, Sputnik, TASS, African Initiative). Weight 0; never an outlet, never a rung.'}
+    result['unasked_question'] = UNASKED_QUESTION
+    result['ripple_map'] = RIPPLES
+    result['ripples_as_of'] = RIPPLES_AS_OF
+    result['ripples_lit'] = sorted([dict(RIPPLES[k], actor=k, name=ACTORS[k]['name'],
+                                         platform_level={'elevated': 2, 'high': 3, 'surge': 4}[v['level']])
+                                    for k, v in actor_summaries.items()
+                                    if k in RIPPLES and v.get('level') in ('elevated', 'high', 'surge')],
+                                   key=lambda r: -r['platform_level'])
     save_cache(result)
     _write_spokes(actor_summaries, theatre_level, guard, now)
     _redis_set(FINGERPRINT_KEY, {

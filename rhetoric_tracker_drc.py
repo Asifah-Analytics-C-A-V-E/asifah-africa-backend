@@ -92,7 +92,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print('[DRC Rhetoric] feedparser unavailable -- RSS disabled')
 
-MODULE_VERSION = '1.0.0'
+MODULE_VERSION = '1.0.1'   # Dec 6 2026: historical-year guard, voice-of lane, spoke:isis:drc (ADF / IS Central Africa). Was 1.0.0:
 _RECENCY_STATE = {'last': None}   # last recency-gate stats, shown on the debug route
 OUTLET_CAP = 2                    # max articles per outlet per actor that add to its score
 
@@ -1243,11 +1243,19 @@ def _check_tripwires(text):
     return fired
 
 
+_HIST_YEAR = re.compile(r'(?<!\d)(?:20(?:0[0-9]|1[0-9]|2[0-4])|19[5-9][0-9])(?!\d)')
+VOICE_OF_EXTRA = {}
+UNASKED_QUESTION = 'The Washington and Doha deals are the headline. The unasked question: is anyone on the ground in the Kivus behaving as if a deal exists?'
+
+
 def ladder_rung(text):
     """The worst rung a single article reports (platform scale, 1-5)."""
     body = _norm(text)
     for lv, rxs in _LADDER_RX:
         if any(rx.search(body) for rx in rxs):
+            # Dec 6 2026: historical-year guard -- an anniversary or retrospective cannot reach L3+
+            if lv >= 3 and _HIST_YEAR.search(body):
+                return 1
             return lv
     return 1
 
@@ -1763,6 +1771,13 @@ def scan_drc_rhetoric(force=False, days=7):
     except Exception as _e:
         _recency = {'error': 'recency gate failed open: %s' % str(_e)[:100]}
     _RECENCY_STATE['last'] = _recency
+    # Dec 6 2026: the voice-of lane (tracker_discipline) -- Russian state media etc. listed, never scored
+    _voice_of = []
+    try:
+        import tracker_discipline as _TD
+        articles, _voice_of = _TD.split_voice(articles, VOICE_OF_EXTRA)
+    except Exception as _e:
+        print('voice-of split skipped: %s' % str(_e)[:80])
     print('[DRC Rhetoric] recency gate: %s' % _recency)
 
     S = score_articles(articles)
@@ -1813,6 +1828,25 @@ def scan_drc_rhetoric(force=False, days=7):
         'scan_time_seconds': round(time.time() - t0, 1), 'days_analyzed': days, 'recency': _recency,
         'last_updated': now, 'cached': False,
     }
+    # Dec 6 2026: new-plumbing fields
+    result['voice_of_lane'] = {'label': 'Voice of Moscow -- watched, never scored', 'items': _voice_of,
+                               'note': 'Russian state media (RT, Sputnik, TASS, African Initiative). Weight 0; never an outlet, never a rung.'}
+    result['unasked_question'] = UNASKED_QUESTION
+
+    try:
+        _ga = [a for a in S['gated'] if any(w in (' %s %s ' % (a.get('title', ''), a.get('description', ''))).lower()
+                                         for w in [' adf ', 'adf rebels', 'adf fighters', 'allied democratic forces', 'iscap', 'islamic state central africa', 'islamic state'])]
+        _gl = front_ladder(_ga)
+        _redis_set('spoke:isis:drc', {
+            'ts': now, 'hub': 'isis', 'country': 'drc', 'level': min(4, _gl['level']), 'node_class': 'province',
+            'relationship': 'province', 'why': "The ADF is the Islamic State's Central Africa province, active in North Kivu and Ituri.", 'items': len(_ga),
+            'top_signal': ('DRC: group named in %d report(s), kinetic L%d' % (len(_ga), _gl['level'])) if _ga else
+                          'DRC: no reporting naming the group this window. Unread, not calm.',
+            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_drc v%s' % MODULE_VERSION},
+            ttl_hours=SPOKE_TTL_HOURS)
+        result.setdefault('group_spokes', {})['isis'] = {'level': min(4, _gl['level']), 'items': len(_ga)}
+    except Exception as _e:
+        print('group spoke isis failed (non-fatal): %s' % str(_e)[:80])
     save_cache(result)
     _write_spokes(actor_summaries, theatre_level, deal, now)
     _redis_set(FINGERPRINT_KEY, {

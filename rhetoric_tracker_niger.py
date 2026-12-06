@@ -91,7 +91,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print('[NE Rhetoric] feedparser unavailable -- RSS disabled')
 
-MODULE_VERSION = '1.0.4'   # Nov 27 2026 (b): outlet cap + URL-signed outlets shown as hostnames. 1.0.3 Nov 27 2026: recency gate + Brave freshness=pw + Google News when:7d. 1.0.2 Nov 22 2026: Google News outlet fix (real outlet from the title suffix). 1.0.1 Nov 21 2026: GPI-safe signals (explicit axis, numeric levels, standing)
+MODULE_VERSION = '1.0.5'   # Dec 6 2026: historical-year guard, voice-of lane, ripple chains, spoke:aq:niger (JNIM) + spoke:isis:niger (IS Sahel). Was 1.0.4:   # Nov 27 2026 (b): outlet cap + URL-signed outlets shown as hostnames. 1.0.3 Nov 27 2026: recency gate + Brave freshness=pw + Google News when:7d. 1.0.2 Nov 22 2026: Google News outlet fix (real outlet from the title suffix). 1.0.1 Nov 21 2026: GPI-safe signals (explicit axis, numeric levels, standing)
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2   # max articles per outlet per actor that add to its score (Nov 27 2026)   # last recency-gate stats, shown on the debug route
 
@@ -1021,11 +1021,21 @@ def _check_tripwires(text):
     return fired
 
 
+_HIST_YEAR = re.compile(r'(?<!\d)(?:20(?:0[0-9]|1[0-9]|2[0-4])|19[5-9][0-9])(?!\d)')
+VOICE_OF_EXTRA = {}
+UNASKED_QUESTION = 'The junta sells uranium and lives on Chinese oil. The unasked question: who is buying the uranium -- and what does Niamey give for it?'
+RIPPLES_AS_OF = '2026-12-06'
+RIPPLES = {'junta_tiani': {'country': "General Tiani's junta has held Niamey since the July 2023 coup; Bazoum is still detained.", 'region': 'Niger anchors the AES with Mali and Burkina Faso.', 'continent': "The coup that ended the West's Sahel model.", 'globe': 'Uranium, oil and migration routes now run through a junta that expelled France and the US.', 'questions': ["Does the junta's grip depend more on Russia, or on oil money from China?"]}, 'mutiny_plot': {'country': 'Announced plots and arrests inside the army.', 'region': 'Each AES junta fears its own officers.', 'continent': 'Coup contagion was the 2020-23 pattern.', 'globe': 'A counter-coup would test every outside patron.', 'questions': ['Are arrests reaching the presidential guard?']}, 'front_tillaberi': {'country': "The tri-border war with IS Sahel and JNIM -- Niger's deadliest front.", 'region': 'The same groups operate in Mali and Burkina Faso.', 'continent': "The Liptako-Gourma is the Sahel's core war zone.", 'globe': 'IS vs al-Qaeda rivalry plays out here.', 'questions': ['Is Tillabéri pressure pushing groups toward Benin?']}, 'front_diffa': {'country': 'Boko Haram and ISWAP around Lake Chad.', 'region': 'Nigeria, Chad and Cameroon share the front.', 'continent': "The Lake Chad basin's long war.", 'globe': 'An IS province with global reach.', 'questions': ['Does the Lake Chad force still work without France?']}, 'front_north': {'country': 'The desert north: Agadez, migrants, smuggling, Tuareg politics.', 'region': 'Libya and Algeria next door.', 'continent': "The Sahara's main migration corridor to Europe.", 'globe': "Europe's migration politics feel it.", 'questions': ['Does the junta reopen the migrant route as leverage on Europe?']}, 'attacks_unplaced': {'country': 'Attacks the reporting does not place on a front.', 'region': 'Usually the tri-border.', 'continent': '—', 'globe': '—', 'questions': []}, 'russia_axis_ne': {'country': 'Africa Corps replaced the US and French presence.', 'region': 'A second Russian client next to Mali.', 'continent': 'The Russian model spreading across the Sahel.', 'globe': 'Uranium and a southern foothold for Moscow.', 'questions': ["Does Russia want Niger's uranium more than its war?"]}, 'algeria_axis': {'country': 'Algeria watches its southern border and Tuareg politics.', 'region': 'Algiers distrusts Russian mercenaries on its border.', 'continent': "North Africa's stake in the Sahel.", 'globe': 'Gas pipeline ideas (trans-Saharan) cross here.', 'questions': ['Does Algiers mediate or shut the border?']}, 'us_axis': {'country': "US forces left Agadez's drone base in 2024.", 'region': 'The US is re-engaging through other Sahel states.', 'continent': 'The end of the US counter-terror footprint in the Sahel.', 'globe': 'A test of US reach without bases.', 'questions': ['Is Washington re-engaging Niamey?']}, 'turkey_axis': {'country': 'Turkish drones and arms.', 'region': 'Turkey sells to all three juntas.', 'continent': 'Drone diplomacy.', 'globe': "A NATO state arming Russia's clients.", 'questions': []}, 'iran_axis': {'country': 'Reported uranium interest.', 'region': 'Iran courts the AES.', 'continent': 'A new Iranian foothold in Africa.', 'globe': 'Uranium to Iran would be a global non-proliferation event.', 'questions': ['Is there any uranium deal with Iran?']}, 'france_rupture': {'country': 'France is gone; Orano lost its uranium mine.', 'region': 'The AES break with Paris.', 'continent': 'The end of Françafrique in the Sahel.', 'globe': 'French nuclear supply diversified away.', 'questions': []}, 'aes_ecowas': {'country': 'Niger left ECOWAS with the AES in Jan 2025.', 'region': 'Border and trade with Nigeria and Benin hurt.', 'continent': 'A rival bloc to ECOWAS.', 'globe': '—', 'questions': ['Do the borders with Nigeria and Benin reopen?']}, 'uranium_leverage': {'country': "The junta took Orano's Somair mine and sells the uranium.", 'region': "Uranium is the junta's strongest card.", 'continent': 'African uranium in play.', 'globe': 'Who buys it -- Russia, Iran, Turkey, China -- matters for proliferation.', 'questions': ['Who is the buyer, and how does the yellowcake leave a landlocked country?']}, 'oil_china': {'country': "CNPC's oil and the Benin pipeline are Niger's main revenue.", 'region': 'The pipeline runs through Benin -- a hostage relationship.', 'continent': "China's biggest Sahel investment.", 'globe': 'Chinese oil interests under junta pressure.', 'questions': ['Does China pay the junta to keep the oil flowing?']}, 'benin_border': {'country': 'The closed border with Benin strangles trade and the pipeline.', 'region': 'Benin is also where Sahel jihadists push south.', 'continent': 'A coastal neighbour caught between the junta and the jihadists.', 'globe': '—', 'questions': ['Does the border reopen, and on whose terms?']}}
+
+
 def ladder_rung(text):
     """The worst rung a single article reports (platform scale, 1-5)."""
     body = _norm(text)
     for lv, rxs in _LADDER_RX:
         if any(rx.search(body) for rx in rxs):
+            # Dec 6 2026: historical-year guard -- an anniversary or retrospective cannot reach L3+
+            if lv >= 3 and _HIST_YEAR.search(body):
+                return 1
             return lv
     return 1
 
@@ -1506,6 +1516,13 @@ def scan_niger_rhetoric(force=False, days=7):
     except Exception as _e:
         _recency = {'error': 'recency gate failed open: %s' % str(_e)[:100]}
     _RECENCY_STATE['last'] = _recency
+    # Dec 6 2026: the voice-of lane (tracker_discipline) -- Russian state media etc. listed, never scored
+    _voice_of = []
+    try:
+        import tracker_discipline as _TD
+        articles, _voice_of = _TD.split_voice(articles, VOICE_OF_EXTRA)
+    except Exception as _e:
+        print('voice-of split skipped: %s' % str(_e)[:80])
     print('[NE Rhetoric] recency gate: %s' % _recency)
 
     S = score_articles(articles)
@@ -1578,6 +1595,47 @@ def scan_niger_rhetoric(force=False, days=7):
         'last_updated': now,
         'cached': False,
     }
+    # Dec 6 2026: new-plumbing fields
+    result['voice_of_lane'] = {'label': 'Voice of Moscow -- watched, never scored', 'items': _voice_of,
+                               'note': 'Russian state media (RT, Sputnik, TASS, African Initiative). Weight 0; never an outlet, never a rung.'}
+    result['unasked_question'] = UNASKED_QUESTION
+    result['ripple_map'] = RIPPLES
+    result['ripples_as_of'] = RIPPLES_AS_OF
+    result['ripples_lit'] = sorted([dict(RIPPLES[k], actor=k, name=ACTORS[k]['name'],
+                                         platform_level={'elevated': 2, 'high': 3, 'surge': 4}[v['level']])
+                                    for k, v in actor_summaries.items()
+                                    if k in RIPPLES and v.get('level') in ('elevated', 'high', 'surge')],
+                                   key=lambda r: -r['platform_level'])
+
+    try:
+        _ga = [a for a in S['gated'] if any(w in (' %s %s ' % (a.get('title', ''), a.get('description', ''))).lower()
+                                         for w in ['jnim', 'gsim', 'nusrat', 'al-qaeda', 'al qaeda'])]
+        _gl = front_ladder(_ga)
+        _redis_set('spoke:aq:niger', {
+            'ts': now, 'hub': 'aq', 'country': 'niger', 'level': min(4, _gl['level']), 'node_class': 'affiliate',
+            'relationship': 'affiliate', 'why': 'JNIM (al-Qaeda) in the tri-border and the south-west.', 'items': len(_ga),
+            'top_signal': ('NIGER: group named in %d report(s), kinetic L%d' % (len(_ga), _gl['level'])) if _ga else
+                          'NIGER: no reporting naming the group this window. Unread, not calm.',
+            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_niger v%s' % MODULE_VERSION},
+            ttl_hours=SPOKE_TTL_HOURS)
+        result.setdefault('group_spokes', {})['aq'] = {'level': min(4, _gl['level']), 'items': len(_ga)}
+    except Exception as _e:
+        print('group spoke aq failed (non-fatal): %s' % str(_e)[:80])
+
+    try:
+        _ga = [a for a in S['gated'] if any(w in (' %s %s ' % (a.get('title', ''), a.get('description', ''))).lower()
+                                         for w in ['is sahel', 'islamic state sahel', 'issp', 'isgs', 'iswap', 'islamic state west africa', 'état islamique'])]
+        _gl = front_ladder(_ga)
+        _redis_set('spoke:isis:niger', {
+            'ts': now, 'hub': 'isis', 'country': 'niger', 'level': min(4, _gl['level']), 'node_class': 'province',
+            'relationship': 'province', 'why': 'IS Sahel in Tillabéri and ISWAP around Lake Chad -- Islamic State provinces.', 'items': len(_ga),
+            'top_signal': ('NIGER: group named in %d report(s), kinetic L%d' % (len(_ga), _gl['level'])) if _ga else
+                          'NIGER: no reporting naming the group this window. Unread, not calm.',
+            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_niger v%s' % MODULE_VERSION},
+            ttl_hours=SPOKE_TTL_HOURS)
+        result.setdefault('group_spokes', {})['isis'] = {'level': min(4, _gl['level']), 'items': len(_ga)}
+    except Exception as _e:
+        print('group spoke isis failed (non-fatal): %s' % str(_e)[:80])
     save_cache(result)
 
     _write_spokes(actor_summaries, theatre_level, now)
