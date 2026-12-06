@@ -1,87 +1,42 @@
 """
-rhetoric_tracker_burkina_faso.py -- Asifah Analytics Africa Backend -- v1.0.0
-11 October 2026
+rhetoric_tracker_burkina_faso.py -- Asifah Analytics Africa Backend -- v2.0.0
+6 December 2026
 
-TIER-2 SPOKE TRACKER. Burkina Faso is not the main actor page for any wheel we
-run. Rachel's ruling, 11 Oct 2026, verbatim:
+BURKINA FASO TRACKER, REBUILT ON THE COASTAL FRAME (Côte d'Ivoire / Ghana, Dec 2026).
+v1.0.x (11 Oct - 27 Nov 2026) is retired; everything that was MEASURED in it is
+kept verbatim: the eight actors and their headline-validated keywords, the
+validation table, the tier model (a backend weight, never a front-end chip --
+Rachel, 11 Oct 2026), the conjunctive gold-corridor gate, the three-state
+commercial axis (capture / refusal / unread) and the tripwires.
 
-    "Tier 2 is a 'back end label' not a front end -- but internally, it remains
-     as such. B.Faso is not its main actor page, but we watch...."
+THE UNASKED QUESTION
+    The junta says the war is being won; the attacks say otherwise. The sharper
+    question is where the war is MOVING: toward the capital, and toward the
+    coast -- Togo, Benin, Ghana and Côte d'Ivoire share Burkina's southern and
+    eastern borders. And who is buying the gold that pays for it?
 
-So this module watches two wheels at reduced weight (Russia, and -- when it
-exists -- China), and ONE channel at full weight that belongs to a hub we have
-not built yet: the Gulf.
+WHAT IS NEW IN v2.0.0 (the new plumbing)
+    Four front ladders (north and east standing wars; the centre; the south-west
+    and capital) -- L5 ONLY from a front; the two-outlet rule; historical-year
+    guard; voice-of lane (Russian state media, armed-group channels once
+    verified); ripple chains; a China actor (was DARK); and EXPLICIT spokes:
+        spoke:russia:burkina_faso   expeditionary_client
+        spoke:china:burkina_faso    resource_client
+        spoke:uae:burkina_faso      resource_client (the gold corridor)
+        spoke:aq:burkina_faso       affiliate (JNIM)
+        spoke:isis:burkina_faso     province (IS Sahel)
+    The fingerprint keeps v1's uae_spoke / wheel_presence fields.
 
-WHY THIS TRACKER IS SHAPED DIFFERENTLY FROM MALI'S
-    Mali   A CONTRACT SPOKE. Africa Corps is there under a service agreement.
-           "Is Russia gaining or losing" reads directly off deployments,
-           casualties, payment disputes, withdrawal signals.
-    Burkina NOT A CONTRACT SPOKE. Traore's Russian relationship runs through
-           Rosatom and Nordgold more than through troops. A Mali-cloned vector
-           set would read Burkina as a WEAK Russia spoke -- few deployments,
-           little contract friction -- when the actual dependency is running
-           through the mining code, the power sector and the gold corridor.
-           Reading that silence as absence is the unread-zero error wearing a
-           new hat.
+FOUR SIGNATURE READS
+    1. THE SIEGES      -- Djibo, Sebba, Titao, Arbinda... the territorial ledger.
+    2. THE COAST EDGE  -- attacks on the east and south-west fronts that name a
+                          coastal neighbour: pressure next door for the Côte
+                          d'Ivoire and Ghana trackers.
+    3. THE COMMERCIAL AXIS -- capture vs refusal (kept from v1).
+    4. THE JUNTA       -- consolidation tempo, announced plots, regime change.
 
-THE THING THE WHEEL MODEL COULD NOT PREVIOUSLY SAY
-    Burkina is Tier 2 on Russia, Tier 2 on China, and TIER 1 on a hub that does
-    not exist in our architecture -- the UAE. Roughly 32% of Burkinabe gold was
-    sold to the Emirates in 2024. Without a way to say "the dominant actor here
-    is OFF-WHEEL", a wheel that only knows its own hubs will manufacture a
-    Russia story out of a Gulf one, purely by elimination.
-
-    Hence wheel_presence[].dominant_actor_on_wheel. When it reads False, the
-    regional BLUF is being told: do not attribute this movement to us.
-
-THE COMMERCIAL AXIS -- THREE STATES, NOT A SCALE
-    capture   foreign commercial control INCREASING (acquisition, concession,
-              loan-financed infrastructure, equity, operating agreements)
-    refusal   the state DISPLACING foreign commercial control (nationalisation,
-              state-company creation, self-financed build, local-processing
-              mandate, mining-code revision)
-    unread    no reporting this cycle
-
-    refusal is NOT "low capture". A quiet quarter and an active nationalisation
-    both produce few acquisition headlines; collapsing them into one low number
-    is the same lie as an unread zero. Rachel's ruling 11 Oct 2026: proceed with
-    three states, modify on what pulls.
-
-    KNOWN PRESSURE POINT, FLAGGED NOT PAPERED OVER: capture and refusal can both
-    be hot in the same window -- Nordgold stays while Endeavour and IAMGOLD
-    divest. The label picks the dominant direction, but capture_score and
-    refusal_score are BOTH carried in the payload so the both-hot case is
-    visible in the numbers even when the word hides it. When that case starts
-    firing regularly, it is the argument for a fourth state.
-
-KEYWORD DISCIPLINE -- THE RULE THAT COST US TWICE
-    Every keyword list in this file was written against VERBATIM published
-    headlines (harvested 11 Oct 2026, corpus in the test harness), not against
-    example copy invented by the author. Two earlier trackers had lists built
-    backwards from imagined text; both matched almost nothing on real wire copy.
-    If you add a keyword, add the headline it came from.
-
-    The harness also runs NEGATIVE CONTROLS drawn from Rachel's own live
-    commodity card, where global gold-market stories (Dakota Gold in South
-    Dakota, a UBS price target) were being scored as Burkina country signals.
-    This tracker must not score those.
-
-COMMODITY SIGNALS ARE CONTEXT, NOT SCORE (v1)
-    commodity_pressure is READ and DISPLAYED but never scored, because on
-    11 Oct 2026 Burkina's commodity card reported 33 "country signals" that
-    were 33 GLOBAL gold stories -- signal_count == global_signal_count, every
-    one matched on the bare keyword "gold". Promote to scored input only once
-    the upstream country filter exists.
-
-EMITS
-    rhetoric:burkina_faso:latest        full payload (12h TTL)
-    rhetoric:burkina_faso:history       rolling snapshots (336)
-    crosstheater:burkina_faso:fingerprint   tier-aware slice for BLUF/GPI
-
-ENDPOINTS
-    GET /api/rhetoric/burkina_faso
-    GET /api/rhetoric/burkina_faso?refresh=true
-    GET /api/rhetoric/burkina_faso/debug
+ENDPOINTS (unchanged)
+    GET /api/rhetoric/burkina_faso      ?refresh=true      /api/rhetoric/burkina_faso/debug
 
 Convergence, not prediction.
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
@@ -92,7 +47,6 @@ import re
 import json
 import time
 import threading
-import traceback
 from datetime import datetime, timezone, timedelta
 
 import requests
@@ -105,36 +59,21 @@ except ImportError:
     print('[BF Rhetoric] feedparser unavailable -- RSS disabled')
 
 try:
-    from burkina_faso_signal_interpreter import (
-        build_top_signals,
-        build_executive_summary,
-        build_so_what_factor,
-        score_commercial_axis,
-        build_commercial_axis_top_signal,
-    )
-    BF_INTERPRETER_AVAILABLE = True
-    print('[BF Rhetoric] Signal interpreter loaded')
+    from telegram_signals_africa import fetch_telegram_for_target
+    TELEGRAM_AVAILABLE = True
 except ImportError:
-    BF_INTERPRETER_AVAILABLE = False
-    print('[BF Rhetoric] burkina_faso_signal_interpreter not yet deployed '
-          '-- builtin fallback prose in use')
+    TELEGRAM_AVAILABLE = False
 
 try:
-    import severity_canon as CANON
-    CANON_AVAILABLE = True
+    from bluesky_signals_africa import fetch_bluesky_for_target
+    BLUESKY_AVAILABLE = True
 except ImportError:
-    CANON = None
-    CANON_AVAILABLE = False
-    print('[BF Rhetoric] severity_canon not deployed on this backend '
-          '-- local fallback table in use')
+    BLUESKY_AVAILABLE = False
 
-MODULE_VERSION = '1.0.2'   # Nov 27 2026 (b): Google News outlet fix (real outlet from the title suffix) + outlet cap. 1.0.1 Nov 27 2026: recency gate (old Google News / Brave stories no longer score) + Brave freshness=pw + Google News when:7d
+MODULE_VERSION = '2.0.0'   # Dec 6 2026: rebuilt on the coastal frame (four fronts, L5 only from a front, two-outlet rule, voice-of, ripples, China actor, explicit russia/china/uae/aq/isis spokes, coast-edge read). 1.0.2 Nov 27 2026: outlet fix + cap. 1.0.1: recency gate.
 _RECENCY_STATE = {'last': None}
-OUTLET_CAP = 2   # max articles per outlet per actor that add to its score (Nov 27 2026)   # last recency-gate stats, shown on the debug route
+OUTLET_CAP = 2
 
-# ════════════════════════════════════════════════════════════
-# CONFIG
-# ════════════════════════════════════════════════════════════
 UPSTASH_REDIS_URL = (os.environ.get('UPSTASH_REDIS_URL')
                      or os.environ.get('UPSTASH_REDIS_REST_URL') or '').rstrip('/')
 UPSTASH_REDIS_TOKEN = (os.environ.get('UPSTASH_REDIS_TOKEN')
@@ -144,14 +83,14 @@ BRAVE_API_KEY = os.environ.get('BRAVE_API_KEY')
 
 CACHE_TTL_HOURS            = 12
 BACKGROUND_REFRESH_HOURS   = 12
-INITIAL_SCAN_DELAY_SECONDS = 150   # staggered behind humanitarian + financial
+INITIAL_SCAN_DELAY_SECONDS = 390   # after Mali (330) -- Mali's fingerprint is an amplifier here
 
 REDIS_KEY_LATEST = 'rhetoric:burkina_faso:latest'
 HISTORY_KEY      = 'rhetoric:burkina_faso:history'
 FINGERPRINT_KEY  = 'crosstheater:burkina_faso:fingerprint'
-
-# Sibling sensors on THIS backend -- read, never re-fetched (one writer, many readers)
 HUMANITARIAN_KEY = 'africa:humanitarian:burkina_faso'
+COMMODITY_KEY    = 'africa:commodity:burkina_faso'
+SPOKE_TTL_HOURS  = 30
 
 GDELT_BASE_URL   = 'https://api.gdeltproject.org/api/v2/doc/doc'
 NEWSAPI_BASE_URL = 'https://newsapi.org/v2/everything'
@@ -161,6 +100,11 @@ CACHE_FILE = '/tmp/bf_rhetoric_cache.json'
 _scan_running = False
 _scan_lock = threading.Lock()
 _last_scan_started_at = None
+
+FLAG = '\U0001F1E7\U0001F1EB'
+COUNTRY_DISPLAY = 'Burkina Faso'
+SLUG = 'burkina_faso'
+LOG = '[BF Rhetoric]'
 
 
 # ════════════════════════════════════════════════════════════
@@ -656,40 +600,191 @@ TRIPWIRES = {
 
 
 # ════════════════════════════════════════════════════════════
-# FEEDS -- EN + FR. French matters here more than in most of our theatres:
-# Burkinabe official communication, AIB and Sidwaya publish in French first.
+# v2.0.0 ADDITIONS
 # ════════════════════════════════════════════════════════════
-RSS_FEEDS = {
-    'gn_en': {
-        'url': ('https://news.google.com/rss/search?q=%22Burkina+Faso%22+OR+Ouagadougou'
-                '+OR+Traore+when:7d&hl=en-US&gl=US&ceid=US:en'),
-        'name': 'GoogleNews-EN', 'weight': 0.85, 'language': 'en'},
-    'gn_fr': {
-        'url': ('https://news.google.com/rss/search?q=%22Burkina+Faso%22+OR+Ouagadougou'
-                '+when:7d&hl=fr&gl=FR&ceid=FR:fr'),
-        'name': 'GoogleNews-FR', 'weight': 0.85, 'language': 'fr'},
-    'gn_mining': {
-        'url': ('https://news.google.com/rss/search?q=%22Burkina+Faso%22+(mine+OR+gold'
-                '+OR+SOPAMIB+OR+refinery)+when:7d&hl=en-US&gl=US&ceid=US:en'),
-        'name': 'GoogleNews-Mining', 'weight': 0.85, 'language': 'en'},
-    'apa':      {'url': 'https://www.apanews.net/feed/', 'name': 'APA News',
-                 'weight': 0.9, 'language': 'fr'},
-    'rfi_af':   {'url': 'https://www.rfi.fr/fr/afrique/rss', 'name': 'RFI Afrique',
-                 'weight': 0.95, 'language': 'fr'},
-    'reliefweb': {'url': 'https://reliefweb.int/country/bfa/rss.xml',
-                  'name': 'ReliefWeb BFA', 'weight': 1.0, 'language': 'en'},
+# China: was DARK (no actor). Now a light, provisional actor so the China wheel
+# reads a measured level instead of an inference.
+ACTORS['china_bf'] = {
+    'name': 'China (trade, solar, agro-processing)', 'flag': '\U0001F1E8\U0001F1F3', 'icon': '\U0001F3D7️',
+    'color': '#dc2626',
+    'role': 'Trade, health and agro-processing more than debt -- the China spoke',
+    'description': ('Bilateral trade passed $1bn in 2025 (+47.7%); hospital and solar projects; agro-processing '
+                    'agreements in May 2026; Traoré asked in Sept 2026 to shift ties toward production and technology '
+                    'transfer. Thin hard debt; the flagship road is state-funded.'),
+    'vector': 'external_alignment', 'wheel': 'china',
+    'keywords': ['china', 'chinese', 'beijing', 'chine', 'chinois', 'chinoise', 'belt and road', 'focac',
+                 'technology transfer'],
+    'source_headlines': ['2026-09-09 seeks to shift China ties toward production and technology transfer'],
+    'baseline_statements_per_week': 1,
 }
+ACTOR_VALIDATION['china_bf'] = {'status': 'provisional', 'real_headlines_matched': 1,
+                                'note': 'New actor in v2.0.0 (6 Dec 2026); keywords from one verbatim headline.'}
+VECTOR_GROUPS['external_alignment'] = ['russia_axis_bf', 'aes_rupture', 'china_bf']
+VALIDATION_AS_OF_V2 = '2026-12-06'
 
-GDELT_QUERIES_EN = [
-    '"Burkina Faso" AND ("JNIM" OR "attack" OR "soldiers")',
-    '"Burkina Faso" AND ("coup" OR "plot" OR "Traore")',
-    '"Burkina Faso" AND ("SOPAMIB" OR "mining code" OR "refinery" OR "Nordgold")',
-    '"Burkina Faso" AND ("Russia" OR "Rosatom" OR "Africa Corps" OR "AES")',
+# Voices: state media (Burkina-aligned, 0.8) and voice-of lanes (weight 0).
+VOICE_SOURCES = {s: 'ouaga_aligned' for s in ['aib', 'aib.media', 'rtb', 'sidwaya', 'lefaso.net', 'burkina 24',
+                                              'burkina24']}
+VOICE_SOURCES.update({s: 'voice_of_russia' for s in ['rt', 'rt france', 'rt en français', 'sputnik',
+                                                     'sputnik afrique', 'tass', 'african initiative',
+                                                     'pravda burkina faso']})
+VOICE_SOURCES.update({s: 'voice_of_jnim' for s in ['az-zallaqa', 'az zallaqa', 'al-zallaqa']})   # unverified: none yet
+VOICE_WEIGHT = {'ouaga_aligned': 0.8, 'voice_of_russia': 0.0, 'voice_of_jnim': 0.0}
+VOICE_OF = ('voice_of_russia', 'voice_of_jnim')
+GATE_STRIP = []
+# 'Traoré' is a common surname across Mali, Côte d'Ivoire and Guinea (and football): v2 counts it only beside a
+# Burkinabe or office word (found 6 Dec 2026 in the negative controls).
+COUNTRY_GATE = [t for t in COUNTRY_GATE if t not in ('traore', 'traoré')]
+WEAK_TOKENS = {'traore': ['burkina', 'captain', 'capitaine', 'junta', 'junte', 'ouagadougou', 'president traore',
+                          'président traoré', 'ibrahim traore', 'ibrahim traoré', 'faso'],
+               'traoré': ['burkina', 'captain', 'capitaine', 'junta', 'junte', 'ouagadougou', 'ibrahim', 'faso']}
+# NOTE (kept from v1): RTB is Burkina's state broadcaster; on the Côte d'Ivoire and
+# Ghana trackers it is a voice of the AES juntas. Here, at home, it is the
+# government's own voice -- weighted, not silenced.
+
+# ── FOUR FRONTS (L5 only from here) ──────────────────────────
+_NUM = (r'(?:1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|a dozen|'
+        r'dozens of|hundreds of|dizaines de|vingtaine|trentaine|centaine)')
+_TAKEN = r'(?:captured|seized|overrun|overran|falls|fell|taken|occupied|tombée?|prise|conquise|sous contrôle)'
+FRONT_PLACES = {
+    'north':  ['djibo', 'dori', 'arbinda', 'gorom-gorom', 'sebba', 'titao', 'ouahigouya', 'soum', 'oudalan',
+               'seno', 'yagha', 'loroum', 'sahel region', 'région du sahel', 'aribinda'],
+    'east':   ['fada', "fada n'gourma", 'fada ngourma', 'gourma', 'kompienga', 'pama', 'koulpelogo', 'bagmoussa',
+               'tapoa', 'balga', 'est region', 'région de l\'est', 'eastern burkina', 'est du burkina', 'diapaga'],
+    'centre': ['kaya', 'barsalogho', 'kongoussi', 'boulsa', 'tougouri', 'kourwéogo', 'centre-nord', 'centre-north',
+               'koudougou', 'boucle du mouhoun', 'dédougou', 'dedougou', 'nouna', 'solenzo', 'tougan'],
+    'south':  ['ouagadougou', 'ouaga', 'bobo-dioulasso', 'bobo dioulasso', 'banfora', 'gaoua', 'léo', 'pô',
+               'tiébélé', 'cascades', 'sud-ouest', 'south-west', 'southwest', 'niangoloko', 'batié', 'kampti'],
+}
+FRONT_META = {
+    'north':  {'name': 'The north (Sahel region: Djibo, Dori, Arbinda)', 'standing': True, 'standing_since': '2016-01'},
+    'east':   {'name': 'The east (Fada N\'Gourma, Pama, Koulpelogo)', 'standing': True, 'standing_since': '2018-01'},
+    'centre': {'name': 'The centre (Kaya, Barsalogho, Boucle du Mouhoun)', 'standing': True,
+               'standing_since': '2019-01'},
+    'south':  {'name': 'The capital and the south-west (Ouagadougou, Bobo-Dioulasso, the borders)', 'standing': False},
+}
+_TOWN_RX = {k: '(?:' + '|'.join(re.escape(p) for p in v if ' ' not in p and len(p) > 2) + ')'
+            for k, v in FRONT_PLACES.items()}
+FRONT_LADDER = [
+    (5, [r'{towns}[^.]{0,40}' + _TAKEN, _TAKEN + r'[^.]{0,25}{towns}',
+         r'(?:attack|assault|attaque|assaut)[^.]{0,30}(?:on|sur|contre|in|à) ouagadougou',
+         r'(?:military|army) (?:base|camp) (?:overrun|captured|seized)', r'camp militaire (?:tombé|pris)',
+         r'garrison overrun']),
+    (4, [r'massacre', r'(?:kill(?:s|ed|ing)?|tués?) (?:at least |au moins )?' + _NUM,
+         r'(?:at least |au moins )?' + _NUM + r' (?:[\w\'-]+ ){0,2}(?:killed|dead|tués|morts)',
+         r'deadliest attack', r'mass casualty']),
+    (3, [r'attack(?:s|ed)?', r'attaque', r'ambush', r'embuscade', r'killed', r'tués?', r'\bdead\b', r'clash(?:es)?',
+         r'affrontements?', r'\bied\b', r'engin explosif', r'abduct', r'enlèvement', r'kidnap', r'drone strike',
+         r'frappe', r'besieged', r'assiégée?', r'siege', r'siège']),
+    (2, [r'threat', r'menace', r'tension', r'reinforce', r'renfort', r'deploy', r'curfew', r'couvre-feu',
+         r'incursion', r'blockade', r'blocus', r'displaced', r'déplacés']),
 ]
-GDELT_QUERIES_FR = [
-    '"Burkina Faso" ET ("putsch" OU "attaque" OU "Traoré")',
-    '"Burkina Faso" ET ("mine" OU "or" OU "raffinerie")',
-]
+_HISTORICAL_YEAR = re.compile(r'(?<!\d)(?:20(?:0[0-9]|1[0-9]|2[0-4])|19[5-9][0-9])(?!\d)')
+FRONT_LADDER_RX = {fid: [(lv, [re.compile(p.replace('{towns}', _TOWN_RX[fid])) for p in pats]) for lv, pats in FRONT_LADDER]
+                   for fid in FRONT_PLACES}
+
+# ── THE SIEGES -- the territorial ledger ─────────────────────
+BESIEGED_TOWNS = ['djibo', 'sebba', 'titao', 'arbinda', 'aribinda', 'diapaga', 'gorom-gorom', 'pama', 'mansila',
+                  'solenzo', 'tougouri']
+SIEGE_WORDS = ['besieged', 'blockade', 'blockaded', 'siege', 'encircled', 'cut off', 'assiégée', 'assiégé',
+               'blocus', 'encerclée', 'convoy', 'convoi', 'ravitaillement', 'resupply', 'airlift', 'food shortages']
+SIEGE_STATES = ['unread', 'quiet', 'sieges_held', 'siege_pressed', 'siege_breaks']
+
+# ── THE COAST EDGE -- pressure next door for the coastal trackers ──
+COAST_NEIGHBOURS = {
+    'togo':          ['togo', 'togolese', 'togolais', 'savanes', 'dapaong'],
+    'benin':         ['benin', 'bénin', 'beninese', 'béninois', 'w park', 'parc w', 'pendjari', 'alibori', 'atacora'],
+    'ghana':         ['ghana', 'ghanaian', 'ghanéen', 'bawku', 'upper east', 'paga', 'hamile'],
+    'cote_d_ivoire': ['côte d\'ivoire', 'cote d\'ivoire', 'ivory coast', 'ivorian', 'ivoirien', 'ivoirienne',
+                      'kafolo', 'téhini', 'tehini', 'doropo', 'bouna'],
+}
+COAST_STATES = ['unread', 'quiet', 'border_activity', 'pressure_on_coast']
+
+# ── THE JUNTA ────────────────────────────────────────────────
+JUNTA_STATES = ['unread', 'quiet', 'consolidating', 'plot_announced', 'regime_change']
+
+# ── SPOKES ───────────────────────────────────────────────────
+SPOKES_OUT = {
+    'russia': {'actor': 'russia_axis_bf', 'node_class': 'expeditionary_client',
+               'why': WHEEL_PAGE_NOTES['russia']},
+    'china':  {'actor': 'china_bf', 'node_class': 'resource_client',
+               'why': ('Trade over $1bn in 2025, solar and hospital projects, agro-processing agreements; thin hard '
+                       'debt. Watch, do not anchor.')},
+    'uae':    {'actor': 'gulf_gold_channel', 'node_class': 'resource_client', 'why': WHEEL_PAGE_NOTES['gulf']},
+    'aq':     {'actor': 'jnim_burkina', 'node_class': 'affiliate',
+               'why': 'JNIM (al-Qaeda) is the main insurgency: sieges, ambushes, and the push south and east.'},
+    'isis':   {'actor': 'isgs_burkina', 'node_class': 'province',
+               'why': 'IS Sahel in the eastern Liptako-Gourma tri-border -- JNIM\'s rival.'},
+}
+SPOKES_PENDING = {}
+
+# ── RIPPLE CHAINS (static, dated, never scored) ──────────────
+RIPPLES_AS_OF = '2026-12-06'
+RIPPLES = {
+    'junta_traore': {
+        'country': 'Captain Traoré\'s state is absorbing civil society: parties dissolved, associations banned, reservists mobilised.',
+        'region': 'The most ideological of the AES juntas -- its narrative travels on pan-African social media.',
+        'continent': 'A personality cult around a young captain is a new kind of Sahel regime.',
+        'globe': 'A Russia-aligned junta courting the Global South on sovereignty.',
+        'questions': ['Is consolidation a sign of strength -- or of fear of the army?'],
+    },
+    'coup_counterplot': {
+        'country': 'Announced plots justify purges; a real one would change everything.',
+        'region': 'Two coups in 2022; each AES junta fears the next.',
+        'continent': 'Coup contagion was the 2020-23 pattern.',
+        'globe': 'Would Moscow protect Traoré, or the office?',
+        'questions': ['Who is arrested -- officers close to Traoré, or exiles?'],
+    },
+    'jnim_burkina': {
+        'country': 'JNIM besieges towns and contests much of the countryside.',
+        'region': 'The same group pushes into Benin and Togo and is watched on the Ghana and Côte d\'Ivoire borders.',
+        'continent': 'Al-Qaeda\'s fastest-growing affiliate.',
+        'globe': 'The Sahel is the world\'s deadliest jihadist theatre.',
+        'questions': ['Is JNIM moving toward Ouagadougou, or toward the coast?'],
+    },
+    'isgs_burkina': {
+        'country': 'IS Sahel in the east, fighting JNIM and the state.',
+        'region': 'The Liptako-Gourma tri-border with Mali and Niger.',
+        'continent': 'One of several IS provinces in Africa.',
+        'globe': 'IS vs al-Qaeda rivalry in a live theatre.',
+        'questions': ['Does JNIM\'s pressure push IS Sahel east into Niger and Benin?'],
+    },
+    'russia_axis_bf': {
+        'country': 'Russia here runs through Rosatom, Nordgold and a modest military presence.',
+        'region': 'Burkina is a second Russian client beside Mali -- with less at stake on the ground.',
+        'continent': 'Nuclear diplomacy (Rosatom) as a tool of influence.',
+        'globe': 'Gold outside Western markets is how a sanctioned Russia gets paid.',
+        'questions': ['Does a Rosatom build ever start, or stay a signing ceremony?'],
+    },
+    'aes_rupture': {
+        'country': 'France is gone; ECOWAS too; the AES is the diplomatic home.',
+        'region': 'The rupture redraws West Africa\'s map.',
+        'continent': 'A rival pole to ECOWAS.',
+        'globe': 'Fewer Western partners in the Sahel.',
+        'questions': ['Would Burkina send forces to save Bamako?'],
+    },
+    'china_bf': {
+        'country': 'Trade and projects, not debt.',
+        'region': 'China\'s low-profile presence across all three AES states.',
+        'continent': 'A division of labour: Russia on security, China on trade.',
+        'globe': 'Beijing positioning for Sahel minerals without the security exposure.',
+        'questions': ['Does China ask for mining rights or security guarantees as its trade grows?'],
+    },
+    'resource_sovereignty': {
+        'country': 'SOPAMIB, the mining code and the new refinery: the state taking the gold.',
+        'region': 'Mali and Niger run the same playbook.',
+        'continent': 'Resource nationalism as regime finance.',
+        'globe': 'Unaccredited bars must sell outside the LBMA system.',
+        'questions': ['Who refines and who buys the bars from the new refinery?'],
+    },
+    'gulf_gold_channel': {
+        'country': 'The leading buyer of Burkinabe gold sits in the Gulf.',
+        'region': 'Artisanal gold leaves via Togo; the same buyers serve Mali and Sudan.',
+        'continent': 'Dubai as Africa\'s gold clearing house.',
+        'globe': 'Gold that funds wars passes through mainstream markets.',
+        'questions': ['Does Gulf buying rise as Western miners leave?'],
+    },
+}
 
 
 # ════════════════════════════════════════════════════════════
@@ -700,8 +795,7 @@ def _redis_get(key):
         return None
     try:
         r = requests.get('%s/get/%s' % (UPSTASH_REDIS_URL, key),
-                         headers={'Authorization': 'Bearer %s' % UPSTASH_REDIS_TOKEN},
-                         timeout=8)
+                         headers={'Authorization': 'Bearer %s' % UPSTASH_REDIS_TOKEN}, timeout=8)
         if r.status_code != 200:
             return None
         raw = r.json().get('result')
@@ -717,8 +811,7 @@ def _redis_set(key, value, ttl_hours=CACHE_TTL_HOURS):
     try:
         r = requests.post(UPSTASH_REDIS_URL,
                           headers={'Authorization': 'Bearer %s' % UPSTASH_REDIS_TOKEN},
-                          json=['SET', key, json.dumps(value, default=str),
-                                'EX', str(int(ttl_hours * 3600))],
+                          json=['SET', key, json.dumps(value, default=str), 'EX', str(int(ttl_hours * 3600))],
                           timeout=8)
         return r.status_code == 200
     except Exception as e:
@@ -732,8 +825,7 @@ def _redis_lpush_trim(key, value, max_len=336):
     try:
         r = requests.post(UPSTASH_REDIS_URL,
                           headers={'Authorization': 'Bearer %s' % UPSTASH_REDIS_TOKEN},
-                          json=['LPUSH', key, json.dumps(value, default=str)],
-                          timeout=8)
+                          json=['LPUSH', key, json.dumps(value, default=str)], timeout=8)
         requests.post(UPSTASH_REDIS_URL,
                       headers={'Authorization': 'Bearer %s' % UPSTASH_REDIS_TOKEN},
                       json=['LTRIM', key, '0', str(max_len - 1)], timeout=8)
@@ -781,89 +873,37 @@ _WB_CACHE = {}
 
 
 def _kw_in(kw, body):
-    """Substring match, with a WORD-BOUNDARY rule for short keywords.
-
-    Without this, 'aes' matches 'faeces' and 'or' (French for gold) matches
-    every third word. Long or multi-word keywords use plain containment,
-    which is what we want for 'coup plot' and 'gold refinery'.
-    """
+    """Substring match, with a WORD-BOUNDARY rule for short keywords
+    (so 'eni' does not match inside another word and 'imf' stays the IMF)."""
     if (' ' in kw) or ('-' in kw) or len(kw) > 4:
         return kw in body
     pat = _WB_CACHE.get(kw)
     if pat is None:
-        pat = re.compile(r'(?<![a-z0-9à-ÿ])' + re.escape(kw)
-                         + r'(?![a-z0-9à-ÿ])')
+        pat = re.compile(r'(?<![a-z0-9à-ÿ])' + re.escape(kw) + r'(?![a-z0-9à-ÿ])')
         _WB_CACHE[kw] = pat
     return pat.search(body) is not None
 
 
 def _norm(text):
-    return (text or '').lower()
+    # Curly apostrophes and non-breaking spaces are normalised (French copy).
+    t = (text or '').lower().replace('\u2019', "'").replace('\u2018', "'").replace('\u00a0', ' ')
+    return ' %s ' % t
 
 
-def passes_country_gate(article):
-    """True when the article is plausibly ABOUT Burkina Faso or the AES bloc.
-
-    Runs BEFORE any actor keyword. This is the specific defence against the
-    defect found on the live commodity card, where global gold-market stories
-    were scored as Burkina country signals.
-    """
-    body = _norm(article.get('title', '')) + ' ' + _norm(article.get('description', ''))
-    for kw in COUNTRY_GATE:
-        if _kw_in(kw, body):
-            return True, 'country'
-    for kw in BLOC_GATE:
-        if _kw_in(kw, body):
-            return True, 'bloc'
-    # Conjunctive corridor gate -- BOTH halves required.
-    if (any(_kw_in(k, body) for k in CORRIDOR_REGION)
-            and any(_kw_in(k, body) for k in CORRIDOR_CHANNEL)):
-        return True, 'corridor'
-    return False, None
+def _apply_voice(article):
+    """Tag state-media voices by outlet name. Ouagadougou-aligned outlets are
+    down-weighted; Russian and AES state media (voice-of) are weighted 0 --
+    listed, never scored."""
+    v = article.get('voice') or VOICE_SOURCES.get((article.get('source') or '').strip().lower(), '')
+    if v:
+        article['voice'] = v
+        if v in VOICE_WEIGHT:
+            article['feed_weight'] = min(article.get('feed_weight', 1.0), VOICE_WEIGHT[v])
+    return article
 
 
-def _classify_article(article):
-    """Return [(actor_id, hit_count)] for a GATED article. Multi-actor allowed."""
-    body = _norm(article.get('title', '')) + ' ' + _norm(article.get('description', ''))
-    out = []
-    for actor_id, a in ACTORS.items():
-        hits = sum(1 for kw in a['keywords'] if _kw_in(kw.lower(), body))
-        if hits:
-            out.append((actor_id, hits))
-    return out
-
-
-def _check_tripwires(text):
-    body = _norm(text)
-    fired = []
-    for tw_id, tw in TRIPWIRES.items():
-        for p in tw['patterns']:
-            if p.lower() in body:
-                fired.append((tw_id, tw['severity'], tw.get('l5_axis')))
-                break
-    return fired
-
-
-def actor_alert_level(score, baseline):
-    if score < baseline * 0.5:
-        return 'low'
-    if score < baseline * 1.0:
-        return 'normal'
-    if score < baseline * 1.8:
-        return 'elevated'
-    if score < baseline * 2.8:
-        return 'high'
-    return 'surge'
-
-
-_LEVEL_ORDER = ['low', 'normal', 'elevated', 'high', 'surge']
-
-
-def _rank(lv):
-    try:
-        return _LEVEL_ORDER.index(lv)
-    except ValueError:
-        return 0
+def _body(article):
+    return _norm('%s %s' % (article.get('title', ''), article.get('description', '')))
 
 
 # ════════════════════════════════════════════════════════════
@@ -877,22 +917,20 @@ def fetch_rss(feed_id, cfg, max_items=30):
         feed = feedparser.parse(cfg['url'])
         for e in feed.entries[:max_items]:
             title, source = e.get('title', ''), cfg['name']
-            # OUTLET FIX (Nov 27 2026, as CAR/Niger): Google News carries many
-            # outlets under one feed name; read the real one from the title suffix.
-            if 'news.google.com' in cfg.get('url', '') and ' - ' in title:
+            if cfg.get('aggregator') and ' - ' in title:
                 title, source = title.rsplit(' - ', 1)
                 source = source.strip() or cfg['name']
                 if source.startswith('http'):
                     source = re.sub(r'^https?://(www\.)?', '', source).strip('/') or cfg['name']
             out.append({
                 'title': title,
-                'description': e.get('summary', '') or e.get('description', ''),
-                'url': e.get('link', ''),
-                'published': e.get('published', ''),
+                'description': re.sub(r'<[^>]+>', ' ', e.get('summary', '') or e.get('description', ''))[:600],
+                'url': e.get('link', ''), 'published': e.get('published', ''),
                 'source': source, 'feed_id': feed_id, 'feed_type': 'rss',
-                'language': cfg.get('language', 'en'),
-                'feed_weight': cfg.get('weight', 1.0),
+                'language': cfg.get('language', 'en'), 'feed_weight': cfg.get('weight', 1.0),
+                'voice': cfg.get('voice', ''),
             })
+            _apply_voice(out[-1])
     except Exception as e:
         print('[BF Rhetoric] RSS %s: %s' % (feed_id, str(e)[:100]))
     return out
@@ -916,13 +954,11 @@ def fetch_gdelt(query, lang='eng', days=7, maxrec=50):
         }, timeout=(5, 12))
         if r.status_code != 200:
             return []
-        return [{
-            'title': i.get('title', ''), 'description': '',
-            'url': i.get('url', ''), 'published': i.get('seendate', ''),
-            'source': i.get('domain', 'GDELT'), 'feed_id': 'gdelt',
-            'feed_type': 'gdelt',
-            'language': 'fr' if lang == 'fra' else 'en', 'feed_weight': 0.85,
-        } for i in r.json().get('articles', [])]
+        return [{'title': i.get('title', ''), 'description': '', 'url': i.get('url', ''),
+                 'published': i.get('seendate', ''), 'source': i.get('domain', 'GDELT'),
+                 'feed_id': 'gdelt', 'feed_type': 'gdelt',
+                 'language': {'fra': 'fr', 'por': 'pt'}.get(lang, 'en'), 'feed_weight': 0.85}
+                for i in r.json().get('articles', [])]
     except Exception:
         return []
 
@@ -944,22 +980,17 @@ def fetch_newsapi(days=7):
         return []
     frm = (datetime.now(timezone.utc) - timedelta(days=days)).strftime('%Y-%m-%d')
     out = []
-    for q in ['Burkina Faso JNIM attack', 'Burkina Faso Traore junta',
-              'Burkina Faso gold mining SOPAMIB', 'Burkina Faso Russia AES']:
+    for q in NEWSAPI_QUERIES:
         try:
-            r = requests.get(NEWSAPI_BASE_URL, params={
-                'q': q, 'from': frm, 'sortBy': 'publishedAt',
-                'pageSize': 30, 'apiKey': NEWSAPI_KEY}, timeout=10)
+            r = requests.get(NEWSAPI_BASE_URL, params={'q': q, 'from': frm, 'sortBy': 'publishedAt',
+                                                       'pageSize': 30, 'apiKey': NEWSAPI_KEY}, timeout=10)
             if r.status_code != 200:
                 continue
             for i in r.json().get('articles', []):
-                out.append({
-                    'title': i.get('title', ''), 'description': i.get('description', ''),
-                    'url': i.get('url', ''), 'published': i.get('publishedAt', ''),
-                    'source': (i.get('source') or {}).get('name', 'NewsAPI'),
-                    'feed_id': 'newsapi', 'feed_type': 'newsapi',
-                    'language': 'en', 'feed_weight': 0.9,
-                })
+                out.append({'title': i.get('title', ''), 'description': i.get('description', ''),
+                            'url': i.get('url', ''), 'published': i.get('publishedAt', ''),
+                            'source': (i.get('source') or {}).get('name', 'NewsAPI'),
+                            'feed_id': 'newsapi', 'feed_type': 'newsapi', 'language': 'en', 'feed_weight': 0.9})
         except Exception:
             pass
         time.sleep(0.5)
@@ -973,21 +1004,18 @@ def fetch_brave(gdelt_n=0, news_n=0):
     if not BRAVE_API_KEY or (gdelt_n + news_n) >= 10:
         return []
     out = []
-    for q in ['Burkina Faso Traore 2026', 'Burkina Faso JNIM', 'Burkina Faso gold refinery']:
+    for q in BRAVE_QUERIES:
         try:
             r = requests.get(BRAVE_BASE_URL, params={'q': q, 'count': 20, 'freshness': 'pw'},
-                             headers={'Accept': 'application/json',
-                                      'X-Subscription-Token': BRAVE_API_KEY},
+                             headers={'Accept': 'application/json', 'X-Subscription-Token': BRAVE_API_KEY},
                              timeout=10)
             if r.status_code != 200:
                 continue
             for i in r.json().get('results', []):
-                out.append({
-                    'title': i.get('title', ''), 'description': i.get('description', ''),
-                    'url': i.get('url', ''), 'published': i.get('page_age') or i.get('age', ''),
-                    'source': i.get('source') or 'Brave', 'feed_id': 'brave',
-                    'feed_type': 'brave', 'language': 'en', 'feed_weight': 0.75,
-                })
+                out.append({'title': i.get('title', ''), 'description': i.get('description', ''),
+                            'url': i.get('url', ''), 'published': i.get('page_age') or i.get('age', ''),
+                            'source': i.get('source') or 'Brave', 'feed_id': 'brave', 'feed_type': 'brave',
+                            'language': 'en', 'feed_weight': 0.75})
         except Exception:
             pass
         time.sleep(0.5)
@@ -997,486 +1025,483 @@ def fetch_brave(gdelt_n=0, news_n=0):
 
 
 # ════════════════════════════════════════════════════════════
-# SIBLING SENSOR READS -- context, never re-fetched, never re-scored
+# FEEDS -- EN + FR (official Burkinabe communication publishes in French first)
 # ════════════════════════════════════════════════════════════
-def _read_humanitarian_context():
-    """Read the humanitarian sensor's own output. ONE writer, many readers."""
-    h = _redis_get(HUMANITARIAN_KEY) or {}
-    if not h:
-        return {'available': False,
-                'note': 'Humanitarian sensor key absent this cycle -- unread, not calm.'}
-    stats = {}
-    for s in (h.get('headline_stats') or []):
-        if 'besieged' in (s.get('label') or '').lower():
-            stats['besieged'] = s.get('value')
-        elif (s.get('label') or '').startswith('Internally displaced'):
-            stats['idps'] = s.get('value')
-    cal = h.get('seasonal_calendar') or {}
+RSS_FEEDS = {
+    'gn_en': {'url': ('https://news.google.com/rss/search?q=%22Burkina+Faso%22+OR+Ouagadougou+OR+Traore+when:7d'
+                      '&hl=en-US&gl=US&ceid=US:en'),
+              'name': 'GoogleNews-EN', 'weight': 0.85, 'language': 'en', 'aggregator': True},
+    'gn_fr': {'url': 'https://news.google.com/rss/search?q=%22Burkina+Faso%22+OR+Ouagadougou+when:7d&hl=fr&gl=FR&ceid=FR:fr',
+              'name': 'GoogleNews-FR', 'weight': 0.85, 'language': 'fr', 'aggregator': True},
+    'gn_mining': {'url': ('https://news.google.com/rss/search?q=%22Burkina+Faso%22+(mine+OR+gold+OR+SOPAMIB+OR+refinery)'
+                          '+when:7d&hl=en-US&gl=US&ceid=US:en'),
+                  'name': 'GoogleNews-Mining', 'weight': 0.85, 'language': 'en', 'aggregator': True},
+    'gn_attacks': {'url': ('https://news.google.com/rss/search?q=Burkina+(JNIM+OR+attaque+OR+Djibo+OR+jihadistes)'
+                           '+when:7d&hl=fr&gl=FR&ceid=FR:fr'),
+                   'name': 'GoogleNews-Attaques', 'weight': 0.85, 'language': 'fr', 'aggregator': True},
+    'apa':      {'url': 'https://www.apanews.net/feed/', 'name': 'APA News', 'weight': 0.9, 'language': 'fr'},
+    'rfi_af':   {'url': 'https://www.rfi.fr/fr/afrique/rss', 'name': 'RFI Afrique', 'weight': 0.95, 'language': 'fr'},
+    'reliefweb': {'url': 'https://reliefweb.int/country/bfa/rss.xml', 'name': 'ReliefWeb BFA', 'weight': 1.0,
+                  'language': 'en'},
+}
+GDELT_QUERIES_EN = [
+    '"Burkina Faso" AND ("JNIM" OR "attack" OR "soldiers")',
+    '"Burkina Faso" AND ("coup" OR "plot" OR "Traore")',
+    '"Burkina Faso" AND ("SOPAMIB" OR "mining code" OR "refinery" OR "Nordgold")',
+    '"Burkina Faso" AND ("Russia" OR "Rosatom" OR "Africa Corps" OR "China")',
+]
+GDELT_QUERIES_FR = [
+    '"Burkina Faso" AND ("JNIM" OR "attaque" OR "Traoré")',
+    '"Burkina Faso" AND ("mine" OR "raffinerie" OR "SOPAMIB")',
+]
+NEWSAPI_QUERIES = ['Burkina Faso JNIM attack', 'Burkina Faso Traore junta', 'Burkina Faso gold mining SOPAMIB',
+                   'Burkina Faso Russia AES']
+BRAVE_QUERIES = ['Burkina Faso Traore', 'Burkina Faso JNIM', 'Burkina Faso gold refinery']
+
+
+# ════════════════════════════════════════════════════════════
+# GATE + CLASSIFY + HELPERS
+# ════════════════════════════════════════════════════════════
+_WBR_CACHE = {}
+
+
+def _wb(kw, body):
+    pat = _WBR_CACHE.get(kw)
+    if pat is None:
+        pat = re.compile(r'(?<![a-z0-9à-ÿ])' + re.escape(kw) + r'(?![a-z0-9à-ÿ])')
+        _WBR_CACHE[kw] = pat
+    return pat.search(body) is not None
+
+
+def _has(body, words):
+    return any((_wb(w, body) if (' ' not in w and len(w) <= 6) else (w in body)) for w in words)
+
+
+def _stripped_body(article):
+    body = _body(article)
+    for s in GATE_STRIP:
+        body = body.replace(s, ' ')
+    return body
+
+
+def _src(a):
+    return (a.get('source') or a.get('feed_id') or '?').lower()
+
+
+def passes_country_gate(article):
+    """Kept from v1: country, then the AES bloc, then the CONJUNCTIVE gold-corridor gate
+    (a Sahel/West Africa term AND a gold-corridor term)."""
+    body = _stripped_body(article)
+    if any(_kw_in(t, body) for t in COUNTRY_GATE):
+        return True, 'country'
+    for tok, ctx in WEAK_TOKENS.items():
+        if _wb(tok, body) and any(c in body for c in ctx):
+            return True, 'country'
+    if any(_kw_in(t, body) for t in BLOC_GATE):
+        return True, 'bloc'
+    if any(_kw_in(k, body) for k in CORRIDOR_REGION) and any(_kw_in(k, body) for k in CORRIDOR_CHANNEL):
+        return True, 'corridor'
+    return False, None
+
+
+def _is_voice_of(a):
+    return a.get('voice') in VOICE_OF
+
+
+def _classify_article(article):
+    body = _stripped_body(article)
+    out = []
+    for actor_id, a in ACTORS.items():
+        hits = sum(1 for kw in a['keywords'] if _kw_in(kw.lower(), body))
+        if hits:
+            out.append((actor_id, hits))
+    return out
+
+
+def _check_tripwires(text):
+    body = _norm(text)
+    fired = []
+    for tw_id, tw in TRIPWIRES.items():
+        for p in tw['patterns']:
+            if p.lower() in body:
+                fired.append((tw_id, tw['severity']))
+                break
+    return fired
+
+
+def _rung(rx_ladder, text):
+    body = _norm(text)
+    for lv, rxs in rx_ladder:
+        if any(rx.search(body) for rx in rxs):
+            if lv >= 3 and _HISTORICAL_YEAR.search(body):
+                return 1
+            return lv
+    return 1
+
+
+def front_ladder(articles, rung_fn, cap=5):
+    articles = [a for a in articles if not _is_voice_of(a)]
+    if not articles:
+        return {'level': 0, 'raw_max': 0, 'outlets_at_level': 0, 'outlets': 0, 'held_by_two_outlet_rule': False,
+                'worst': None, 'articles': 0}
+    rated = []
+    for a in articles:
+        r = min(rung_fn('%s %s' % (a.get('title', ''), a.get('description', ''))), cap)
+        rated.append((r, _src(a), a))
+    raw_max = max(r for r, _, _ in rated)
+    for lv in (5, 4, 3):
+        if len({s for r, s, _ in rated if r >= lv}) >= 2:
+            level = lv
+            break
+    else:
+        level = min(raw_max, 2)
+    worst = max(rated, key=lambda x: x[0])[2]
+    return {'level': level, 'raw_max': raw_max,
+            'outlets_at_level': len({s for r, s, _ in rated if r >= level}),
+            'outlets': len({s for _, s, _ in rated}),
+            'held_by_two_outlet_rule': raw_max >= 3 and level < raw_max,
+            'articles': len(rated),
+            'worst': {'title': worst.get('title', ''), 'url': worst.get('url', ''), 'source': worst.get('source', '')}}
+
+
+def actor_alert_level(score, baseline):
+    if score < baseline * 0.5:
+        return 'low'
+    if score < baseline * 1.0:
+        return 'normal'
+    if score < baseline * 1.8:
+        return 'elevated'
+    if score < baseline * 2.8:
+        return 'high'
+    return 'surge'
+
+
+_LEVEL_ORDER = ['low', 'normal', 'elevated', 'high', 'surge']
+LEVEL_TO_PLATFORM = {'low': 0, 'normal': 1, 'elevated': 2, 'high': 3, 'surge': 4}
+PLATFORM_LABELS = {0: 'Monitoring', 1: 'Rhetoric', 2: 'Warning', 3: 'Confrontation', 4: 'Coercion',
+                   5: 'Active Conflict'}
+
+
+def _rank(lv):
+    try:
+        return _LEVEL_ORDER.index(lv)
+    except ValueError:
+        return 0
+
+
+def _score_actor(articles):
+    if not articles:
+        return {'score': 0, 'article_count': 0, 'language_breakdown': {}, 'sources': [], 'top_articles': [],
+                'tripwires': [], 'outlets': 0, 'aligned_share': 0, 'voice_of': []}
+    per_outlet, score = {}, 0.0
+    langs, srcs, tw_seen, aligned, voice_of = {}, {}, set(), 0, []
+    for a in articles:
+        _o = a.get('source', '?')
+        if _is_voice_of(a):
+            voice_of.append({'title': a.get('title', ''), 'url': a.get('url', ''), 'source': _o,
+                             'published': a.get('published', ''), 'voice': a.get('voice')})
+            continue
+        w = a.get('feed_weight', 1.0)
+        hits = a.get('_hits', 1)
+        per_outlet[_o] = per_outlet.get(_o, 0) + 1
+        if per_outlet[_o] <= OUTLET_CAP:
+            score += w * min(1.0 + (hits - 1) * 0.15, 2.0)
+        langs[a.get('language', 'en')] = langs.get(a.get('language', 'en'), 0) + 1
+        srcs[_o] = srcs.get(_o, 0) + 1
+        if a.get('voice') and a.get('voice') not in VOICE_OF:
+            aligned += 1
+        for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
+            tw_seen.add((tw_id, sev))
+    scored = [a for a in articles if not _is_voice_of(a)]
+    ranked = sorted(scored, key=lambda a: (not a.get('voice'), a.get('feed_weight', 1.0)), reverse=True)
+    n = len(scored)
     return {
-        'available': True,
-        'besieged': stats.get('besieged'),
-        'idps': stats.get('idps'),
-        'live_dtm': h.get('live_dtm'),
-        'seasonal_open': cal.get('open_now') or [],
-        'data_as_of': h.get('data_as_of'),
+        'score': round(score, 2), 'article_count': n, 'outlets': len(srcs), 'language_breakdown': langs,
+        'sources': [{'source': s, 'count': c} for s, c in sorted(srcs.items(), key=lambda x: -x[1])[:6]],
+        'top_articles': [{'title': a.get('title', ''), 'url': a.get('url', ''), 'source': a.get('source', ''),
+                          'language': a.get('language', 'en'), 'published': a.get('published', ''),
+                          'voice': a.get('voice', '')} for a in ranked[:8]],
+        'tripwires': [{'id': i, 'severity': s} for i, s in tw_seen],
+        'aligned_share': round(aligned / n, 2) if n else 0,
+        'voice_of': voice_of[:6],
     }
 
 
-def _read_commodity_context():
-    """CONTEXT ONLY -- explicitly NOT scored. See module docstring.
-
-    The upstream country filter does not exist yet: on 11 Oct 2026 this payload
-    reported signal_count == global_signal_count == 33 for Burkina, and the
-    signals were global gold-market stories. We display the price and the
-    structural note; we discard the signal counts rather than score noise.
-    """
-    try:
-        from commodity_proxy_africa import get_africa_commodity_data
-    except ImportError:
-        return {'available': False, 'reason': 'commodity proxy not importable'}
-    try:
-        d = get_africa_commodity_data('burkina_faso') or {}
-        for t in (d.get('commodity_summaries') or []):
-            if t.get('commodity') != 'gold':
-                continue
-            sp = t.get('sparkline') or {}
-            return {
-                'available': True,
-                'scored': False,
-                'gold_price': sp.get('price'),
-                'gold_change_pct_1d': sp.get('change_pct_1d'),
-                'gold_change_pct_30d': sp.get('change_pct_30d'),
-                'structural_note': t.get('note'),
-                'upstream_signal_count_DISCARDED': t.get('signal_count'),
-                'discard_reason': (
-                    'Upstream has no country filter: signal_count equals '
-                    'global_signal_count, and sampled signals were global '
-                    'gold-market stories unrelated to Burkina Faso. Promote to '
-                    'scored input only once upstream filters by country.'),
-            }
-    except Exception as e:
-        return {'available': False, 'reason': str(e)[:120]}
-    return {'available': False, 'reason': 'no gold tile in commodity payload'}
-
-
-def _read_crosstheater_amplifiers():
-    """Sibling wheel fingerprints. Absence-honest: missing means unread."""
-    amps = {}
-    for label, key in (('russia_fingerprint', 'crosstheater:russia:fingerprint'),
-                       ('mali_fingerprint',   'crosstheater:mali:fingerprint'),
-                       ('niger_fingerprint',  'crosstheater:niger:fingerprint'),
-                       ('uae_fingerprint',    'crosstheater:uae:fingerprint')):
-        v = _redis_get(key)
-        if v:
-            amps[label] = v
-    return amps
 
 
 # ════════════════════════════════════════════════════════════
-# THE THREE-STATE COMMERCIAL AXIS
+# SIGNATURE READ 1 -- THE SIEGES
 # ════════════════════════════════════════════════════════════
-def _score_commercial_axis_builtin(actor_summaries, tripwires):
-    """capture / refusal / unread -- Rachel's ruling, 11 Oct 2026.
+def _siege_axis(gated, fronts_rx):
+    pool = []
+    for a in gated:
+        if _is_voice_of(a):
+            continue
+        body = _stripped_body(a)
+        if _has(body, BESIEGED_TOWNS) and any(w in body for w in SIEGE_WORDS + ['attack', 'attaque', 'killed', 'tués', 'falls',
+                                                                             'captured', 'overrun', 'tombée', 'prise']):
+            pool.append(a)
+    lad = front_ladder(pool, lambda t: max(_rung(fronts_rx[f], t) for f in fronts_rx))
+    towns = sorted({t.title() for a in pool for t in BESIEGED_TOWNS if _wb(t, _stripped_body(a))})
+    tw_break = False
+    for a in pool:
+        if re.search(r'(?:djibo|sebba|titao|arbinda|diapaga|pama)[^.]{0,30}(?:falls|captured|overrun|tombée|prise)',
+                     _stripped_body(a)):
+            tw_break = True
+    if lad['level'] >= 5 or (tw_break and lad['outlets_at_level'] >= 2):
+        state, rd = 'siege_breaks', ('Two or more outlets report a besieged town falling (%s). A siege breaking puts '
+                                     'trapped civilians and the garrison in play at once.' % ', '.join(towns[:3]))
+    elif lad['level'] >= 3:
+        state, rd = 'siege_pressed', ('Two or more outlets report attacks on or around besieged towns (%s) at L%d.'
+                                      % (', '.join(towns[:4]), lad['level']))
+    elif pool:
+        state, rd = 'sieges_held', ('The siege towns (%s) appear in reporting without a confirmed new attack: the '
+                                    'blockades are long-running.' % ', '.join(towns[:4]))
+    else:
+        state, rd = 'unread', ('No reporting on the besieged towns this window. Djibo has been blockaded since 2022: '
+                               'silence is unread, not lifted.')
+    return {'id': 'sieges', 'state': state, 'reading': rd, 'level': lad['level'], 'ladder': lad,
+            'towns_named': towns, 'states_defined': SIEGE_STATES,
+            'background': ('Djibo has been blockaded since Feb 2022; Sebba and Titao since 2022. A town falling, not '
+                           'the attack count, is the territorial reading.')}
 
-    Both side-scores are returned whatever the label says, because the
-    interesting case is BOTH hot (Nordgold stays while Endeavour divests) and a
-    single word cannot carry that.
-    """
-    cap = sum(_rank((actor_summaries.get(a) or {}).get('level', 'low'))
-              for a in AXIS_CAPTURE_ACTORS)
-    ref = sum(_rank((actor_summaries.get(a) or {}).get('level', 'low'))
-              for a in AXIS_REFUSAL_ACTORS)
 
-    tw_ids = {t.get('id') for t in (tripwires or []) if isinstance(t, dict)}
+# ════════════════════════════════════════════════════════════
+# SIGNATURE READ 2 -- THE COAST EDGE
+# ════════════════════════════════════════════════════════════
+def _coast_edge(gated, fronts):
+    named, by_country = {}, {k: set() for k in COAST_NEIGHBOURS}
+    for a in gated:
+        if _is_voice_of(a):
+            continue
+        body = _stripped_body(a)
+        if not _has(body, ['jnim', 'jihadist', 'jihadists', 'djihadistes', 'jihadistes', 'attack', 'attaque',
+                           'militants', 'terrorist', 'terroristes']):
+            continue
+        for c, words in COAST_NEIGHBOURS.items():
+            if _has(body, words):
+                by_country[c].add(_src(a))
+                named.setdefault(_src(a), a)
+    lit = {c: len(v) for c, v in by_country.items() if v}
+    edge_l = max((fronts.get('east') or {}).get('level', 0), (fronts.get('south') or {}).get('level', 0))
+    if lit and edge_l >= 3:
+        state, rd = 'pressure_on_coast', ('Attacks on Burkina\'s east or south-west fronts (L%d) in stories that name '
+                                          '%s. This is the pressure next door the Côte d\'Ivoire and Ghana trackers read.'
+                                          % (edge_l, ', '.join(c.replace('_', ' ').title().replace("D'Ivoire", "d'Ivoire")
+                                                                for c in lit)))
+    elif lit:
+        state, rd = 'border_activity', ('Jihadist reporting names a coastal neighbour (%s) without a confirmed L3 on '
+                                        'the border fronts.' % ', '.join(c.replace('_', ' ') for c in lit))
+    elif any(f.get('outlets') for f in fronts.values()):
+        state, rd = 'quiet', 'No jihadist reporting naming a coastal neighbour this window.'
+    else:
+        state, rd = 'unread', 'No border reporting this window. Unread, not calm.'
+    return {'id': 'coast_edge', 'state': state, 'reading': rd, 'neighbours_named': lit, 'edge_level': edge_l,
+            'states_defined': COAST_STATES,
+            'evidence': [{'title': a.get('title', '')[:160], 'source': a.get('source', ''), 'url': a.get('url', '')}
+                         for a in list(named.values())[:4]]}
+
+
+# ════════════════════════════════════════════════════════════
+# SIGNATURE READ 3 -- THE COMMERCIAL AXIS (kept from v1)
+# ════════════════════════════════════════════════════════════
+def _commercial_axis(actor_summaries, tripwires):
+    cap = sum(_rank((actor_summaries.get(a) or {}).get('level', 'low')) for a in AXIS_CAPTURE_ACTORS)
+    ref = sum(_rank((actor_summaries.get(a) or {}).get('level', 'low')) for a in AXIS_REFUSAL_ACTORS)
+    tw_ids = {t.get('id') for t in (tripwires or [])}
     if 'mine_nationalisation' in tw_ids:
         ref += 2
     if 'refinery_accreditation' in tw_ids:
         ref += 1
     if 'foreign_operator_exit' in tw_ids:
-        # Genuinely ambiguous -- counts to BOTH, which keeps it from silently
-        # tipping the label in either direction on its own.
         cap += 1
         ref += 1
-
-    both_hot = cap >= 2 and ref >= 2
-
+    any_mention = any((actor_summaries.get(a) or {}).get('article_count') for a in AXIS_CAPTURE_ACTORS + AXIS_REFUSAL_ACTORS)
     if cap == 0 and ref == 0:
-        state = 'unread'
-        reading = ('No commercial-direction reporting this cycle. This is an '
-                   'UNREAD axis, not a settled one -- Burkina\'s gold '
-                   'relationships do not go quiet, our feeds do.')
+        state = 'unread' if not any_mention else 'quiet'
+        reading = ('No commercial-direction reporting this cycle -- an unread axis, not a settled one.' if state == 'unread'
+                   else 'Gold and mining appear in reporting without a move toward capture or refusal.')
     elif ref > cap:
-        state = 'refusal'
-        reading = ('State displacement of foreign commercial control is '
-                   'outpacing foreign acquisition. The refinery, SOPAMIB and '
-                   'the self-funded expressway are the shape of this: a '
-                   'producer building its own exit rather than selling access '
-                   'to one.')
+        state, reading = 'refusal', ('State displacement of foreign commercial control is outpacing foreign acquisition '
+                                     '(SOPAMIB, the mining code, the refinery): a producer building its own exit.')
     elif cap > ref:
-        state = 'capture'
-        reading = ('Foreign commercial positioning is outpacing state '
-                   'displacement. Watch WHOSE -- the Gulf channel and a '
-                   'Chinese acquisition read identically on volume and '
-                   'differently on everything else.')
+        state, reading = 'capture', ('Foreign commercial positioning is outpacing state displacement. Watch WHOSE -- '
+                                     'the Gulf channel and a Chinese acquisition read alike on volume.')
     else:
-        # Tie with both sides live -- report the tie rather than coin-flip it.
-        state = 'refusal' if ref else 'unread'
-        reading = ('Capture and refusal are scoring level this cycle. The label '
-                   'picks a side; the scores below do not. Read both.')
-
-    return {
-        'id': 'commercial_axis_burkina_faso',
-        'state': state,
-        'capture_score': cap,
-        'refusal_score': ref,
-        'both_hot': both_hot,
-        'both_hot_note': (
-            'Capture AND refusal are both live. This is the Nordgold-stays-'
-            'while-Endeavour-divests case. If this keeps firing it is the '
-            'argument for a fourth state; logged, not papered over.'
-        ) if both_hot else None,
-        'reading': reading,
-        'states_defined': ['capture', 'refusal', 'unread'],
-        'disclaimer': (
-            'A CONVERGENCE read on commercial direction, not a prediction. '
-            'refusal is not low capture: a quiet quarter and an active '
-            'nationalisation both produce few acquisition headlines.'),
-        'leading_indicators': [
-            'SOPAMIB portfolio changes and further mine seizures',
-            'Nordgold footprint vs Western operator divestment announcements',
-            'Any LBMA Good Delivery application or accreditation',
-            'Refinery throughput vs the ~55-60 t/yr national production figure',
-            'UAE import statistics against Burkinabe declared exports',
-            'Rosatom build milestones after the Jan 2026 Vienna Convention ratification',
-        ],
-    }
+        state, reading = 'refusal', 'Capture and refusal score level this cycle; the label picks a side, the scores do not.'
+    return {'id': 'commercial_axis', 'state': state, 'reading': reading, 'capture_score': cap, 'refusal_score': ref,
+            'both_hot': cap >= 2 and ref >= 2, 'states_defined': ['unread', 'quiet', 'capture', 'refusal']}
 
 
 # ════════════════════════════════════════════════════════════
-# WHEEL PRESENCE -- tier-aware, and able to say "not us"
+# SIGNATURE READ 4 -- THE JUNTA
 # ════════════════════════════════════════════════════════════
-def _build_wheel_presence(actor_summaries, commercial_axis):
-    """Per-wheel slice with tier weight and the off-wheel flag.
-
-    dominant_actor_on_wheel=False is the field that stops the BLUF from
-    manufacturing a Russia story out of a Gulf one by elimination.
-    """
-    def slice_for(wheel, actor_key, role):
-        tier, why = WHEEL_TIERS[wheel]
-        lvl = (actor_summaries.get(actor_key) or {}).get('level', 'low')
-        raw = _rank(lvl)
-        return {
-            'wheel': wheel,
-            'tier': tier,
-            'tier_weight': TIER_WEIGHTS.get(tier, 1.0),
-            'tier_rationale': why,
-            # page_note is the FRONT-END-SAFE string. tier_rationale is the
-            # back-end explanation and contains tier language by design -- the
-            # Gulf one literally opens "TIER 1 AND OFF-WHEEL". A page that
-            # falls back to tier_rationale therefore renders a tier chip in
-            # prose, which is exactly what the 11 Oct ruling forbids. Caught in
-            # render validation the same day. The page reads page_note and
-            # never tier_rationale; this field is why it can.
-            'page_note': WHEEL_PAGE_NOTES.get(wheel, ''),
-            'front_end_visible': TIER_FRONT_END_VISIBLE,
-            'level': lvl,
-            'role': role,
-            'active': lvl in ('elevated', 'high', 'surge'),
-            'raw_rank': raw,
-            'weighted_rank': round(raw * TIER_WEIGHTS.get(tier, 1.0), 2),
-        }
-
-    russia = slice_for('russia', 'russia_axis_bf', 'commercial_and_energy_more_than_kinetic')
-    gulf = slice_for('gulf', 'gulf_gold_channel', 'dominant_commercial_counterparty')
-
-    # China: no dedicated actor yet. Declared DARK rather than omitted, so the
-    # absence is visible instead of being read as "no Chinese presence".
-    china = {
-        'wheel': 'china', 'tier': WHEEL_TIERS['china'][0],
-        'tier_weight': TIER_WEIGHTS[WHEEL_TIERS['china'][0]],
-        'tier_rationale': WHEEL_TIERS['china'][1],
-        'front_end_visible': TIER_FRONT_END_VISIBLE,
-        'level': 'unread', 'role': 'trade_and_agro_processing',
-        'active': False, 'raw_rank': None, 'weighted_rank': None,
-        'page_note': WHEEL_PAGE_NOTES['china'],
-        'instrumentation': 'DARK -- NO DEDICATED ACTOR',
-        'note': ('China is present (trade >$1bn in 2025, +47.7% YoY; hospital '
-                 'and solar projects; May 2026 agro-processing agreements) but '
-                 'has no actor in this tracker yet. Reads as unread, never as '
-                 'absent.'),
-    }
-
-    return {
-        'russia': russia,
-        'china': china,
-        'gulf': gulf,
-        # THE FIELD THAT MATTERS -- and its VALUE CHANGED on 11 Oct 2026.
-        #
-        # It used to read `not gulf['active']`: when the Gulf channel fired,
-        # this went False, meaning "the dominant commercial actor sits on no
-        # wheel we model, so do not attribute it to Russia by elimination."
-        # That was true for exactly as long as no UAE hub existed.
-        #
-        # The UAE hub now exists. The Gulf channel HAS somewhere to ride to, so
-        # an active Gulf channel now means the dominant actor IS on a wheel.
-        # Leaving the old expression would have had this tracker tell the BLUF
-        # "attribute this to nobody" in the same payload that feeds the UAE
-        # wheel -- one payload, two contradictory claims, which is the defect
-        # class we just cleared out of the UAE tracker.
-        'dominant_actor_on_wheel': bool(gulf['active']),
-        'dominant_actor_note': (
-            'Gulf channel is active and now rides the UAE purchasing wheel. '
-            'Attribute it there -- NOT to Russia or China by elimination.'
-        ) if gulf['active'] else (
-            'No dominant commercial actor firing this cycle. Absence of a Gulf '
-            'reading is an unread channel, not a quiet one.'),
-        'commercial_axis_state': commercial_axis.get('state'),
-    }
+def _junta_axis(actor_summaries, tripwires):
+    tw = {t.get('id') for t in tripwires}
+    j, c = actor_summaries.get('junta_traore') or {}, actor_summaries.get('coup_counterplot') or {}
+    if 'regime_change_event' in tw:
+        state, rd = 'regime_change', ('Reporting of an actual change at the top -- not an announced foiled plot. Check '
+                                      'the sources before reading anything else on this page.')
+    elif c.get('level') in ('elevated', 'high', 'surge') or (c.get('outlets') or 0) >= 2:
+        state, rd = 'plot_announced', ('A coup or assassination plot is being announced and acted on (arrests). An '
+                                       'announced plot is the junta\'s narrative as much as a plot.')
+    elif j.get('level') in ('elevated', 'high', 'surge'):
+        state, rd = 'consolidating', ('The junta is consolidating: decrees, dissolutions, bans or mobilisation above '
+                                      'their usual pace. That measures how much of civil society the state is absorbing.')
+    elif j.get('article_count') or c.get('article_count'):
+        state, rd = 'quiet', 'Junta business as usual this window.'
+    else:
+        state, rd = 'unread', 'No reporting on the junta this window. Unread, not calm.'
+    return {'id': 'junta', 'state': state, 'reading': rd, 'states_defined': JUNTA_STATES}
 
 
 # ════════════════════════════════════════════════════════════
-# L5 GATE -- and it can actually fire
-#
-# The UAE tracker's gate is dead twice over: every axis is hardcoded False, AND
-# its level map caps surge at 4 so the `raw >= 5` branch is unreachable. Here
-# the map runs to 5 and the axes read real severity-5 tripwires.
+# PROSE + SIGNALS (builtin, no Claude call)
 # ════════════════════════════════════════════════════════════
-LEVEL_TO_PLATFORM = {'low': 0, 'normal': 1, 'elevated': 2, 'high': 3,
-                     'surge': 4, 'rupture': 5}
+TRIPWIRE_SIG_LEVEL = {'surge': 4, 'high': 3, 'elevated': 2}
+SIG_COLOR = {0: '#6b7280', 1: '#3b82f6', 2: '#f59e0b', 3: '#f97316', 4: '#ef4444', 5: '#7c3aed'}
+ACTOR_AXIS = {'junta_traore': 'governance', 'coup_counterplot': 'governance', 'jnim_burkina': 'kinetic',
+              'isgs_burkina': 'kinetic', 'russia_axis_bf': 'diplomatic', 'aes_rupture': 'diplomatic',
+              'china_bf': 'economic', 'resource_sovereignty': 'economic', 'gulf_gold_channel': 'economic'}
+_LIT = ('elevated', 'high', 'surge')
+_SIG_ORDER = ('jnim_burkina', 'coup_counterplot', 'junta_traore', 'resource_sovereignty', 'gulf_gold_channel',
+              'russia_axis_bf', 'aes_rupture', 'china_bf', 'isgs_burkina')
 
 
-def _compute_l5_gate(tripwires):
-    gate = {'kinetic': False, 'humanitarian': False, 'economic': False,
-            'diplomatic': False, 'any': False, 'reason': '', 'fired': []}
-    reasons = []
-    for t in (tripwires or []):
-        if not isinstance(t, dict):
-            continue
-        tw = TRIPWIRES.get(t.get('id')) or {}
-        axis = tw.get('l5_axis')
-        if axis and tw.get('severity') == 'surge':
-            gate[axis] = True
-            gate['fired'].append({'tripwire': t.get('id'), 'axis': axis})
-            reasons.append('%s -> %s' % (t.get('id'), axis))
-    gate['any'] = any(gate[k] for k in ('kinetic', 'humanitarian',
-                                        'economic', 'diplomatic'))
-    gate['reason'] = ('; '.join(reasons) if reasons else
-                      'No L5 axis trigger fired. L5 is reserved for an actual '
-                      'regime-change event, the capital under attack, a '
-                      'besieged town falling, or AES fracture.')
-    return gate
+def _measured(aid):
+    return ACTOR_VALIDATION.get(aid, {}).get('status') != 'unvalidated'
 
 
-def _to_platform(level, l5_gate):
-    """Local level -> platform level, with the L5 assertion rule applied.
-
-    Platform L5 is ACTIVE CONFLICT. A high rhetoric tempo is not active
-    conflict; a surge without an L5 axis trigger caps at 4.
-    """
-    raw = LEVEL_TO_PLATFORM.get(level)
-    if raw is None:
-        return None, 'unknown_level', False
-    if raw >= 5 and not l5_gate['any']:
-        return 4, 'l5_gate_not_fired', True
-    if raw == 4 and l5_gate['any']:
-        return 5, 'l5_gate_fired:%s' % l5_gate['reason'][:60], False
-    basis = 'severity_canon' if CANON_AVAILABLE else 'local_fallback_table'
-    return raw, basis, False
+def _lit_ripples(actor_summaries):
+    out = []
+    for aid, rp in RIPPLES.items():
+        s = actor_summaries.get(aid) or {}
+        if s.get('level') in _LIT and _measured(aid):
+            out.append({'actor': aid, 'name': ACTORS[aid]['name'], 'level': s['level'],
+                        'platform_level': LEVEL_TO_PLATFORM.get(s['level'], 2), **rp})
+    out.sort(key=lambda r: -r['platform_level'])
+    return out
 
 
-# ════════════════════════════════════════════════════════════
-# SCORING
-# ════════════════════════════════════════════════════════════
-def _score_actor(articles, actor_id):
-    if not articles:
-        return {'score': 0, 'article_count': 0, 'language_breakdown': {},
-                'sources': [], 'top_articles': [], 'tripwires': []}
-    # OUTLET CAP (Nov 27 2026): one outlet counts for at most OUTLET_CAP
-    # articles per actor. Before this, one prolific site (nine Wagner pieces
-    # in a week from a single Bangui outlet) could push an actor to SURGE and
-    # carry a whole country to L4 on its own. Volume now has to come from
-    # several newsrooms, the same principle as the two-outlet rule for L3+.
-    per_outlet = {}
-    score = 0.0
-    langs, srcs = {}, {}
-    tw_seen = set()
-    for a in articles:
-        w = a.get('feed_weight', 1.0)
-        hits = a.get('_hits', 1)
-        _o = a.get('source', '?')
-        per_outlet[_o] = per_outlet.get(_o, 0) + 1
-        if per_outlet[_o] <= OUTLET_CAP:
-            score += w * min(1.0 + (hits - 1) * 0.15, 2.0)
-        langs[a.get('language', 'en')] = langs.get(a.get('language', 'en'), 0) + 1
-        srcs[a.get('source', '?')] = srcs.get(a.get('source', '?'), 0) + 1
-        for tw_id, sev, axis in _check_tripwires(
-                '%s %s' % (a.get('title', ''), a.get('description', ''))):
-            tw_seen.add((tw_id, sev))
-    ranked = sorted(articles, key=lambda a: a.get('feed_weight', 1.0)
-                    * min(1.0 + (a.get('_hits', 1) - 1) * 0.15, 2.0), reverse=True)
-    return {
-        'score': round(score, 2),
-        'article_count': len(articles),
-        'language_breakdown': langs,
-        'sources': [{'source': s, 'count': c}
-                    for s, c in sorted(srcs.items(), key=lambda x: -x[1])[:6]],
-        'top_articles': [{'title': a.get('title', ''), 'url': a.get('url', ''),
-                          'source': a.get('source', ''),
-                          'language': a.get('language', 'en'),
-                          'published': a.get('published', '')} for a in ranked[:8]],
-        'tripwires': [{'id': i, 'severity': s} for i, s in tw_seen],
-    }
+def _sig(level, priority, category, axis, icon, short, long_, **kw):
+    d = {'level': level, 'priority': priority, 'category': category, 'pressure_type': axis, 'theatre': SLUG,
+         'icon': icon, 'color': SIG_COLOR.get(level, '#6b7280'), 'short_text': '%s %s' % (FLAG, short),
+         'long_text': long_}
+    d.update(kw)
+    return d
 
 
-def _builtin_prose(composite_level, vector_levels, actor_summaries,
-                   commercial_axis, wheel_presence, tripwires):
-    """Fallback prose for when the interpreter is not deployed. Estimative voice."""
+def _prose(theatre_level, fronts, sieges, coast, axis, junta, actor_summaries, tripwires):
     sigs = []
-    for tw in (tripwires or [])[:3]:
-        tid = tw.get('id', 'tripwire')
-        sigs.append({
-            'level': tw.get('severity', 'high'), 'type': 'tripwire', 'priority': 10,
-            'category': 'tripwire', 'theatre': 'burkina_faso',
-            'short_text': '\U0001F1E7\U0001F1EB Tripwire: %s' % tid.replace('_', ' '),
-            'long_text': '%s %s' % (tid.replace('_', ' ').capitalize() + '.',
-                                    (TRIPWIRES.get(tid) or {}).get('note', '')),
-        })
-
-    if commercial_axis['state'] != 'unread':
-        sigs.append({
-            'level': 'elevated', 'type': 'commercial_axis', 'priority': 9,
-            'category': 'commercial_axis', 'theatre': 'burkina_faso',
-            'short_text': '\U0001F1E7\U0001F1EB Commercial axis: %s'
-                          % commercial_axis['state'].upper(),
-            'long_text': commercial_axis['reading'] + ' ' + commercial_axis['disclaimer'],
-        })
-
-    if wheel_presence.get('gulf', {}).get('active'):
-        # 11 Oct 2026: category was 'off_wheel_actor' and the text said
-        # OFF-WHEEL. Both were true until the UAE hub shipped this afternoon.
-        sigs.append({
-            'level': 'elevated', 'type': 'gulf_channel', 'priority': 9,
-            'category': 'gulf_channel', 'theatre': 'burkina_faso',
-            'short_text': '\U0001F1E6\U0001F1EA Gulf channel active -- feeds the UAE wheel',
-            'long_text': wheel_presence['dominant_actor_note'],
-        })
-
-    for aid, s in (actor_summaries or {}).items():
-        if s.get('level') in ('high', 'surge'):
-            sigs.append({
-                'level': s['level'], 'type': 'actor_signal', 'priority': 7,
-                'category': 'actor_signal', 'theatre': 'burkina_faso',
-                'short_text': '\U0001F1E7\U0001F1EB %s at %s'
-                              % (ACTORS[aid]['name'], s['level'].upper()),
-                'long_text': ACTORS[aid]['description'],
-            })
+    for t in tripwires[:4]:
+        tid = t.get('id', 'tripwire')
+        lv = TRIPWIRE_SIG_LEVEL.get(t.get('severity'), 2)
+        sigs.append(_sig(lv, 10, 'tripwire', (TRIPWIRES.get(tid) or {}).get('l5_axis') or 'kinetic', '\U0001F6A8',
+                         'Burkina Faso red line: %s' % tid.replace('_', ' '),
+                         t.get('note') or (TRIPWIRES.get(tid) or {}).get('note', ''), type='tripwire',
+                         severity=t.get('severity')))
+    for fid, f in fronts.items():
+        if f['level'] >= 3:
+            new = not f.get('standing') or f['level'] >= 5
+            sigs.append(_sig(f['level'], 11 if f['level'] >= 4 else 9, 'kinetic_front', 'kinetic', '\U0001F4A5',
+                             'Burkina Faso %s: L%d%s' % (f['label'], f['level'], '' if new else ' (standing war)'),
+                             ('Worst report: "%s" (%s).%s' % ((f.get('worst') or {}).get('title', '')[:140],
+                                                              (f.get('worst') or {}).get('source', ''),
+                                                              '' if new else ' A long-running front: this is its tempo.')),
+                             type='front', front=fid, standing=bool(f.get('standing'))))
+    if sieges['state'] in ('siege_breaks', 'siege_pressed'):
+        sigs.append(_sig(min(sieges['level'], 5), 10, 'sieges', 'kinetic', '\U0001F3F0',
+                         'Burkina Faso sieges: %s' % sieges['state'].replace('_', ' '), sieges['reading']))
+    if coast['state'] == 'pressure_on_coast':
+        sigs.append(_sig(3, 9, 'coast_edge', 'kinetic', '\U0001F30A', 'Burkina Faso: pressure on the coast',
+                         coast['reading']))
+    if junta['state'] in ('regime_change', 'plot_announced'):
+        sigs.append(_sig(4 if junta['state'] == 'regime_change' else 2, 9, 'junta', 'governance', '\U0001F3DB️',
+                         'Burkina Faso junta: %s' % junta['state'].replace('_', ' '), junta['reading']))
+    for aid in _SIG_ORDER:
+        s = actor_summaries.get(aid) or {}
+        if s.get('level') in _LIT and _measured(aid):
+            ta = (s.get('top_articles') or [{}])[0]
+            lv = LEVEL_TO_PLATFORM.get(s['level'], 2)
+            sigs.append(_sig(min(lv, 4), 6, 'actor_signal', ACTOR_AXIS.get(aid, 'diplomatic'), ACTORS[aid]['icon'],
+                             'Burkina Faso · %s at %s' % (ACTORS[aid]['name'], s['level'].upper()),
+                             '"%s" (%s)' % (ta.get('title', '')[:160], ta.get('source', '')), type='actor_signal'))
     sigs.sort(key=lambda x: -x.get('priority', 0))
 
-    hot = [VECTOR_LABELS.get(k, k) for k, v in (vector_levels or {}).items()
-           if v in ('elevated', 'high', 'surge')]
-    parts = ['Burkina Faso composite reads %s.' % composite_level.upper()]
-    parts.append('Active vectors: %s.' % ', '.join(hot).lower() if hot
-                 else 'All four vectors at baseline this scan.')
-    parts.append('Commercial axis: %s.' % commercial_axis['state'])
-    parts.append('Tier-2 spoke on Russia and China; the dominant commercial '
-                 'counterparty is the Gulf, which is off-wheel. '
-                 'Convergence read, not prediction.')
-
+    parts = ['Burkina Faso reads L%d (%s).' % (theatre_level, PLATFORM_LABELS.get(theatre_level, '')),
+             'Fronts: %s.' % ', '.join('%s L%d' % (fid, f['level']) for fid, f in fronts.items()),
+             'Sieges: %s.' % sieges['state'].replace('_', ' '),
+             'Coast edge: %s.' % coast['state'].replace('_', ' '),
+             'Commercial axis: %s.' % axis['state'],
+             'Junta: %s.' % junta['state'].replace('_', ' '),
+             'Convergence read, not prediction.']
     so_what = []
-    SW = {
-        'junta_consolidation': (
-            'Junta consolidation at {lvl}. What it means: party dissolutions, '
-            'association bans and mass reservist mobilisation measure how much '
-            'of civil society the state is absorbing -- not how secure it is. '
-            'An announced foiled plot is evidence about the state\'s narrative '
-            'as much as about a plot. Confirmation gauges: decree tempo, arrest '
-            'waves, whether dissolutions now reach religious bodies.'),
-        'insurgent_contest': (
-            'Insurgent contest at {lvl}. What it means: Burkina\'s is a '
-            'DISTRIBUTED siege -- dozens of simultaneous encirclements, not one '
-            'strangled capital. ~40% of territory sits outside effective '
-            'government control and ~800,000 people live in towns they cannot '
-            'leave. Confirmation gauges: named-locality specificity, school '
-            'closure counts, whether any besieged town changes hands.'),
-        'external_alignment': (
-            'External alignment at {lvl}. What it means: the Paris break (Jun '
-            '2026) and the AES bloc are the visible half; the Rosatom chain is '
-            'the quiet half, and the Jan 2026 Vienna Convention ratification '
-            'was its legal precondition. Confirmation gauges: Rosatom build '
-            'milestones, Africa Corps footprint reporting, any further embassy '
-            'or broadcaster expulsion.'),
-        'commercial_capture': (
-            'Commercial capture at {lvl}. What it means: Burkina built a '
-            '164 t/yr refinery in a country producing 55-60 t/yr, and it holds '
-            'no LBMA accreditation -- so the bars must go to buyers who do not '
-            'require Good Delivery. Who buys them is the whole question. '
-            'Confirmation gauges: UAE import statistics vs Burkinabe declared '
-            'exports, any accreditation application, refinery throughput.'),
-    }
-    for vec, lvl in (vector_levels or {}).items():
-        if lvl in ('elevated', 'high', 'surge') and vec in SW:
-            so_what.append({'weight': 0.9,
-                            'bullet': SW[vec].format(lvl=str(lvl).upper())})
-    if commercial_axis.get('both_hot'):
-        so_what.append({'weight': 0.95, 'bullet':
-                        'Commercial axis BOTH-HOT: ' + commercial_axis['both_hot_note']})
+    south = fronts.get('south') or {}
+    if south.get('level', 0) >= 3:
+        so_what.append({'weight': 1.0, 'bullet': (
+            'Fighting is reported around the capital or in the south-west (L%d) -- outside the long-running northern '
+            'and eastern war zones. That is the direction to watch: toward Ouagadougou, and toward the coast.'
+            % south['level'])})
+    if coast['state'] == 'pressure_on_coast':
+        so_what.append({'weight': 0.95, 'bullet': coast['reading'] + (
+            ' The unasked question: is Burkina\'s war becoming its neighbours\' war? Benin and Togo were reached this '
+            'way.')})
+    if sieges['state'] in ('siege_breaks', 'siege_pressed'):
+        so_what.append({'weight': 0.9, 'bullet': sieges['reading']})
+    if junta['state'] in ('regime_change', 'plot_announced', 'consolidating'):
+        so_what.append({'weight': 0.7 if junta['state'] != 'regime_change' else 1.0, 'bullet': junta['reading']})
+    if axis['state'] in ('capture', 'refusal') and (axis['capture_score'] + axis['refusal_score']) >= 2:
+        so_what.append({'weight': 0.6, 'bullet': axis['reading'] + (
+            ' Who buys the gold is the question: unaccredited bars must sell outside the London market -- mostly '
+            'to the Gulf.')})
     if not so_what:
-        so_what.append({'weight': 0.3, 'bullet':
-                        'All four vectors at baseline this scan. Baseline for a '
-                        'distributed siege still means ~800,000 people inside '
-                        'encirclements and ~40% of territory contested. A quiet '
-                        'scan is a quiet FEED, not a quiet country.'})
+        so_what.append({'weight': 0.3, 'bullet': (
+            'Nothing above baseline this scan. Baseline for Burkina Faso is not peace: towns under siege since 2022, '
+            'a junta absorbing civil society, and gold sold east. A quiet scan is a quiet feed.')})
     so_what.sort(key=lambda b: -b['weight'])
-    return sigs[:8], ' '.join(parts), so_what[:6]
+    return sigs[:10], ' '.join(parts), so_what[:6]
 
 
 # ════════════════════════════════════════════════════════════
-# MAIN SCAN
+# SCORING (fixed-corpus testable)
 # ════════════════════════════════════════════════════════════
-def scan_burkina_faso_rhetoric(force=False, days=7):
-    global _last_scan_started_at
-    _last_scan_started_at = datetime.now(timezone.utc)
-    t0 = time.time()
-    print('[BF Rhetoric] === scan start (force=%s days=%s) ===' % (force, days))
-
+def _gather(days):
     rss = fetch_all_rss()
-    gdelt = fetch_all_gdelt(days)
-    newsapi = fetch_newsapi(days)
-    brave = fetch_brave(len(gdelt), len(newsapi))
+    gdelt = [_apply_voice(a) for a in fetch_all_gdelt(days)]
+    newsapi = [_apply_voice(a) for a in fetch_newsapi(days)]
+    brave = [_apply_voice(a) for a in fetch_brave(len(gdelt), len(newsapi))]
+    social = []
+    if TELEGRAM_AVAILABLE:
+        try:
+            for m in fetch_telegram_for_target(SLUG, hours_back=days * 24) or []:
+                m.setdefault('feed_weight', 0.7)
+                m.setdefault('language', 'en')
+                social.append(_apply_voice(m))
+        except Exception as e:
+            print('%s Telegram lane failed (non-fatal): %s' % (LOG, str(e)[:100]))
+    if BLUESKY_AVAILABLE:
+        try:
+            for m in fetch_bluesky_for_target(SLUG, days=days) or []:
+                m.setdefault('feed_weight', 0.7)
+                m.setdefault('language', 'en')
+                social.append(_apply_voice(m))
+        except Exception as e:
+            print('%s Bluesky lane failed (non-fatal): %s' % (LOG, str(e)[:100]))
+    return rss, gdelt, newsapi, brave, social
 
-    seen, articles = set(), []
-    for a in (rss + gdelt + newsapi + brave):
-        u = a.get('url', '')
-        if u and u not in seen:
-            seen.add(u)
-            articles.append(a)
 
-    # RECENCY GATE (Nov 27 2026). Google News search and Brave ignore the
-    # 7-day window, so stale stories were scoring as this week's news. Drop
-    # anything older than the window BEFORE the country gate and the ladders.
-    try:
-        from recency_gate import filter_recent
-        articles, _recency = filter_recent(articles, days)
-    except Exception as _e:
-        _recency = {'error': 'recency gate failed open: %s' % str(_e)[:100]}
-    _RECENCY_STATE['last'] = _recency
-    print('[BF Rhetoric] recency gate: %s' % _recency)
-    print('[BF Rhetoric] after dedup: %d' % len(articles))
-
-    # ── COUNTRY GATE before any actor keyword ──
+def score_articles(articles, today=None):
     gated, rejected = [], 0
-    gate_reasons = {'country': 0, 'bloc': 0, 'corridor': 0}
+    gate_reasons = {'country': 0, 'bloc': 0, 'corridor': 0, 'none': 0}
     for a in articles:
+        _apply_voice(a)
         ok, why = passes_country_gate(a)
         if ok:
             gate_reasons[why] += 1
             gated.append(a)
         else:
             rejected += 1
-    print('[BF Rhetoric] gate: %d passed (%d country, %d bloc, %d corridor), '
-          '%d rejected'
-          % (len(gated), gate_reasons['country'], gate_reasons['bloc'],
-             gate_reasons['corridor'], rejected))
+            gate_reasons['none'] += 1
 
     by_actor = {k: [] for k in ACTORS}
     for a in gated:
@@ -1485,271 +1510,301 @@ def scan_burkina_faso_rhetoric(force=False, days=7):
             c['_hits'] = hits
             by_actor[aid].append(c)
 
-    actor_summaries, actor_levels, tripwires = {}, {}, []
+    actor_summaries, tripwires = {}, []
+    _floor = {'surge': 'surge', 'high': 'high', 'elevated': 'elevated'}
     for aid, meta in ACTORS.items():
-        sc = _score_actor(by_actor[aid], aid)
+        sc = _score_actor(by_actor[aid])
         lvl = actor_alert_level(sc['score'], meta['baseline_statements_per_week'])
-        actor_levels[aid] = lvl
         actor_summaries[aid] = {
-            'name': meta['name'], 'flag': meta['flag'], 'icon': meta['icon'],
-            'color': meta['color'], 'role': meta['role'],
-            'description': meta['description'], 'vector': meta['vector'],
-            'wheel': meta.get('wheel'), 'axis_side': meta.get('axis_side'),
-            'level': lvl, 'score': sc['score'],
-            'baseline': meta['baseline_statements_per_week'],
-            'article_count': sc['article_count'],
-            'language_breakdown': sc['language_breakdown'],
-            'sources': sc['sources'], 'top_articles': sc['top_articles'],
-            'tripwires': sc['tripwires'],
+            'name': meta['name'], 'flag': meta['flag'], 'icon': meta['icon'], 'color': meta['color'],
+            'role': meta['role'], 'description': meta['description'], 'vector': meta['vector'],
+            'level': lvl, 'score': sc['score'], 'baseline': meta['baseline_statements_per_week'],
+            'article_count': sc['article_count'], 'outlets': sc['outlets'],
+            'language_breakdown': sc['language_breakdown'], 'sources': sc['sources'],
+            'top_articles': sc['top_articles'], 'tripwires': sc['tripwires'],
+            'aligned_share': sc['aligned_share'], 'voice_of': sc['voice_of'],
             'source_headlines': meta.get('source_headlines', []),
             'validation': ACTOR_VALIDATION.get(aid, {'status': 'unknown'}),
+            'ripple': RIPPLES.get(aid),
         }
         for tw in sc['tripwires']:
-            tripwires.append({'actor': aid, **tw})
+            f = _floor.get(tw.get('severity'))
+            if f and _rank(f) > _rank(actor_summaries[aid]['level']):
+                actor_summaries[aid]['level'] = f
+                actor_summaries[aid]['level_basis'] = 'red_line:%s' % tw['id']
+            if not any(t['id'] == tw['id'] for t in tripwires):
+                tripwires.append({'actor': aid, **tw})
 
-    vector_scores, vector_levels, vector_validation = {}, {}, {}
-    for vec, members in VECTOR_GROUPS.items():
-        vector_scores[vec] = round(
-            sum(actor_summaries[m]['score'] for m in members), 2)
-        # A vector's level is the max of its MEASURED members. An unvalidated
-        # member contributing 'low' is not evidence of low -- it is evidence of
-        # nothing -- so it is excluded from the max and declared separately.
-        measured = [m for m in members
-                    if ACTOR_VALIDATION.get(m, {}).get('status') != 'unvalidated']
-        unmeasured = [m for m in members if m not in measured]
-        lv = [actor_summaries[m]['level'] for m in measured]
-        vector_levels[vec] = max(lv, key=_rank) if lv else 'unread'
-        vector_validation[vec] = {
-            'measured_actors': measured,
-            'unvalidated_actors': unmeasured,
-            'partial': bool(unmeasured),
-            'note': ('Level reflects %s only; %s has no validated keyword list '
-                     'and is excluded rather than counted as low.'
-                     % (', '.join(measured) or 'nothing',
-                        ', '.join(unmeasured))) if unmeasured else None,
-        }
-
-    humanitarian = _read_humanitarian_context()
-    commodity = _read_commodity_context()
-    amplifiers = _read_crosstheater_amplifiers()
-
-    if BF_INTERPRETER_AVAILABLE:
-        try:
-            commercial_axis = score_commercial_axis(actor_summaries, tripwires)
-        except Exception as e:
-            print('[BF Rhetoric] interpreter axis error: %s' % str(e)[:120])
-            commercial_axis = _score_commercial_axis_builtin(actor_summaries, tripwires)
-    else:
-        commercial_axis = _score_commercial_axis_builtin(actor_summaries, tripwires)
-
-    wheel_presence = _build_wheel_presence(actor_summaries, commercial_axis)
-
-    composite_score = round(sum(vector_scores.values()), 2)
-    composite_level = max(actor_levels.values(), key=_rank) if actor_levels else 'low'
-
-    l5_gate = _compute_l5_gate(tripwires)
-    platform_level, level_basis, l5_capped = _to_platform(composite_level, l5_gate)
-
-    if BF_INTERPRETER_AVAILABLE:
-        try:
-            top_signals = build_top_signals(actor_summaries, tripwires,
-                                            commercial_axis, wheel_presence,
-                                            humanitarian, amplifiers)
-            executive_summary = build_executive_summary(
-                actor_summaries, vector_scores, vector_levels, tripwires,
-                commercial_axis, wheel_presence)
-            so_what = build_so_what_factor(actor_summaries, vector_levels,
-                                           tripwires, commercial_axis,
-                                           wheel_presence, humanitarian)
-            axis_sig = build_commercial_axis_top_signal(commercial_axis)
-            if axis_sig and not any(s.get('category') == 'commercial_axis'
-                                    for s in top_signals):
-                top_signals = [axis_sig] + list(top_signals)
-        except Exception as e:
-            print('[BF Rhetoric] interpreter error: %s' % str(e)[:200])
-            traceback.print_exc()
-            top_signals, executive_summary, so_what = _builtin_prose(
-                composite_level, vector_levels, actor_summaries,
-                commercial_axis, wheel_presence, tripwires)
-    else:
-        top_signals, executive_summary, so_what = _builtin_prose(
-            composite_level, vector_levels, actor_summaries,
-            commercial_axis, wheel_presence, tripwires)
-
-    PLATFORM_LABELS = {0: 'Monitoring', 1: 'Rhetoric', 2: 'Warning',
-                       3: 'Confrontation', 4: 'Coercion', 5: 'Active Conflict'}
-
-    # ── BLUF COMPATIBILITY ALIASES ──────────────────────────────────
-    # africa_regional_bluf's _normalize_tracker_data reads a specific set of
-    # key names. Probed 11 Oct 2026 with a real BF payload: theatre_level and
-    # theatre_score land, but red_lines, scan_date and article_count all read
-    # empty because this module names them differently. Rather than widen the
-    # BLUF for one tracker's spelling, the tracker speaks the BLUF's dialect.
-    #
-    # red_lines: the BLUF counts entries whose status == 'BREACHED' to build
-    # the regional breach count. Our tripwires ARE red lines, so they are
-    # mapped rather than left on the floor -- surge/high read as BREACHED,
-    # elevated as APPROACHING.
-    _rl_triggered = []
-    for _t in tripwires:
-        _sev = _t.get('severity', 'elevated')
-        _rl_triggered.append({
-            'id': _t.get('id'),
-            'actor': _t.get('actor'),
-            'severity': _sev,
-            'status': 'BREACHED' if _sev in ('surge', 'high') else 'APPROACHING',
-            'note': (TRIPWIRES.get(_t.get('id')) or {}).get('note', ''),
-        })
-    red_lines = {
-        'triggered': _rl_triggered,
-        'breached_count': sum(1 for r in _rl_triggered if r['status'] == 'BREACHED'),
-        'approaching_count': sum(1 for r in _rl_triggered if r['status'] == 'APPROACHING'),
-    }
-
-    # The BLUF's vector backstop does _safe_int() on vector_levels.values() to
-    # find the hottest single vector. Ours are WORDS, so that read silently
-    # returns 0 and the backstop is dead for this tracker. Emit both: words for
-    # the page, platform integers for the rollup.
-    #
-    # Oct 11 2026 -- these integers MUST pass through the L5 gate. The raw map
-    # runs to 5 ('rupture') and the BLUF's backstop does
-    # `if peak_vector > threat: threat = peak_vector` -- so an ungated 5 here
-    # would push the whole Africa read to ACTIVE CONFLICT while this tracker's
-    # own theatre_level sat correctly at 4. The gate, defeated by the very dict
-    # built to serve it. 'unread' is OMITTED, not zeroed: unknown is a state,
-    # never a silence, and a 0 would read as "measured, found nothing".
-    vector_levels_platform = {}
-    for _vk, _vv in vector_levels.items():
-        _vp, _vbasis, _vcapped = _to_platform(_vv, l5_gate)
-        if _vp is None:          # 'unread' and anything off-canon
+    front_pool = {fid: [] for fid in FRONT_PLACES}
+    for a in gated:
+        if _is_voice_of(a):
             continue
-        vector_levels_platform[_vk] = _vp
+        body = _stripped_body(a)
+        for fid, places in FRONT_PLACES.items():
+            if _has(body, places):
+                front_pool[fid].append(a)
+    fronts = {}
+    for fid, meta in FRONT_META.items():
+        lad = front_ladder(front_pool[fid], lambda t, _f=fid: _rung(FRONT_LADDER_RX[_f], t))
+        fronts[fid] = {**lad, 'name': meta['name'], 'label': fid if fid != 'south' else 'capital & south-west',
+                       'standing': meta['standing'], **({'standing_since': meta['standing_since']}
+                                                         if meta.get('standing_since') else {})}
+    kinetic_level = max(f['level'] for f in fronts.values())
+    if kinetic_level >= 3:
+        worst_f = max(fronts.values(), key=lambda f: f['level'])
+        if not worst_f.get('standing') or worst_f['level'] >= 5:
+            tripwires.append({'actor': 'jnim_burkina', 'id': 'front_attack',
+                              'severity': 'high' if worst_f['level'] >= 4 else 'elevated',
+                              'note': 'Attack reported on %s by two or more outlets (L%d).'
+                                      % (worst_f['name'], worst_f['level'])})
 
-    result = {
-        'success': True,
-        'country': 'burkina_faso',
-        'country_display': 'Burkina Faso',
-        'module': 'rhetoric_tracker_burkina_faso',
-        'version': MODULE_VERSION,
-        'node_class': 'tier2_spoke',
-        'tier_note': ("Rachel's ruling 11 Oct 2026: Tier 2 is a back-end "
-                      "label, not a front-end chip. Burkina Faso is not its "
-                      "main actor page, but we watch."),
+    sieges = _siege_axis(gated, FRONT_LADDER_RX)
+    coast = _coast_edge(gated, fronts)
+    axis = _commercial_axis(actor_summaries, tripwires)
+    junta = _junta_axis(actor_summaries, tripwires)
 
-        'composite_score': composite_score,
-        'composite_level': composite_level,
-        'theatre_level': platform_level,
-        'theatre_score': min(100, int(composite_score)),
-        'theatre_label': PLATFORM_LABELS.get(platform_level, 'Monitoring'),
-        'platform_level_basis': level_basis,
-        'l5_capped': l5_capped,
-        'l5_gate': l5_gate,
+    def _group_level(words):
+        seen, uniq = set(), []
+        for fid in FRONT_PLACES:
+            for a in front_pool[fid]:
+                if a.get('url') not in seen and _has(_stripped_body(a), words):
+                    seen.add(a.get('url'))
+                    uniq.append(a)
+        return front_ladder(uniq, lambda t: max(_rung(FRONT_LADDER_RX[f], t) for f in FRONT_PLACES))
+    group_kinetic = {'aq': _group_level(['jnim', 'gsim', 'nusrat', 'al-qaeda', 'al-qaïda']),
+                     'isis': _group_level(['isgs', 'issp', 'islamic state', 'état islamique', 'etat islamique', 'eigs'])}
 
-        'vector_scores': vector_scores,
-        'vector_levels': vector_levels,
-        'vector_levels_platform': vector_levels_platform,
-        'vector_labels': VECTOR_LABELS,
-        # BLUF dialect -- see the alias block above
-        'red_lines': red_lines,
-        'scan_date': datetime.now(timezone.utc).isoformat(),
-        'article_count': len(gated),
-        'vector_validation': vector_validation,
-        'actor_validation_as_of': VALIDATION_AS_OF,
-        'validation_corpus_note': VALIDATION_CORPUS_NOTE,
-        'actor_summaries': actor_summaries,
-        'tripwires_global': tripwires,
+    vector_levels, vector_levels_platform = {}, {}
+    for vec, members in VECTOR_GROUPS.items():
+        lv = [actor_summaries[m]['level'] for m in members if _measured(m)]
+        if not lv:
+            vector_levels[vec] = 'unread'
+            continue
+        top = max(lv, key=_rank)
+        vector_levels[vec] = top
+        vector_levels_platform[vec] = LEVEL_TO_PLATFORM[top]
+    non_kinetic = max(list(vector_levels_platform.values()) + [0])
+    theatre_level = max(min(non_kinetic, 4), kinetic_level, min(sieges['level'], 5) if sieges['state'] == 'siege_breaks' else 0)
+    l5_gate = {'kinetic': theatre_level >= 5, 'any': theatre_level >= 5,
+               'reason': ('A front ladder reached L5 on two or more outlets (a town or base taken, or Ouagadougou '
+                          'attacked).' if theatre_level >= 5 else
+                          'No L5. For Burkina Faso, L5 needs a town or base taken (a besieged town falling counts) or '
+                          'an attack in Ouagadougou, reported by two or more outlets. The long-running wars in the '
+                          'north, east and centre show their tempo (L3-L4), not a new L5. Decrees, plots, gold and '
+                          'red lines cannot open it.')}
+    return {'gated': gated, 'rejected': rejected, 'gate_reasons': gate_reasons,
+            'by_actor_counts': {k: len(v) for k, v in by_actor.items()},
+            'actor_summaries': actor_summaries, 'tripwires': tripwires, 'fronts': fronts,
+            'kinetic_level': kinetic_level, 'vector_levels': vector_levels,
+            'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level, 'l5_gate': l5_gate,
+            'sieges': sieges, 'coast_edge': coast, 'commercial_axis': axis, 'junta': junta,
+            'group_kinetic': group_kinetic}
 
-        'commercial_axis': commercial_axis,
-        'wheel_presence': wheel_presence,
 
-        'humanitarian_context': humanitarian,
-        'commodity_context': commodity,
-        'crosstheater_amplifiers': amplifiers,
+def _spoke_level(hub, cfg, actor_summaries, S):
+    s = actor_summaries.get(cfg['actor']) or {}
+    lvl = LEVEL_TO_PLATFORM.get(s.get('level', 'low'), 0) if _measured(cfg['actor']) else 0
+    gk = (S.get('group_kinetic') or {}).get(hub)
+    if gk:
+        lvl = max(lvl, min(gk['level'], 4))
+    return min(lvl, 4)
 
-        'top_signals': top_signals,
-        'executive_summary': executive_summary,
-        'so_what': so_what,
 
-        'source_breakdown': {'rss': len(rss), 'gdelt': len(gdelt),
-                             'newsapi': len(newsapi), 'brave': len(brave)},
-        'articles_scanned': len(articles),
-        'articles_passed_country_gate': len(gated),
-        'articles_rejected_by_gate': rejected,
-        'gate_note': ('Articles must name Burkina Faso, a Burkinabe place or '
-                      'figure, or the AES bloc BEFORE any actor keyword runs. '
-                      'This is the defence against scoring global commodity '
-                      'chatter as country signal.'),
-        'scan_time_seconds': round(time.time() - t0, 1),
-        'days_analyzed': days, 'recency': _recency,
-        'last_updated': datetime.now(timezone.utc).isoformat(),
-        'cached': False,
-    }
+def _wheel_presence(actor_summaries):
+    def one(wheel, actor):
+        lvl = (actor_summaries.get(actor) or {}).get('level', 'low')
+        tier, why = WHEEL_TIERS.get(wheel, (2, ''))
+        return {'wheel': wheel, 'tier': tier, 'tier_weight': TIER_WEIGHTS.get(tier, 1.0), 'tier_rationale': why,
+                'page_note': WHEEL_PAGE_NOTES.get(wheel, ''), 'front_end_visible': TIER_FRONT_END_VISIBLE,
+                'level': lvl, 'active': lvl in _LIT, 'raw_rank': _rank(lvl),
+                'weighted_rank': round(_rank(lvl) * TIER_WEIGHTS.get(tier, 1.0), 2)}
+    wp = {'russia': one('russia', 'russia_axis_bf'), 'china': one('china', 'china_bf'),
+          'gulf': one('gulf', 'gulf_gold_channel')}
+    wp['dominant_actor_on_wheel'] = bool(wp['gulf']['active'])
+    return wp
 
-    save_cache(result)
 
-    # ── Crosstheater fingerprint -- tier-aware ──
-    # ── uae_spoke (11 Oct 2026) ──────────────────────────────────────
-    # The block spoke_wheel_reader._extract_hub_detail() looks for when the UAE
-    # wheel reads Burkina. Same shape Sudan has emitted since July.
-    #
-    # NO 'trajectory' KEY, DELIBERATELY. Sudan writes
-    #   'trajectory': _tj.get('uae', {}).get('direction', 'holding')
-    # which defaults a missing sensor to 'holding' -- inventing a reading out
-    # of a module that never ran. Burkina has no directional sensor at all:
-    # its directional read is the three-state commercial axis, not
-    # gaining/losing. Omitting the key makes _spoke_trajectory return None,
-    # and the UAE rim renders "no directional sensor" rather than a flat
-    # arrow. Unknown is a state, never a silence.
-    _gulf = (wheel_presence.get('gulf') or {})
+def _write_spokes(actor_summaries, S, ts):
+    written = []
+    for hub, cfg in SPOKES_OUT.items():
+        s = actor_summaries.get(cfg['actor']) or {}
+        lvl = _spoke_level(hub, cfg, actor_summaries, S)
+        ta = (s.get('top_articles') or [{}])[0]
+        name = ACTORS[cfg['actor']]['name']
+        if hub == 'uae' and S['commercial_axis']['state'] not in ('unread', 'quiet'):
+            top = 'Burkina Faso: commercial axis %s -- %s' % (S['commercial_axis']['state'], S['commercial_axis']['reading'][:100])
+        elif lvl >= 2 and ta.get('title'):
+            top = 'Burkina Faso: %s at L%d -- "%s"' % (name, lvl, ta['title'][:110])
+        elif s.get('article_count'):
+            top = 'Burkina Faso: %s -- background mentions only (L%d).' % (name, lvl)
+        else:
+            top = 'Burkina Faso: no %s reporting this window. Unread, not calm.' % name
+        payload = {'ts': ts, 'hub': hub, 'country': SLUG, 'level': lvl,
+                   'node_class': cfg['node_class'], 'relationship': cfg['node_class'],
+                   'top_signal': top[:180], 'why': cfg['why'], 'items': s.get('article_count', 0),
+                   'theatre_level': S['theatre_level'], 'sieges_state': S['sieges']['state'],
+                   'coast_edge_state': S['coast_edge']['state'], 'commercial_axis_state': S['commercial_axis']['state'],
+                   'ripple_globe': (RIPPLES.get(cfg['actor']) or {}).get('globe'),
+                   'source': 'rhetoric_tracker_burkina_faso v%s' % MODULE_VERSION}
+        if _redis_set('spoke:%s:%s' % (hub, SLUG), payload, ttl_hours=SPOKE_TTL_HOURS):
+            written.append(hub)
+    if written:
+        print('%s outbound spokes written: %s' % (LOG, ', '.join(written)))
+    return written
+
+
+def _write_fingerprint(S, actor_summaries, wheel_presence, tripwires, now):
+    lvl = lambda hub: _spoke_level(hub, SPOKES_OUT[hub], actor_summaries, S)
+    ax = S['commercial_axis']
     _redis_set(FINGERPRINT_KEY, {
-        'ts': result['last_updated'],
-        'theatre': 'burkina_faso',
-        'country': 'burkina_faso',
-        'node_class': 'tier2_spoke',
-        'theatre_level': platform_level,
+        'ts': now, 'theatre': SLUG, 'country': SLUG, 'node_class': 'tier2_spoke',
+        'theatre_level': S['theatre_level'], 'kinetic_level': S['kinetic_level'],
         'wheel_presence': wheel_presence,
-        'commercial_axis_state': commercial_axis['state'],
-        'commercial_axis_capture_score': commercial_axis.get('capture_score'),
-        'commercial_axis_refusal_score': commercial_axis.get('refusal_score'),
+        'commercial_axis_state': ax['state'], 'commercial_axis_capture_score': ax['capture_score'],
+        'commercial_axis_refusal_score': ax['refusal_score'],
         'dominant_actor_on_wheel': wheel_presence['dominant_actor_on_wheel'],
-        'uae_spoke': {
-            'level': LEVEL_TO_PLATFORM.get(_gulf.get('level', 'low'), 0),
-            'role': 'dominant_commercial_counterparty',
-            'axis_state': commercial_axis['state'],
-            # The rim counts this to decide convergence. Dominance is the
-            # leverage variable; tonnage is not.
-            'uae_dominant': bool(_gulf.get('active')),
-            'note': WHEEL_PAGE_NOTES.get('gulf', ''),
-        },
+        'uae_spoke': {'level': lvl('uae'), 'role': 'dominant_commercial_counterparty', 'axis_state': ax['state'],
+                      'uae_dominant': bool(wheel_presence['gulf']['active']), 'note': WHEEL_PAGE_NOTES.get('gulf', '')},
+        'russia_spoke': {'level': lvl('russia')}, 'china_spoke': {'level': lvl('china')},
+        'aq_spoke': {'level': lvl('aq'), 'note': 'JNIM'}, 'isis_spoke': {'level': lvl('isis'), 'note': 'IS Sahel'},
+        'coast_pressure': {'state': S['coast_edge']['state'], 'neighbours_named': S['coast_edge']['neighbours_named'],
+                           'edge_level': S['coast_edge']['edge_level']},
+        'sieges_state': S['sieges']['state'],
+        'fronts': {k: {'level': f['level'], 'standing': f.get('standing')} for k, f in S['fronts'].items()},
         'tripwires': tripwires[:5],
     }, ttl_hours=14)
 
-    # ── History snapshot -- BURKINA'S OWN VECTOR NAMES.
-    # The UAE tracker writes kinetic_afpak / repression_rights / etc, which are
-    # not UAE vectors, so every UAE history row stores four nulls. Not here.
+
+def _context_reads():
+    hum, com = _redis_get(HUMANITARIAN_KEY), _redis_get(COMMODITY_KEY)
+    h = {'present': False}
+    if isinstance(hum, dict) and hum:
+        stats = hum.get('headline_stats') or []
+        h = {'present': True, 'data_as_of': hum.get('data_as_of', ''),
+             'stats': [{'label': s.get('label'), 'display': s.get('display')} for s in stats[:5] if isinstance(s, dict)]}
+    c = {'present': False}
+    if isinstance(com, dict) and com:
+        c = {'present': True, 'status': com.get('status', ''), 'as_of': com.get('as_of', ''),
+             'commodities': (com.get('commodities') or [])[:4]}
+    return h, c
+
+
+def _amplifiers():
+    amps = {}
+    for label, key in (('mali_fingerprint', 'crosstheater:mali:fingerprint'),
+                       ('niger_fingerprint', 'crosstheater:niger:fingerprint'),
+                       ('russia_fingerprint', 'crosstheater:russia:fingerprint')):
+        v = _redis_get(key)
+        if isinstance(v, dict):
+            amps[label] = {k: v.get(k) for k in ('ts', 'theatre_level', 'level', 'trajectory', 'siege_state')}
+    return amps
+
+
+def scan_burkina_faso_rhetoric(force=False, days=7):
+    global _last_scan_started_at
+    _last_scan_started_at = datetime.now(timezone.utc)
+    t0 = time.time()
+    print('%s === scan start (force=%s days=%s) ===' % (LOG, force, days))
+    rss, gdelt, newsapi, brave, social = _gather(days)
+    seen, articles = set(), []
+    for a in (rss + gdelt + newsapi + brave + social):
+        u = a.get('url', '')
+        if u and u not in seen:
+            seen.add(u)
+            articles.append(a)
+    try:
+        from recency_gate import filter_recent
+        articles, _recency = filter_recent(articles, days)
+    except Exception as _e:
+        _recency = {'error': 'recency gate failed open: %s' % str(_e)[:100]}
+    _RECENCY_STATE['last'] = _recency
+
+    S = score_articles(articles)
+    actor_summaries, tripwires = S['actor_summaries'], S['tripwires']
+    theatre_level, fronts = S['theatre_level'], S['fronts']
+    top_signals, executive_summary, so_what = _prose(theatre_level, fronts, S['sieges'], S['coast_edge'],
+                                                     S['commercial_axis'], S['junta'], actor_summaries, tripwires)
+    _rl = [{'id': t.get('id'), 'actor': t.get('actor'), 'severity': t.get('severity'),
+            'status': 'BREACHED' if t.get('severity') in ('surge', 'high') else 'APPROACHING',
+            'note': t.get('note') or (TRIPWIRES.get(t.get('id')) or {}).get('note', '')} for t in tripwires]
+    red_lines = {'triggered': _rl, 'breached_count': sum(1 for r in _rl if r['status'] == 'BREACHED'),
+                 'approaching_count': sum(1 for r in _rl if r['status'] == 'APPROACHING')}
+    composite_score = round(sum(s['score'] for s in actor_summaries.values()), 2)
+    now = datetime.now(timezone.utc).isoformat()
+    outbound = {hub: {'actor': c['actor'], 'node_class': c['node_class'],
+                      'level': _spoke_level(hub, c, actor_summaries, S)} for hub, c in SPOKES_OUT.items()}
+    wheel_presence = _wheel_presence(actor_summaries)
+    aligned_n = sum(1 for a in S['gated'] if a.get('voice') == 'ouaga_aligned')
+    voice_of = []
+    for s_ in actor_summaries.values():
+        for v in s_.get('voice_of') or []:
+            if not any(x['url'] == v['url'] for x in voice_of):
+                voice_of.append(v)
+    hum, com = _context_reads()
+
+    result = {
+        'success': True, 'country': SLUG, 'country_display': COUNTRY_DISPLAY, 'flag': FLAG,
+        'module': 'rhetoric_tracker_burkina_faso', 'version': MODULE_VERSION, 'node_class': 'tier2_spoke',
+        'tier_note': ("Rachel's ruling 11 Oct 2026: Tier 2 is a back-end label, not a front-end chip."),
+        'theatre_level': theatre_level, 'theatre_score': min(100, int(composite_score)),
+        'theatre_label': PLATFORM_LABELS.get(theatre_level, 'Monitoring'),
+        'composite_score': composite_score, 'kinetic_level': S['kinetic_level'], 'l5_gate': S['l5_gate'],
+        'fronts': fronts, 'standing_fronts': [k for k, f in fronts.items() if f.get('standing')],
+        'sieges': {k: v for k, v in S['sieges'].items() if k != 'ladder'}, 'sieges_ladder': S['sieges']['ladder'],
+        'coast_edge': S['coast_edge'], 'commercial_axis': S['commercial_axis'], 'junta': S['junta'],
+        'wheel_presence': wheel_presence, 'group_kinetic': S['group_kinetic'],
+        'outbound_spokes': outbound, 'pending_spokes': SPOKES_PENDING,
+        'ripples_lit': _lit_ripples(actor_summaries), 'ripple_map': RIPPLES, 'ripples_as_of': RIPPLES_AS_OF,
+        'ripple_note': ('Ripple chains are dated reference knowledge: what each actor TOUCHES at the scale of the '
+                        'country, the region, the continent and the globe. They never score.'),
+        'vector_levels': S['vector_levels'], 'vector_levels_platform': S['vector_levels_platform'],
+        'vector_labels': VECTOR_LABELS, 'vector_groups': VECTOR_GROUPS, 'red_lines': red_lines, 'scan_date': now,
+        'article_count': len(S['gated']), 'actor_summaries': actor_summaries,
+        'actor_validation_as_of': VALIDATION_AS_OF, 'validation_corpus_note': VALIDATION_CORPUS_NOTE,
+        'tripwires_global': tripwires,
+        'top_signals': top_signals, 'executive_summary': executive_summary, 'so_what': so_what,
+        'unasked_question': ('The junta says the war is being won; the attacks say otherwise. Where is the war moving -- '
+                             'toward Ouagadougou, toward the coast -- and who buys the gold that pays for it?'),
+        'humanitarian_context': hum, 'commodity_context': com, 'crosstheater_amplifiers': _amplifiers(),
+        'voices': {'aligned_articles': aligned_n, 'aligned_label': 'Ouagadougou-aligned',
+                   'note': ('State media (AIB, RTB, Sidwaya) is read as the government\'s voice: weighted 0.8, '
+                            'outlet-capped and labelled.')},
+        'voice_of_lane': {'label': 'Voice of Moscow and of the armed groups -- watched, never scored',
+                          'items': voice_of[:8],
+                          'note': ('RT, Sputnik, TASS and African Initiative; armed-group channels once their handles '
+                                   'are verified. Weight 0; never an outlet, never a rung.')},
+        'source_breakdown': {'rss': len(rss), 'gdelt': len(gdelt), 'newsapi': len(newsapi), 'brave': len(brave),
+                             'social': len(social)},
+        'articles_scanned': len(articles), 'articles_passed_country_gate': len(S['gated']),
+        'articles_rejected_by_gate': S['rejected'], 'gate_reasons': S['gate_reasons'],
+        'gate_note': ('Articles must name Burkina Faso, a Burkinabe place or figure, or the AES acting as a bloc -- or '
+                      'be a West African gold-corridor story (both a regional and a corridor term). Global gold copy '
+                      'does not pass.'),
+        'scan_time_seconds': round(time.time() - t0, 1), 'days_analyzed': days, 'recency': _recency,
+        'last_updated': now, 'cached': False,
+    }
+    save_cache(result)
+    _write_spokes(actor_summaries, S, now)
+    _write_fingerprint(S, actor_summaries, wheel_presence, tripwires, now)
     try:
         _redis_lpush_trim(HISTORY_KEY, {
-            'scanned_at': result['last_updated'],
-            'theatre_level': platform_level,
-            'theatre_score': result['theatre_score'],
-            'red_lines_count': len(tripwires),
-            'junta_consolidation': vector_levels.get('junta_consolidation'),
-            'insurgent_contest':   vector_levels.get('insurgent_contest'),
-            'external_alignment':  vector_levels.get('external_alignment'),
-            'commercial_capture':  vector_levels.get('commercial_capture'),
-            'commercial_axis_state': commercial_axis['state'],
+            'scanned_at': now, 'theatre_level': theatre_level, 'theatre_score': result['theatre_score'],
+            'red_lines_count': len(tripwires), 'commercial_axis_state': S['commercial_axis']['state'],
+            'sieges_state': S['sieges']['state'], 'coast_edge_state': S['coast_edge']['state'],
+            **{'front_%s' % k: f['level'] for k, f in fronts.items()},
+            **{k: v for k, v in S['vector_levels'].items()},
         }, max_len=336)
     except Exception as e:
-        print('[BF Rhetoric] history write failed: %s' % str(e)[:100])
-
-    print('[BF Rhetoric] done in %ss -- L%s %s, axis=%s, gate %d/%d'
-          % (result['scan_time_seconds'], platform_level, composite_level,
-             commercial_axis['state'], len(gated), len(articles)))
+        print('%s history write failed: %s' % (LOG, str(e)[:100]))
+    print('%s done in %ss -- L%s, fronts %s, sieges %s, coast %s, gate %d/%d'
+          % (LOG, result['scan_time_seconds'], theatre_level,
+             '/'.join('%s%d' % (k[0], f['level']) for k, f in fronts.items()), S['sieges']['state'],
+             S['coast_edge']['state'], len(S['gated']), len(articles)))
     return result
 
 
 # ════════════════════════════════════════════════════════════
-# BACKGROUND
+# BACKGROUND + ENDPOINTS (v1 function name kept)
 # ════════════════════════════════════════════════════════════
 def _background_loop():
     global _scan_running
@@ -1768,20 +1823,15 @@ def _background_loop():
                     _scan_running = False
             time.sleep(BACKGROUND_REFRESH_HOURS * 3600)
         except Exception as e:
-            print('[BF Rhetoric] background error: %s' % str(e)[:150])
+            print('%s background error: %s' % (LOG, str(e)[:150]))
             time.sleep(600)
 
 
 def start_background_refresh():
-    threading.Thread(target=_background_loop, daemon=True,
-                     name='BFRhetoricBG').start()
-    print('[BF Rhetoric] background thread started (initial delay %ss)'
-          % INITIAL_SCAN_DELAY_SECONDS)
+    threading.Thread(target=_background_loop, daemon=True, name='BFRhetoricBG').start()
+    print('%s background thread started (initial delay %ss)' % (LOG, INITIAL_SCAN_DELAY_SECONDS))
 
 
-# ════════════════════════════════════════════════════════════
-# ENDPOINTS
-# ════════════════════════════════════════════════════════════
 def register_burkina_faso_rhetoric_routes(app, start_background=True):
     from flask import jsonify, request
 
@@ -1791,6 +1841,13 @@ def register_burkina_faso_rhetoric_routes(app, start_background=True):
             return ('', 204)
         force = request.args.get('refresh', '').lower() in ('true', '1', 'yes')
         cached = load_cache()
+        if cached and cached.get('version') != MODULE_VERSION and not force:
+            # A v1 payload is still in Redis after the v2 deploy: never serve the old shape to the new page.
+            with _scan_lock:
+                if not _scan_running:
+                    threading.Thread(target=lambda: scan_burkina_faso_rhetoric(force=True), daemon=True).start()
+            return jsonify({'success': False, 'status': 'rebuilding', 'version': MODULE_VERSION,
+                            'message': 'First v%s scan running -- try again in a few minutes.' % MODULE_VERSION})
         if cached and is_cache_fresh(cached) and not force:
             cached['cached'] = True
             return jsonify(cached)
@@ -1799,9 +1856,7 @@ def register_burkina_faso_rhetoric_routes(app, start_background=True):
             cached['stale'] = True
             with _scan_lock:
                 if not _scan_running:
-                    threading.Thread(
-                        target=lambda: scan_burkina_faso_rhetoric(force=True),
-                        daemon=True).start()
+                    threading.Thread(target=lambda: scan_burkina_faso_rhetoric(force=True), daemon=True).start()
             return jsonify(cached)
         return jsonify(scan_burkina_faso_rhetoric(force=force, days=7))
 
@@ -1810,41 +1865,23 @@ def register_burkina_faso_rhetoric_routes(app, start_background=True):
         cached = load_cache()
         return jsonify({
             'module': 'rhetoric_tracker_burkina_faso v%s' % MODULE_VERSION,
-            'node_class': 'tier2_spoke',
-            'actor_count': len(ACTORS),
-            'actors': list(ACTORS.keys()),
-            'vectors': list(VECTOR_GROUPS.keys()),
-            'country_gate_terms': len(COUNTRY_GATE),
-            'bloc_gate_terms': len(BLOC_GATE),
-            'tripwires': len(TRIPWIRES),
-            'l5_capable_tripwires': [k for k, v in TRIPWIRES.items()
-                                     if v.get('l5_axis') and v['severity'] == 'surge'],
-            'rss_feeds': len(RSS_FEEDS),
-            'wheel_tiers': {k: v[0] for k, v in WHEEL_TIERS.items()},
-            'tier_front_end_visible': TIER_FRONT_END_VISIBLE,
-            'actor_validation': ACTOR_VALIDATION,
-            'validation_as_of': VALIDATION_AS_OF,
-            'commodity_scored': False,
-            'commodity_scored_reason': (
-                'Upstream has no country filter as of 11 Oct 2026 -- context only.'),
-            'interpreter_available': BF_INTERPRETER_AVAILABLE,
-            'canon_available': CANON_AVAILABLE,
+            'actors': list(ACTORS.keys()), 'vectors': list(VECTOR_GROUPS.keys()),
+            'outbound_spokes': list(SPOKES_OUT.keys()), 'tripwires': list(TRIPWIRES.keys()),
+            'fronts': list(FRONT_META.keys()), 'siege_states': SIEGE_STATES, 'coast_states': COAST_STATES,
+            'junta_states': JUNTA_STATES, 'telegram': TELEGRAM_AVAILABLE, 'bluesky': BLUESKY_AVAILABLE,
+            'l5_rule': 'Only a front ladder at L5 on two or more outlets (a town/base taken, or Ouagadougou attacked).',
+            'actor_validation': ACTOR_VALIDATION, 'validation_as_of': VALIDATION_AS_OF,
+            'rss_feeds': {k: v['name'] for k, v in RSS_FEEDS.items()},
             'redis_wired': bool(UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN),
-            'newsapi_configured': bool(NEWSAPI_KEY),
-            'brave_configured': bool(BRAVE_API_KEY),
+            'newsapi_configured': bool(NEWSAPI_KEY), 'brave_configured': bool(BRAVE_API_KEY),
             'recency_gate': _RECENCY_STATE['last'],
-            'cache_present': cached is not None,
-            'cache_fresh': is_cache_fresh(cached) if cached else False,
-            'last_scan_started_at': (_last_scan_started_at.isoformat()
-                                     if _last_scan_started_at else None),
+            'cache_present': cached is not None, 'cache_fresh': is_cache_fresh(cached) if cached else False,
+            'last_sieges_state': (cached or {}).get('sieges', {}).get('state'),
+            'last_coast_edge_state': (cached or {}).get('coast_edge', {}).get('state'),
+            'last_scan_started_at': _last_scan_started_at.isoformat() if _last_scan_started_at else None,
             'background_running': _scan_running,
         })
 
-    print('[BF Rhetoric] endpoints registered:')
-    print('  GET /api/rhetoric/burkina_faso')
-    print('  GET /api/rhetoric/burkina_faso/debug')
+    print('%s v%s endpoints: /api/rhetoric/burkina_faso, /api/rhetoric/burkina_faso/debug' % (LOG, MODULE_VERSION))
     if start_background:
         start_background_refresh()
-
-
-print('[BF Rhetoric] module loaded -- v%s' % MODULE_VERSION)
