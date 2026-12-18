@@ -438,12 +438,14 @@ def build_gdelt_queries(country_id):
     cfg = COUNTRY_CONFIG[country_id]
     queries = []
     # English: main + capital + military
-    queries.append((cfg['gdelt_terms'], 'eng'))
-    queries.append((f'{cfg["capital"]} attack OR military OR election OR crisis', 'eng'))
+    # Dec 2026: GDELT refuses OR'd terms without parentheses ("Queries
+    # containing OR'd terms must be surrounded by ()") -- 56-byte body.
+    queries.append((f"({cfg['gdelt_terms']})", 'eng'))
+    queries.append((f'"{cfg["capital"]}" (attack OR military OR election OR crisis)', 'eng'))
     # French where applicable
     if cfg['franco']:
         # GDELT lang param: 'fre' (not 'fra')
-        franco_query = cfg['gdelt_terms'].replace('"', '')
+        franco_query = f"({cfg['gdelt_terms']})"
         queries.append((franco_query, 'fre'))
     return queries
 
@@ -643,9 +645,9 @@ def fetch_gdelt_for_country(country_id):
     for query, lang in build_gdelt_queries(country_id):
         articles = _fetch_gdelt_query(query, lang=lang, country_id=country_id)
         all_articles.extend(articles)
-        if len(articles) < GDELT_MIN_RESULTS:
-            fallback_needed = True
         time.sleep(GDELT_INTER_QUERY_DELAY)   # 429-defense pacing
+    # Dec 2026: thin means the country's GDELT TOTAL, not any one query.
+    fallback_needed = len(all_articles) < GDELT_MIN_RESULTS
     return all_articles, fallback_needed
 
 
@@ -657,6 +659,24 @@ def _fetch_brave_query(query, country_id=None, force_refresh=False):
     global _brave_spent
     if not BRAVE_API_KEY:
         return []
+    # Dec 2026: through the shared brave_gateway when present (daily
+    # budget, 6h cache, platform stand-down on 402).
+    try:
+        from brave_gateway import brave_fetch as _gw_brave_fetch
+    except ImportError:
+        _gw_brave_fetch = None
+    if _gw_brave_fetch is not None:
+        return [{
+            'title':       (a.get('title') or '')[:300],
+            'url':         a.get('url') or '',
+            'published':   a.get('published') or '',
+            'description': (a.get('description') or '')[:500],
+            'source':      'Brave Search',
+            'weight':      0.9,
+            'bucket':      'news',
+            'country':     country_id,
+        } for a in (_gw_brave_fetch(query, count=15, freshness=None,
+                                    label='africa-gatherer/brave') or [])]
 
     cache_key = BRAVE_CACHE_PREFIX + query.replace(' ', '_').replace('"', '')[:120]
     if not force_refresh:
@@ -890,7 +910,7 @@ def run_gather(force=False):
 
         # 2c. Brave fallback (only if GDELT was thin)
         brave_articles = []
-        if need_brave and BRAVE_API_KEY:
+        if need_brave and BRAVE_API_KEY and len(wide_matches) < 10:
             brave_articles = fetch_brave_for_country(country_id)
             print(f"[africa_articles]   Brave: {len(brave_articles)}")
 
