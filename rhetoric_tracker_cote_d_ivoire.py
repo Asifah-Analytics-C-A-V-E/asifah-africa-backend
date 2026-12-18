@@ -781,6 +781,19 @@ def fetch_all_rss():
 
 
 def fetch_gdelt(query, lang='eng', days=7, maxrec=50):
+    # Dec 2026: through the shared gdelt_gateway (platform pacing, shared
+    # 429 stand-down, cache). Direct path below only if the module is absent.
+    try:
+        from gdelt_gateway import gdelt_fetch as _gw_gdelt_fetch
+    except ImportError:
+        _gw_gdelt_fetch = None
+    if _gw_gdelt_fetch is not None:
+        return [{'title': a.get('title', ''), 'description': '', 'url': a.get('url', ''),
+                 'published': a.get('published', ''), 'source': a.get('source') or 'GDELT',
+                 'feed_id': 'gdelt', 'feed_type': 'gdelt',
+                 'language': {'fra': 'fr', 'por': 'pt'}.get(lang, 'en'), 'feed_weight': 0.85}
+                for a in _gw_gdelt_fetch(query, language=lang, timespan='%dd' % days,
+                                         maxrecords=maxrec, label='rhetoric/%s' % lang)]
     try:
         r = requests.get(GDELT_BASE_URL, params={
             'query': '%s sourcelang:%s' % (query, lang), 'mode': 'artlist',
@@ -837,6 +850,22 @@ def fetch_brave(gdelt_n=0, news_n=0):
     """Tertiary -- only when the primaries came back thin."""
     if not BRAVE_API_KEY or (gdelt_n + news_n) >= 10:
         return []
+    # Dec 2026: through the shared brave_gateway (daily budget, cache,
+    # platform stand-down on 402). Direct path below only if absent.
+    try:
+        from brave_gateway import brave_fetch as _gw_brave_fetch
+    except ImportError:
+        _gw_brave_fetch = None
+    if _gw_brave_fetch is not None:
+        out = []
+        for q in BRAVE_QUERIES:
+            for i in (_gw_brave_fetch(q, count=20, freshness='pw', label='rhetoric/brave') or []):
+                out.append({'title': i.get('title', ''), 'description': i.get('description', ''),
+                            'url': i.get('url', ''), 'published': i.get('published', ''),
+                            'source': (i.get('source') or {}).get('name') or 'Brave',
+                            'feed_id': 'brave', 'feed_type': 'brave',
+                            'language': 'en', 'feed_weight': 0.75})
+        return out
     out = []
     for q in BRAVE_QUERIES:
         try:
