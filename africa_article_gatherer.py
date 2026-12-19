@@ -943,6 +943,16 @@ def run_gather(force=False):
         combined = sort_articles_by_date(combined)
         combined = combined[:MAX_ARTICLES_PER_COUNTRY]
 
+        # 2d-bis. Dec 19 2026 -- Article Reader: title-only items (GDELT
+        # gives no summary) get the article's opening paragraphs, so the
+        # page shows what was said, not just a headline. Google News links
+        # are skipped. Capped and cached; see article_reader.py.
+        try:
+            from article_reader import enrich_thin_articles
+            enrich_thin_articles(combined, label=country_id, max_items=6)
+        except Exception as e:
+            print(f"[africa_articles]   article reader skipped: {str(e)[:80]}")
+
         # 2e. Bucket articles
         buckets = {'news': [], 'socials': [], 'ngos': []}
         for art in combined:
