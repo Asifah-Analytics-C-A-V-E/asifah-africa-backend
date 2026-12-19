@@ -50,7 +50,8 @@ redis==5.0.1
 telethon==1.36.0
 
 # ── Date / time handling ──────────────────────────────────────
-python-dateutil==2.8.2
+# Dec 19 2026: htmldate (via trafilatura) needs python-dateutil >=2.9.0.post0
+python-dateutil>=2.9.0.post0,<3
 
 # ── DELIBERATELY OMITTED ──────────────────────────────────────
 # yfinance — ME hosts the canonical commodity tracker; Africa
