@@ -899,6 +899,10 @@ SUDAN_REDDIT_KEYWORDS = [
 
 def fetch_reddit_sudan(days=3):
     """Fetch Reddit posts from Sudan-relevant subreddits (gated by keyword)."""
+    # v-Dec19-2026: Reddit closed its public feeds (see reddit_status.py).
+    from reddit_status import reddit_off
+    if reddit_off('Sudan Rhetoric'):
+        return []
     time_filter = 'day' if days <= 1 else ('week' if days <= 7 else 'month')
     query = ' OR '.join(SUDAN_REDDIT_KEYWORDS[:4])
     posts = []
