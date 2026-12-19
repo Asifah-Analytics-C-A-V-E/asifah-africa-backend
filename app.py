@@ -675,6 +675,15 @@ except ImportError:
     _napi_fetch = None
     print("[Africa NewsAPI] newsapi_gateway missing -- NewsAPI off (no direct fallback, by design)")
 
+# Article Reader (Dec 19 2026, trafilatura). Registers /api/feeds/replacements
+# (feed addresses that dead/failing outlets publish today -- suggestions only)
+# and /api/feeds/article-reader (status).
+try:
+    from article_reader import register_feed_finder_routes
+    register_feed_finder_routes(app, 'africa')
+except Exception as e:
+    print(f"[App] Article Reader routes failed to register: {e}")
+
 def fetch_newsapi(query, days=7, label=None, have=None):
     """NewsAPI through the gateway, in this file's dialect."""
     if _napi_fetch is None:
