@@ -69,7 +69,9 @@ UPSTASH_REDIS_TOKEN = (os.environ.get('UPSTASH_REDIS_TOKEN')
 DTM_API_KEY  = os.environ.get('DTM_API_KEY')
 DTM_BASE_URL = 'https://dtmapi.iom.int/v3'
 
-RELIEFWEB_API_URL = 'https://api.reliefweb.int/v1'
+# Dec 2026: ReliefWeb v1 is off. Calls go through reliefweb_v2 (API v2,
+# appname from the RELIEFWEB_APPNAME env var, quiet skip while it's unset).
+import reliefweb_v2
 
 CACHE_KEY = 'africa:humanitarian:mali'
 CACHE_TTL = 12 * 3600   # 12 hours
@@ -239,19 +241,22 @@ def fetch_reliefweb_mali(limit=8):
         'reports': [],
         'error': None,
     }
+    if not reliefweb_v2.enabled():
+        result['error'] = reliefweb_v2.note()
+        return result
     try:
         print('[Mali ReliefWeb] Fetching reports...')
         params = {
-            'appname': 'asifah-analytics',
             'query[value]': 'Mali displacement blockade Bamako fuel humanitarian',
             'query[operator]': 'AND',
             'sort[]': 'date:desc',
             'limit': limit,
             'fields[include][]': ['title', 'date.created', 'url_alias', 'source.name'],
         }
-        response = requests.get(
-            '%s/reports' % RELIEFWEB_API_URL, params=params, timeout=15,
-        )
+        response = reliefweb_v2.post(params=params, timeout=15, tag='Mali')
+        if response is None:
+            result['error'] = reliefweb_v2.note()
+            return result
         if response.status_code != 200:
             result['error'] = 'HTTP %s' % response.status_code
             return result
@@ -264,7 +269,7 @@ def fetch_reliefweb_mali(limit=8):
             result['reports'].append({
                 'title':  fields.get('title', ''),
                 'date':   (fields.get('date', {}) or {}).get('created', ''),
-                'url':    'https://reliefweb.int%s' % fields.get('url_alias', ''),
+                'url':    reliefweb_v2.report_url(fields),
                 'source': src,
             })
         print('[Mali ReliefWeb] Found %d reports' % len(result['reports']))
