@@ -396,7 +396,11 @@ def fetch_reliefweb_burkina(limit=8):
         params = {
             'query[value]': ('Burkina Faso displacement besieged blockade Djibo '
                              'humanitarian food security'),
-            'query[operator]': 'AND',
+            # Dec 2026: v2 found 0 reports when every word had to match. Pin the
+            # country with a filter and let any of the words match instead.
+            'filter[field]': 'primary_country.iso3',
+            'filter[value]': 'BFA',
+            'query[operator]': 'OR',
             'sort[]': 'date:desc',
             'limit': limit,
             'fields[include][]': ['title', 'date.created', 'url_alias', 'source.name'],
