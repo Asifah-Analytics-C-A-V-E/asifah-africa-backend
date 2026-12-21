@@ -1038,8 +1038,8 @@ def _build_bluf_prose(posture, trackers, missing):
         label   = ESCALATION_LABELS.get(lvl, 'Unknown')
         score   = data.get('score', 0)
 
-        parts.append('%s carries the Africa read at %s, composite %s/100.'
-                     % (display, _t_level(theatre, lvl), score))
+        parts.append('%s carries the Africa read at %s.'
+                     % (display, _t_level(theatre, lvl)))
 
         # Hottest vectors -- names the drivers rather than asserting a cause
         vl = data.get('vector_levels', {}) or {}
@@ -1110,9 +1110,8 @@ def _build_bluf_prose(posture, trackers, missing):
                     reverse=True)
     lead = ranked[0]
     lead_display = THEATRE_DISPLAY.get(lead[0], lead[0].upper())
-    parts.append('%s leads at %s, composite %s/100.'
-                 % (lead_display, _t_level(lead[0], lead[1]['levels']['threat']),
-                    lead[1].get('score', 0)))
+    parts.append('%s leads at %s.'
+                 % (lead_display, _t_level(lead[0], lead[1]['levels']['threat'])))
 
     if len(ranked) > 1:
         others = '; '.join(_t_named(t, THEATRE_DISPLAY.get(t, t.upper()),
