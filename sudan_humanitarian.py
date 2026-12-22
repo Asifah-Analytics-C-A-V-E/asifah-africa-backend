@@ -8,8 +8,8 @@ sourcing and data_as_of dates. The analyst meaning (what the compound
 famine-kinetic-displacement pattern indicates) lives in the rhetoric / BLUF
 layer, NOT here.
 
-THE LIVE PICTURE (2025-2026): the world's largest displacement crisis -- ~9.0M
-IDPs (down from the 11.59M peak of Jan 2025) with ~3.9M returnees, making
+THE LIVE PICTURE (2025-2026): the world's largest displacement crisis -- ~8.6M
+IDPs (Oct 2026; down from the 11.59M peak of Jan 2025) with ~5.4M returnees, making
 Sudan the flagship BIDIRECTIONAL migration case: mass return to Khartoum /
 Gezira / Sennar where frontlines shifted, WHILE new displacement continues
 from the Kordofan escalation (El Obeid siege) and Darfur. IPC Phase 5 famine
@@ -69,26 +69,32 @@ _hum_lock = threading.Lock()
 # Every figure attributed. Sensor voice: dials, not diagnosis.
 # ------------------------------------------------------------------
 STATIC_BASELINE = {
-    'data_as_of': '2026-07-24',
+    'data_as_of': '2026-11-16',
     'headline_stats': [
         {'label': 'Internally displaced (IDPs)',
-         'value': 9044786, 'display': '~9.0M',
-         'source': 'IOM DTM Sudan snapshot', 'as_of': '2026-04'},
+         'value': 8594507, 'display': '~8.6M',
+         'source': 'IOM DTM Sudan, October 2026 update (reported by Dabanga, 17 Nov 2026)', 'as_of': '2026-10'},
         {'label': 'Returnees (internal + from abroad)',
-         'value': 3858136, 'display': '~3.9M',
-         'source': 'IOM DTM Sudan snapshot', 'as_of': '2026-04'},
+         'value': 5395491, 'display': '~5.4M',
+         'source': ('IOM DTM Sudan, October 2026 update (4,389,661 internal + 1,005,830 from '
+                    'abroad; reported by Dabanga, 17 Nov 2026)'), 'as_of': '2026-10'},
         {'label': 'Refugees / cross-border outflow',
          'value': 3500000, 'display': '3.5M+',
-         'source': 'UNHCR regional (Chad, Egypt, South Sudan, Libya, CAR, Ethiopia, Uganda)',
-         'as_of': '2026-H1'},
+         'source': ('UNHCR briefing, 25 Sep 2026 (Chad, Egypt, South Sudan, Libya, CAR, '
+                    'Ethiopia, Uganda)'),
+         'as_of': '2026-09-25'},
         {'label': 'People in Crisis+ food insecurity (IPC 3+)',
-         'value': 24600000, 'display': '~24.6M',
-         'source': 'IPC Sudan', 'as_of': '2025-26 IPC cycle'},
+         'value': 19500000, 'display': '~19.5M',
+         'source': ('IPC Sudan special snapshot, current period Feb-May 2026 (41% of analysed '
+                    'population; 5M+ in IPC 4, ~135,000 in IPC 5)'), 'as_of': '2026-05-14'},
     ],
     'famine_note': ('IPC Phase 5 famine confirmed at Zamzam camp (Aug 2024) '
                     'and additional Darfur sites; famine-risk monitoring active '
                     'in Kordofan amid the El Obeid siege and humanitarian '
-                    'access denial. (IPC / FEWS NET)'),
+                    'access denial. The May 2026 IPC update classified no area in '
+                    'Famine for Feb-May 2026 but put about 135,000 people in Phase 5 '
+                    'and flagged 14 hotspots in Darfur and South Kordofan at risk of '
+                    'famine. (IPC / FEWS NET)'),
     'disease_note': ('Cholera epidemic ongoing since Aug 2024 across multiple '
                      'states, driven by water/sanitation collapse and health '
                      'system destruction. (WHO Disease Outbreak News / Federal '
