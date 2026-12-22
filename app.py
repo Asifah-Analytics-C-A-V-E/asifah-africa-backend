@@ -810,7 +810,7 @@ def fetch_rss(feed_url, max_items=15):
         return []
 
 
-SOCIAL_SOURCE_HINTS = ('reddit', 'r/', 'bluesky', 'bsky', 'telegram', 'social', 'mirror')
+SOCIAL_SOURCE_HINTS = ('reddit', 'r/', 'bluesky', 'bsky', 'telegram', 'social', 'mirror', 'lemmy')
 
 REGIONAL_PRESSURE_TERMS = {
     'kinetic': {
@@ -1853,6 +1853,52 @@ COUNTRY_CONFIG = {
 # SCAN ENGINE
 # ============================================================
 
+try:
+    import social_search   # Dec 22, 2026: Bluesky keyword search + Lemmy
+    SOCIAL_SEARCH_AVAILABLE = True
+except Exception as _e:   # never let a new source stop the backend booting
+    social_search = None
+    SOCIAL_SEARCH_AVAILABLE = False
+    print(f"[Social Search] module unavailable: {_e}")
+
+
+# Dec 22, 2026 -- keywords for Bluesky keyword search + Lemmy, per country.
+# Country name plus capital or a distinctive term. Names that are common
+# words or parts of other names ('Chad', 'Mali', 'Niger', 'Guinea') use the
+# capital and the adjective instead; social_search also keeps only posts
+# where the keyword is a whole word.
+SOCIAL_KEYWORDS = {
+    'sudan':             ['Sudan', 'Khartoum', 'El Fasher'],
+    'drc':               ['DR Congo', 'Kinshasa', 'M23'],
+    'uganda':            ['Uganda', 'Kampala', 'Ugandan'],
+    'rwanda':            ['Rwanda', 'Kigali', 'Rwandan'],
+    'south_sudan':       ['South Sudan', 'Juba', 'South Sudanese'],
+    'kenya':             ['Kenya', 'Nairobi', 'Kenyan'],
+    'tanzania':          ['Tanzania', 'Dodoma', 'Tanzanian'],
+    'ethiopia':          ['Ethiopia', 'Addis Ababa', 'Tigray'],
+    'somalia':           ['Somalia', 'Mogadishu', 'al-Shabaab'],
+    'nigeria':           ['Nigeria', 'Abuja', 'Nigerian'],
+    'mali':              ['Bamako', 'Malian', 'Mali junta'],
+    'niger':             ['Niamey', 'Nigerien', 'Niger junta'],
+    'burkina_faso':      ['Burkina Faso', 'Ouagadougou', 'Burkinabe'],
+    'south_africa':      ['South Africa', 'Pretoria', 'Johannesburg'],
+    'car':               ['Central African Republic', 'Bangui', 'Wagner Africa Corps'],
+    'chad':              ["N'Djamena", 'Chadian', 'Chad army'],
+    'equatorial_guinea': ['Equatorial Guinea', 'Malabo', 'Obiang'],
+    'guinea':            ['Conakry', 'Guinean', 'Guinea junta'],
+    'cote_d_ivoire':     ['Ivory Coast', 'Abidjan', 'Ivorian'],
+    'ghana':             ['Ghana', 'Accra', 'Ghanaian'],
+    'madagascar':        ['Madagascar', 'Antananarivo', 'Malagasy'],
+    'mozambique':        ['Mozambique', 'Maputo', 'Cabo Delgado'],
+}
+
+
+def social_keywords_for(country_id, config):
+    """Explicit list first, then the country's own name."""
+    return (config.get('social_keywords') or SOCIAL_KEYWORDS.get(country_id)
+            or [config.get('name', country_id)])
+
+
 def scan_country(country_id, days=7):
     """
     Run a full scan for a single country, hitting GDELT (en + native
@@ -1959,6 +2005,19 @@ def scan_country(country_id, days=7):
             bluesky_count = len(bs_articles)
         except Exception as e:
             print(f'[Africa Scan] {country_id}: bluesky fetch FAILED: {str(e)[:100]}')
+
+
+    # ── Social search: Bluesky keyword search + Lemmy (Dec 22, 2026) ──
+    # The open replacement for Reddit, same module as the Middle East backend.
+    social_count = 0
+    if SOCIAL_SEARCH_AVAILABLE:
+        try:
+            ss_articles = social_search.search_commentary(
+                country_id, social_keywords_for(country_id, config), days)
+            all_articles.extend(ss_articles)
+            social_count = len(ss_articles)
+        except Exception as e:
+            print(f'[Africa Scan] {country_id}: social search FAILED: {str(e)[:100]}')
 
     # ── Score escalation/de-escalation ──
     esc_keywords = [k.lower() for k in config.get('keywords_escalation', [])]
@@ -2853,6 +2912,17 @@ try:
     register_flight_endpoints(app, 'africa', legacy_routes=['/api/africa/flights'])
 except Exception as _e:
     print(f"[Africa] ⚠️ Flight Watch unavailable: {_e}")
+
+
+@app.route('/api/social-search-status', methods=['GET'])
+def social_search_status():
+    """Bluesky keyword search + Lemmy: what was read, per source and target."""
+    from reddit_status import health_block as _rhb
+    return jsonify({
+        'reddit': _rhb(),
+        'social_search': (social_search.get_status() if SOCIAL_SEARCH_AVAILABLE
+                          else {'state': 'module_unavailable'}),
+    })
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
