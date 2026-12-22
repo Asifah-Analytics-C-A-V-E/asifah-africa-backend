@@ -12,7 +12,7 @@ WHY NIGER'S CARD IS SHAPED DIFFERENTLY
     Sudan     BIDIRECTIONAL -- mass return alongside new displacement.
     Mali      A SIEGE OF ONE CENTRE (the Bamako fuel blockade).
     Burkina   MOVEMENT IN EVERY DIRECTION, and a population that cannot move.
-    Niger     A CROSSROADS. Niger is at once a HOST (more than 436,000 refugees
+    Niger     A CROSSROADS. Niger is at once a HOST (more than 500,000 refugees
               and asylum-seekers from Nigeria, Mali, Burkina Faso and further
               afield), a SOURCE (its own displaced in Tillaberi, Tahoua, Diffa
               and Maradi), a TRANSIT country (Agadez, the gateway to Libya and
@@ -167,33 +167,37 @@ def _calendar_state(now=None):
 # Every figure attributed. Sensor voice: dials, not diagnosis.
 # ------------------------------------------------------------------
 STATIC_BASELINE = {
-    'data_as_of': '2026-05-17',
+    'data_as_of': '2026-11-18',
     'headline_stats': [
         {'label': 'People in need of assistance',
          'value': 2600000, 'display': '2.6M',
          'source': 'OCHA Niger HNRP 2026 (32 of 63 departments)', 'as_of': '2026'},
         {'label': 'Forcibly displaced (all groups)',
          'value': 1000000, 'display': '1M+',
-         'source': 'UNHCR Niger operational update', 'as_of': '2026-03-31'},
+         'source': ('UNHCR Niger, persons of concern (502,536 refugees and asylum-seekers + '
+                    '548,386 IDPs; provisional)'), 'as_of': '2026-09-30'},
         # THE headline dial: Niger as HOST of other countries' wars.
         {'label': 'Refugees & asylum-seekers hosted',
-         'value': 436000, 'display': '436K+',
-         'source': 'UNHCR Niger operational update', 'as_of': '2026-03-31'},
+         'value': 502536, 'display': '502.5K',
+         'source': ('UNHCR Niger, persons of concern (mainly from Nigeria 65%, Mali 25%, '
+                    'Burkina Faso 9%; provisional)'), 'as_of': '2026-09-30'},
         # The second dial: a flow set by a neighbour's policy.
-        {'label': 'Expelled from Algeria (Jan 18 - May 17)',
-         'value': 14602, 'display': '14.6K',
-         'source': 'Alarme Phone Sahara, observed at Assamaka', 'as_of': '2026-05-17'},
+        {'label': 'Expelled from Algeria (Jan - mid-Nov 2026)',
+         'value': 31734, 'display': '31.7K',
+         'source': 'Alarme Phone Sahara report of 18 Nov 2026, via AFP (count incomplete)', 'as_of': '2026-11-18'},
     ],
     'crossroads_note': ('Niger is a host, a source, a transit country and a dumping ground '
-                        'at once. More than 436,000 refugees and asylum-seekers -- from '
+                        'at once. More than 500,000 refugees and asylum-seekers -- from '
                         'Nigeria, Mali, Burkina Faso, Chad, Sudan and beyond -- live '
-                        'alongside Niger\'s own displaced: over 1 million forcibly '
-                        'displaced people in all. In Tahoua alone UNHCR counts 80,475 '
-                        'refugees, 65,892 IDPs and 52,805 asylum-seekers awaiting '
-                        'registration. Read any single figure alone and the country is '
-                        'misread. (UNHCR, 31 Mar 2026)'),
+                        'alongside more than 548,000 of Niger\'s own displaced: over 1 '
+                        'million forcibly displaced people in all (UNHCR, Sep 2026, '
+                        'provisional). In Tahoua alone UNHCR counted 80,475 refugees, '
+                        '65,892 IDPs and 52,805 asylum-seekers awaiting registration (31 '
+                        'Mar 2026). Read any single figure alone and the country is '
+                        'misread. (UNHCR)'),
     'expulsion_note': ('Algeria expelled more than 34,000 people into Niger in 2025, a '
-                       'record, and at least 14,602 between 18 January and 17 May 2026. '
+                       'record, and at least 31,734 from the start of 2026 to mid-November '
+                       '(Alarme Phone Sahara, 18 Nov 2026; 17,132 of them June-November). '
                        '"Unofficial" convoys leave people at Point Zero, about 15 km from '
                        'Assamaka, often at night and without water; "official" convoys '
                        'carry mainly Nigeriens on to Arlit. UNHCR recorded 11,752 people '
@@ -376,7 +380,7 @@ def fetch_reliefweb_niger(limit=8):
 # ------------------------------------------------------------------
 def _build_so_what(dtm_live, calendar):
     base = ('Niger is a crossroads, and the dial that shows it is HOSTING: more than '
-            '436,000 of the people displaced in Niger fled someone else\'s war, '
+            '500,000 of the people displaced in Niger fled someone else\'s war, '
             'alongside Niger\'s own displaced -- over 1 million in all. The second '
             'dial is EXPULSIONS: tens of thousands of people a year left in the desert '
             'near Assamaka by Algeria. That flow is set by a neighbour\'s policy, not by '

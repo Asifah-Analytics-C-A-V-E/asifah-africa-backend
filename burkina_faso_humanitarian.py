@@ -22,7 +22,7 @@ Four flows run simultaneously here, and reading any one of them alone gets the
 country wrong:
 
     2.1 million   still displaced inside the country
-    1.14 million  RETURNEES (31 Oct 2025) -- a flow the government counts as
+    1.4 million+  RETURNEES (govt, Sep 2026) -- a flow the government counts as
                   success; this module reports the number and nothing more
     ~800,000      inside besieged towns -- the population that cannot move
     ~51,000       Burkinabe who left FOR MALI (Apr-Sep 2025)
@@ -38,8 +38,8 @@ rather than a claim: when a population leaves for Mali, which is itself in
 crisis, that is a reading on conditions at home. The sensor reports the flow.
 Whether it means what it appears to mean is the analyst layer's problem.
 
-ON THE RETURNEE FIGURE -- deliberate restraint. 1.14 million returns is a real,
-counted, sourced number and it appears here as one. Whether those returns are
+ON THE RETURNEE FIGURE -- deliberate restraint. 1.4 million+ returns is a real,
+counted, sourced number (the government's own count) and it appears here as one. Whether those returns are
 voluntary, whether the areas returned to are safe, and whether the figure is
 being used as a political success metric are ALL analyst-layer questions. A
 sensor that editorialised them would be doing the rhetoric tracker's job badly.
@@ -212,8 +212,10 @@ STATIC_BASELINE = {
          'source': 'ACAPS -- localities isolated by armed-group encirclement',
          'as_of': '2026'},
         {'label': 'Returnees recorded',
-         'value': 1142260, 'display': '1.14M',
-         'source': 'UNICEF HAC 2026 (189,453 households)', 'as_of': '2025-10-31'},
+         'value': 1400000, 'display': '1.4M+',
+         'source': ('Government of Burkina Faso, presented 16 Sep 2026 (Sidwaya via AllAfrica); '
+                    'UNHCR Global Appeal 2027 cites 1.3M per the authorities (30 Jun 2026 count)'),
+         'as_of': '2026-09-16'},
     ],
     # The mechanism, named. Read this before any single number.
     'siege_note': ('Roughly 800,000 people live in towns encircled by armed groups '
@@ -226,18 +228,20 @@ STATIC_BASELINE = {
                    'Around 40% of national territory sits outside effective '
                    'government control. (ACAPS / Crisis Group)'),
     'movement_note': ('Four flows run at once and reading any one alone gets the '
-                      'country wrong: 2.1 million still displaced; 1.14 million '
+                      'country wrong: 2.1 million still displaced; more than 1.4 million '
                       'recorded as returned; ~800,000 who cannot move at all; and '
                       'roughly 51,000 Burkinabe who crossed INTO Mali between April '
                       'and September 2025. That last flow is a comparative reading '
                       'rather than a claim -- a population leaving for a country in '
                       'its own crisis is a measurement of conditions at home. '
                       '(ACAPS / IOM DTM / UNHCR)'),
-    'returns_note': ('1,142,260 returnees across 189,453 households were recorded as '
-                     'of 31 October 2025. The figure is reported here as counted. '
+    'returns_note': ('More than 1.4 million returned IDPs were reported by the government '
+                     'in September 2026 (1.3 million at 30 June 2026; 1,142,260 at 31 '
+                     'October 2025). The figure is reported here as counted. '
                      'Whether returns are voluntary, whether return areas are '
                      'secure, and how the figure is used politically are questions '
-                     'for the analyst layer, not for this dial. (UNICEF HAC 2026)'),
+                     'for the analyst layer, not for this dial. (Government of Burkina Faso via '
+                     'Sidwaya; UNHCR; UNICEF HAC 2026)'),
     'education_note': ('More than 5,300 schools -- about 20% of the country\'s '
                        'educational infrastructure -- were non-functional, affecting '
                        'over 818,000 children and 24,300 teachers (March 2024). '
@@ -439,8 +443,8 @@ def _build_so_what(dtm_live, calendar):
             'stock. Roughly 800,000 people live inside encirclements they cannot '
             'leave, across dozens of simultaneous sieges rather than one strangled '
             'capital -- which is what distinguishes Burkina Faso from Mali. The '
-            'second dial is DIRECTION: 2.1 million displaced, 1.14 million recorded '
-            'as returned, and tens of thousands leaving for Mali. A country moving '
+            'second dial is DIRECTION: 2.1 million displaced, more than 1.4 million '
+            'recorded as returned, and tens of thousands leaving for Mali. A country moving '
             'in every direction at once is not described by any single figure.')
     if calendar.get('open_now'):
         base += (' Seasonal windows open this cycle: %s.'

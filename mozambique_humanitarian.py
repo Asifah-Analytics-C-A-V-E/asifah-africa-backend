@@ -10,7 +10,7 @@ WHY MOZAMBIQUE'S CARD IS SHAPED THIS WAY
     Rwanda     A host and a gateway.
     Mozambique AN INSURGENCY THAT MOVES PEOPLE, ON A CYCLONE COAST. The Islamic
                State insurgency in Cabo Delgado (since 2017) has displaced about
-               1.3 million people; about 660,000 remain displaced. Each new wave
+               1.3 million people; about 664,000 remain displaced. Each new wave
                of attacks (Muidumbe, Macomia, Montepuez in late 2026) moves a few
                thousand more, while cyclones, floods and cholera hit the same
                coast every rainy season.
@@ -89,9 +89,11 @@ SEASONAL_CALENDAR = [
         'label': 'Cholera season',
         'months': [12, 1, 2, 3, 4],
         'window': 'December - April',
-        'note': ('Cases rose above 100 a day in early 2026 during the floods; 9,092 cases and 86 deaths from '
-                 'September 2025 to June 2026, mostly in Nampula, Tete and Cabo Delgado.'),
-        'source': 'Ministry of Health via Club of Mozambique (10 Jun 2026)',
+        'note': ('Cases rose above 100 a day in early 2026 during the floods; 9,708 cases and 91 deaths from '
+                 '3 September 2025 to 29 August 2026, mostly in Nampula, Tete and Cabo Delgado. New outbreaks '
+                 'were declared in Ancuabe (Cabo Delgado) in late November 2026 and in Manica (222 confirmed '
+                 'cases in three months) by mid-December 2026.'),
+        'source': 'DNSP bulletin via Lusa / RTP (2 Sep 2026); AP (18 Dec 2026)',
     },
     {
         'id': 'dry_season',
@@ -129,18 +131,19 @@ STATIC_BASELINE = {
     'headline_stats': [
         # THE headline dial.
         {'label': 'Still displaced by the insurgency',
-         'value': 661532, 'display': '661.5K',
-         'source': 'UNHCR operational report, Jan-Jun 2026 (about 1.3M displaced since 2017; 721,691 returned)',
-         'as_of': '2026-06-30'},
+         'value': 663769, 'display': '663.8K',
+         'source': ('IOM DTM via UNHCR Operational Data Portal (all IDPs in Mozambique; 730,480 IDP '
+                    'returnees; about 1.3M displaced since 2017)'),
+         'as_of': '2026-10-31'},
         {'label': 'Newly displaced, latest wave (21 Sep - 27 Oct 2026)',
          'value': 7029, 'display': '7,029',
          'source': 'IOM, via Lusa (Muidumbe attacks)', 'as_of': '2026-10-27'},
         {'label': 'In displacement sites, Cabo Delgado',
          'value': 205000, 'display': '205K+',
          'source': 'IOM (84 resettlement and host sites; over half children)', 'as_of': '2026-10-27'},
-        {'label': 'Cholera cases (Sep 2025 - Jun 2026)',
-         'value': 9092, 'display': '9,092',
-         'source': 'Ministry of Health (86 deaths)', 'as_of': '2026-06-06'},
+        {'label': 'Cholera cases (Sep 2025 - Aug 2026)',
+         'value': 9708, 'display': '9,708',
+         'source': 'National Directorate of Public Health (DNSP) bulletin via Lusa (91 deaths)', 'as_of': '2026-08-29'},
     ],
     'insurgency_note': ('Since the June 2026 battle for the Catupa base in Macomia, the defence forces have looked '
                         'increasingly passive and the insurgents have spread south and west: at least 22 people '
@@ -166,6 +169,7 @@ STATIC_BASELINE = {
         {'name': 'Zitamar News: The war outside the fence (10 Nov 2026)', 'url': 'https://www.zitamar.com/the-war-outside-the-fence/'},
         {'name': 'allAfrica: Over 6,300 Rwandan troops in northern Mozambique (Apr 2026)', 'url': 'https://allafrica.com/stories/202604090027.html'},
         {'name': 'Club of Mozambique: cholera cases declining (Jun 2026)', 'url': 'https://clubofmozambique.com/news/mozambique-cholera-cases-declining-but-transmission-persists-in-16-regions/'},
+        {'name': 'RTP / Lusa: cholera 9,708 cases and 91 deaths in a year (2 Sep 2026)', 'url': 'https://www.rtp.pt/noticias/mundo/epidemia-de-colera-em-mocambique-com-mais-de-9700-infetados-e-91-mortos-num-ano_n1762897'},
         {'name': 'ACLED Mozambique Conflict Monitor (Cabo Ligado)', 'url': 'https://acleddata.com/monitor/mozambique-conflict-monitor-cabo-ligado'},
         {'name': 'ReliefWeb Mozambique', 'url': 'https://reliefweb.int/country/moz'},
     ],
@@ -316,8 +320,8 @@ def fetch_reliefweb_mozambique(limit=8):
 # Sensor-voice so_what (the dial named, not diagnosed)
 # ------------------------------------------------------------------
 def _build_so_what(dtm_live, calendar):
-    base = ('An insurgency that moves people, on a cyclone coast: about 661,500 people remain displaced by the '
-            'Cabo Delgado war (UNHCR, mid-2026), and each new wave of attacks -- 7,029 people in five weeks to 27 '
+    base = ('An insurgency that moves people, on a cyclone coast: about 663,800 people remain displaced in '
+            'Mozambique (IOM, 31 October 2026), and each new wave of attacks -- 7,029 people in five weeks to 27 '
             'October 2026 -- adds more, now away from the guarded LNG coast.')
     if calendar.get('open_now'):
         base += ' Seasonal windows open this cycle: %s.' % ', '.join(calendar['open_now'])

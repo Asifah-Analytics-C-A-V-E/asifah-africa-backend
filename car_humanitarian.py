@@ -11,9 +11,9 @@ Cloned from niger_humanitarian.py.
 WHY CAR'S CARD IS SHAPED DIFFERENTLY
     Niger     A CROSSROADS (host, source, transit, dumping ground).
     CAR       A COUNTRY HALF OUTSIDE ITS BORDERS. More Central Africans live as
-              refugees abroad (~668,000 -- in Cameroon, the DRC and Chad) than are
-              displaced inside the country (~442,000): about one person in five.
-              CAR is ALSO a host: ~40,000 Sudanese at Korsi (Birao, Vakaga) and
+              refugees abroad (~742,000 -- in Cameroon, the DRC and Chad) than are
+              displaced inside the country (~417,000): about one person in five.
+              CAR is ALSO a host: ~38,000 Sudanese at Korsi (Birao, Vakaga) and
               beyond, at the end of a road that closes for half the year.
 
 The headline dial is DISPLACED ABROAD vs AT HOME. The second is the SUDAN
@@ -148,34 +148,38 @@ def _calendar_state(now=None):
 # STATIC BASELINE (always-present fallback; update as dashboards publish)
 # ------------------------------------------------------------------
 STATIC_BASELINE = {
-    'data_as_of': '2026-02-05',
+    'data_as_of': '2026-11-10',
     'headline_stats': [
         {'label': 'People in need of assistance',
          'value': 2300000, 'display': '2.3M',
          'source': 'OCHA CAR HRP 2026 (about 35% of the population)', 'as_of': '2026-02-05'},
         # THE headline dial: more Central Africans displaced ABROAD than at home.
         {'label': 'Central Africans who are refugees abroad',
-         'value': 668000, 'display': '~668K',
-         'source': 'UNHCR Global Appeal 2026 (Cameroon 42%, DRC 31%, Chad 21%)', 'as_of': '2025-12'},
+         'value': 741523, 'display': '~742K',
+         'source': ('UNHCR Operational Data Portal, CAR situation (Cameroon 283,485; DRC 268,203; '
+                    'Chad 141,839; country dates 28 Feb - 30 Sep 2026)'), 'as_of': '2026-09-30'},
         {'label': 'Internally displaced',
-         'value': 442000, 'display': '442K',
-         'source': 'UNHCR / Commission Mouvement de Populations', 'as_of': '2025-09'},
+         'value': 416615, 'display': '417K',
+         'source': ('UNHCR Operational Data Portal (Government / UNHCR); the CMP July 2026 report '
+                    'counted 433,674 at 31 Jul 2026'), 'as_of': '2026-08-31'},
         # The second dial: a flow set by a neighbour's war.
         {'label': 'Sudanese refugees hosted (Korsi / Birao and beyond)',
-         'value': 40211, 'display': '40.2K',
-         'source': 'UNHCR CAR Sudan situation update', 'as_of': '2025-12-08'},
+         'value': 38435, 'display': '38.4K',
+         'source': 'UNHCR CAR - Sudan situation (25,315 at Korsi / Birao)', 'as_of': '2026-11-10'},
     ],
     'diaspora_note': ('About one Central African in five is displaced, and more of them live as '
-                      'refugees abroad (~668,000) than as displaced people at home (~442,000). '
-                      'Cameroon hosts 42% of the refugees, the DRC 31% and Chad 21%. Returns are '
-                      'real but small: about 69,000 since 2017, with roughly 15,000 in 2025. '
-                      '(UNHCR Global Appeal 2026)'),
+                      'refugees abroad (~742,000 at 30 Sep 2026) than as displaced people at home '
+                      '(~417,000 at 31 Aug 2026). Cameroon hosts about 283,000 of the refugees, the '
+                      'DRC about 268,000 and Chad about 142,000. Returns are real but small: about '
+                      '69,000 since 2017, with roughly 15,000 in 2025. (UNHCR Operational Data '
+                      'Portal; UNHCR Global Appeal 2026)'),
     'host_note': ('CAR is also a host. Some 47,000 people crossed from Sudan, mostly at Am '
-                  'Dafock in Vakaga; 40,211 Sudanese refugees were counted in December 2025, '
-                  '26,981 of them at the Korsi site about 60 km from the border, the rest in '
-                  'hard-to-reach Bamingui-Bangoran, Haute-Kotto, Ouaka, Mbomou and Haut-Mbomou. '
-                  'About 6,900 Central Africans who had been refugees in Darfur came home the '
-                  'same way. (UNHCR, 8 Dec 2025)'),
+                  'Dafock in Vakaga (figure as of December 2025); 38,435 Sudanese refugees were '
+                  'counted on 10 November 2026, 25,315 of them at the Korsi site about 60 km from '
+                  'the border, the rest in hard-to-reach Bamingui-Bangoran, Haute-Kotto, Ouaka, '
+                  'Mbomou and Haut-Mbomou. About 6,900 Central Africans who had been refugees in '
+                  'Darfur came home the same way by December 2025. (UNHCR, 8 Dec 2025 and '
+                  '10 Nov 2026)'),
     'food_note': ('1.92 million people (29%) were in crisis-level food insecurity or worse '
                   '(IPC 3+) in September 2025 - March 2026, 269,000 of them in emergency (IPC 4). '
                   'The lean-season projection for April - August 2026 was 2.29 million (35%), '
@@ -352,8 +356,8 @@ def fetch_reliefweb_car(limit=8):
 # ------------------------------------------------------------------
 def _build_so_what(dtm_live, calendar):
     base = ('About one Central African in five is displaced, and more of them are refugees '
-            'abroad (~668,000) than displaced at home (~442,000). CAR is also a host: some '
-            '40,000 Sudanese at the far end of a road that closes for half the year. 2.3 '
+            'abroad (~742,000) than displaced at home (~417,000). CAR is also a host: some '
+            '38,000 Sudanese at the far end of a road that closes for half the year. 2.3 '
             'million people (35%) need assistance.')
     if calendar.get('open_now'):
         base += ' Seasonal windows open this cycle: %s.' % ', '.join(calendar['open_now'])

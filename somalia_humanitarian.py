@@ -9,7 +9,7 @@ famine-conflict-displacement pattern indicates) lives in the rhetoric / BLUF
 layer, NOT here.
 
 THE LIVE PICTURE (2025-2026): one of the world's largest displacement
-caseloads (~3.8M IDPs) atop a drought-flood whiplash cycle, hit hard by the
+caseloads (~3.3M IDPs, UNHCR Sep 2026) atop a drought-flood whiplash cycle, hit hard by the
 2025-26 global aid cuts -- while the al-Shabaab resurgence and the AUSSOM
 funding crisis squeeze humanitarian access from both ends.
 
@@ -64,20 +64,24 @@ _hum_lock = threading.Lock()
 # Every figure attributed. Sensor voice: dials, not diagnosis.
 # ------------------------------------------------------------------
 STATIC_BASELINE = {
-    'data_as_of': '2026-06-01',
+    'data_as_of': '2026-11-25',
     'headline_stats': [
         {'label': 'Internally displaced (IDPs)',
-         'value': 3800000, 'display': '~3.8M',
-         'source': 'IOM DTM / UNHCR', 'as_of': '2025-12'},
+         'value': 3300000, 'display': '~3.3M',
+         'source': ('UNHCR Somalia situation population dashboard (may include people seasonally '
+                    'displaced by natural disasters)'), 'as_of': '2026-09-30'},
         {'label': 'People in Crisis+ food insecurity (IPC 3+)',
-         'value': 4400000, 'display': '~4.4M',
-         'source': 'IPC Somalia (projection)', 'as_of': '2026-H1'},
+         'value': 5300000, 'display': '~5.3M',
+         'source': ('IPC Somalia / FSNAU update, projection Oct-Dec 2026 (27% of analysed '
+                    'population; ~1.5M in IPC 4)'), 'as_of': '2026-11-25'},
         {'label': 'Children acutely malnourished',
-         'value': 1700000, 'display': '~1.7M',
-         'source': 'OCHA / nutrition cluster', 'as_of': '2025-26 cycle'},
+         'value': 1920000, 'display': '~1.92M',
+         'source': ('IPC Somalia / FSNAU acute malnutrition update, Jul 2026 - Jun 2027 '
+                    '(437,000 severe)'), 'as_of': '2026-11-25'},
         {'label': 'Somali refugees in the region',
-         'value': 900000, 'display': '~900K',
-         'source': 'UNHCR (Kenya / Ethiopia / Yemen / Djibouti)', 'as_of': '2025'},
+         'value': 960000, 'display': '~960K',
+         'source': ('UNHCR Somalia situation population dashboard, refugees + asylum-seekers '
+                    '(Ethiopia / Kenya / Uganda / Yemen / Djibouti)'), 'as_of': '2026-09-30'},
     ],
     'funding_note': ('Humanitarian response severely underfunded in the '
                      '2025-26 aid-cut environment; UN appeal coverage has run '
