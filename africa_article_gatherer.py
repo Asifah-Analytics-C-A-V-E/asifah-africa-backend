@@ -922,7 +922,12 @@ def run_gather(force=False):
         if scan_cache:
             for a in (scan_cache.get('top_articles') or []):
                 stype = (a.get('source_type') or '').lower()
-                sname = (a.get('source') or '')
+                sname = a.get('source') or ''
+                # Dec 23 2026: some scan articles carry source as {'name': ...};
+                # .lower() on that dict stopped the whole gather loop.
+                if isinstance(sname, dict):
+                    sname = sname.get('name') or ''
+                sname = str(sname)
                 is_social = (stype in ('telegram', 'bluesky', 'reddit')
                              or sname.lower().startswith(('telegram', 'bluesky', 'reddit')))
                 scan_articles.append({
