@@ -47,6 +47,9 @@ redis==5.0.1
 # slower per message but functionally identical. The May 24 2026
 # deploy attempt failed on cryptg's Rust build step; removing it
 # resolved the deploy.
+# One Telegram login serves all five backends, so this version must match in
+# all of them: Telegram answers every reader in the newest format it has seen
+# from that login, and an older copy fails with "matching Constructor ID".
 telethon==1.36.0
 
 # ── Date / time handling ──────────────────────────────────────

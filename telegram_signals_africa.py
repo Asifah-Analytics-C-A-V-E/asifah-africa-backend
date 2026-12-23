@@ -31,6 +31,9 @@ Many channels we'd want (state media, militia formal channels) are
 Arabic-only or run on Facebook/WhatsApp instead. If a channel goes
 dark we graceful-degrade via the canonical try/except pattern.
 
+v2.3.0 — Dec 23 2026 — saved channel lookups shared with the other backends
+                        (telegram_lookups.py); channels the login cannot read
+                        come from their public web page (telegram_public.py).
 v1.0.0 — May 24 2026 — initial Africa backend launch (14 countries).
 v2.0.0 — Jul 18 2026 — shared-channel cache + relevance gate + generic
                         dispatch; relevance terms for 20 countries
@@ -53,14 +56,19 @@ import asyncio
 import time
 from datetime import datetime, timezone, timedelta
 
+import telegram_lookups
+# No-login backup reader (same file as the Middle East backend)
+try:
+    from telegram_public import fetch_public_channels
+    PUBLIC_READER_AVAILABLE = True
+except ImportError:
+    fetch_public_channels = None
+    PUBLIC_READER_AVAILABLE = False
+
 # ── Telethon soft-dependency ──────────────────────────────────
 try:
     from telethon import TelegramClient
-    from telethon.errors import (
-        FloodWaitError,
-        UsernameInvalidError,
-        UsernameNotOccupiedError,
-    )
+    from telethon.errors import FloodWaitError
     from telethon.tl.functions.messages import GetHistoryRequest
     TELETHON_AVAILABLE = True
 except ImportError:
@@ -185,7 +193,12 @@ COUNTRY_RELEVANCE_TERMS = {
 # ============================================================
 
 def _telegram_available():
-    """Check if Telegram integration is fully configured.
+    """True when Telegram can be read, by login or by the backup reader."""
+    return _login_available() or PUBLIC_READER_AVAILABLE
+
+
+def _login_available():
+    """Check if the Telegram login is fully configured.
 
     Diagnostic added Jul 26 2026. The TELETHON_AVAILABLE branch returned False
     with NO log line, so a production cycle that fetched nothing looked
@@ -233,9 +246,11 @@ def _ensure_session_file():
 # ASYNC FETCHER (canonical pattern)
 # ============================================================
 
-async def _async_fetch_messages(channels, hours_back=72):
+async def _async_fetch_messages(channels, hours_back, done):
     """
     Async function to fetch messages from a list of Telegram channels.
+    Adds each handle it read (or knows is dead) to `done`; the caller sends
+    the rest to the backup reader.
     Returns list of message dicts compatible with the Africa backend
     article schema.
     """
@@ -244,6 +259,7 @@ async def _async_fetch_messages(channels, hours_back=72):
 
     messages = []
     since = datetime.now(timezone.utc) - timedelta(hours=hours_back)
+    client = None
 
     try:
         client = TelegramClient(SESSION_NAME, int(TELEGRAM_API_ID), TELEGRAM_API_HASH)
@@ -258,7 +274,13 @@ async def _async_fetch_messages(channels, hours_back=72):
 
         for channel in channels:
             try:
-                entity = await client.get_entity(channel)
+                status, entity = await telegram_lookups.resolve(client, channel)
+                if status == 'dead':
+                    done.add(channel.lower())
+                    print(f"[Telegram Africa] @{channel} -- invalid/dead username, skipping")
+                    continue
+                if status == 'held':
+                    continue        # no lookup allowed now: backup reader takes it
                 history = await client(GetHistoryRequest(
                     peer=entity,
                     limit=50,
@@ -286,22 +308,19 @@ async def _async_fetch_messages(channels, hours_back=72):
                         })
                         channel_count += 1
 
+                done.add(channel.lower())
                 print(f"[Telegram Africa] @{channel}: {channel_count} messages "
                       f"(last {hours_back}h)")
 
             except FloodWaitError as e:
-                wait = e.seconds
-                print(f"[Telegram Africa] @{channel} flood wait {wait}s -- skipping channel")
-                if wait > 300:
-                    print(f"[Telegram Africa] ⚠️ Flood wait > 5min -- stopping fetch early")
-                    break
-                await asyncio.sleep(min(wait, 30))
-                continue
-            except (UsernameInvalidError, UsernameNotOccupiedError):
-                print(f"[Telegram Africa] @{channel} -- invalid/dead username, skipping")
-                continue
+                # A wait on reading itself (not on a lookup): stop using the login.
+                print(f"[Telegram Africa] read wait {e.seconds}s at @{channel} -- "
+                      f"backup reader takes the rest")
+                break
             except Exception as e:
                 print(f"[Telegram Africa] @{channel} error: {str(e)[:100]}")
+                if telegram_lookups.is_rejected(e):
+                    telegram_lookups.forget(channel)
                 continue
 
         await client.disconnect()
@@ -310,7 +329,8 @@ async def _async_fetch_messages(channels, hours_back=72):
     except Exception as e:
         print(f"[Telegram Africa] ❌ Connection error: {str(e)[:200]}")
         try:
-            await client.disconnect()
+            if client:
+                await client.disconnect()
         except Exception:
             pass
 
@@ -318,22 +338,52 @@ async def _async_fetch_messages(channels, hours_back=72):
 
 
 def _run_async_fetch(channels, hours_back):
+    """Read channels by login, then by public web page for any it missed."""
+    done, messages = set(), []
+    if _login_available():
+        if telegram_lookups.client_lock.acquire(timeout=telegram_lookups.CLIENT_WAIT_SEC):
+            try:
+                messages = _run_login_fetch(channels, hours_back, done)
+            finally:
+                telegram_lookups.client_lock.release()
+        else:
+            print("[Telegram Africa] login busy -- backup reader only")
+    missing = [c for c in channels if c.lower() not in done]
+    if missing and PUBLIC_READER_AVAILABLE:
+        try:
+            for m in fetch_public_channels(missing, hours_back=hours_back, label='Africa'):
+                # Same shape as the login records above.
+                messages.append({
+                    'title':       m['body'][:200],
+                    'description': m['body'][:500],
+                    'url':         m['url'],
+                    'published':   m['published'],
+                    'query':       m['query'],
+                    'source':      m['source'],
+                    'views':       m['views'],
+                    'forwards':    m['forwards'],
+                    'source_type': 'telegram',
+                    'via':         m['via'],
+                })
+        except Exception as e:
+            print(f"[Telegram Africa] backup reader error: {str(e)[:120]}")
+    return messages
+
+
+def _run_login_fetch(channels, hours_back, done):
     """Run the async fetcher from sync code, handling event-loop edge cases."""
-    if not _telegram_available():
-        print("[Telegram Africa] Signals unavailable -- skipping")
-        return []
     try:
         try:
             asyncio.get_running_loop()
             import concurrent.futures
             with concurrent.futures.ThreadPoolExecutor() as pool:
-                future = pool.submit(asyncio.run, _async_fetch_messages(channels, hours_back))
+                future = pool.submit(asyncio.run, _async_fetch_messages(channels, hours_back, done))
                 return future.result(timeout=120)
         except RuntimeError:
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
             try:
-                return loop.run_until_complete(_async_fetch_messages(channels, hours_back))
+                return loop.run_until_complete(_async_fetch_messages(channels, hours_back, done))
             finally:
                 loop.close()
     except Exception as e:
