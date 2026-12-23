@@ -25,6 +25,24 @@ v1.0.0 — May 24 2026 — Initial Africa backend launch.
 v1.1.0 — Jul 18 2026 — targets extended for CAR, Chad, Eq. Guinea,
                         Mozambique, Madagascar, Guinea; dead 'sahel'
                         routing key replaced with real country keys.
+v1.2.0 — Dec 23 2026 — roster rebuilt + shared cache + relevance gate.
+    WHY: every Africa country logged "0 posts kept" with all posts cut by
+    the 7-day recency filter. The filter was right: the accounts were not.
+      - The US-government layer (state-department.bsky.social and every
+        govmirrors.com mirror) has not posted since late Oct 2025.
+      - icg.bsky.social and nato.bsky.social are unrelated personal
+        accounts, not Crisis Group or NATO.
+      - africacdc, reliefweb, whoafrica, msf, eu-mission, potus/secrubio
+        mirrors return HTTP 400 (handle does not exist).
+      - africom and sudantribune return empty feeds.
+    Replacements were checked live on Dec 23 2026 (posted within the
+    last week, official domain handles where available).
+    Also: (1) each account is fetched ONCE per 30 min and shared across
+    countries (was refetched for every country, ~200 requests/cycle);
+    (2) posts must mention the country (same terms as the Telegram gate)
+    so a Yemen post from OCHA does not land in Ghana's pool;
+    (3) fetch_bluesky_for_target accepts hours_back= (Sudan tracker);
+    (4) article dicts also carry 'text' (Sudan tracker reads it).
 """
 
 import requests
@@ -50,61 +68,79 @@ BLUESKY_TIMEOUT = 8
 #          relevant to. Use ['*'] for all-Africa scope.
 # ════════════════════════════════════════════════════════════════
 BLUESKY_ACCOUNTS_AFRICA = [
-    # ── International organizations (relevant across multiple) ──
-    ('africacdc.bsky.social',          1.0, ['*'],
-        'Africa CDC (if native) — continental public health authority'),
-    ('icg.bsky.social',                0.9, ['*'],
-        'International Crisis Group (if native) — Africa coverage'),
-    ('reliefweb.bsky.social',          0.9, ['*'],
-        'ReliefWeb (if native) — UN OCHA aggregation'),
+    # ── Conflict analysis / humanitarian (all-Africa, gated by country) ──
+    ('crisisgroup.org',                0.9, ['*'],
+        'International Crisis Group (official, domain-verified handle)'),
+    ('unocha.org',                     0.9, ['*'],
+        'UN OCHA — humanitarian situation updates (replaces ReliefWeb)'),
+    ('unhcr.org',                      0.9, ['*'],
+        'UNHCR — displacement and refugee flows'),
 
-    # ── US government — govmirrors fallbacks ──
-    ('state-department.bsky.social',   1.0, ['*'],
-        'US State Department (official) — Africa Bureau statements'),
-    ('statedept.govmirrors.com',       0.9, ['*'],
-        'StateDept (X mirror) — redundant fallback'),
-    ('potus.govmirrors.com',           1.0, ['drc', 'uganda', 'sudan',
-                                              'nigeria', 'south_africa'],
-        'POTUS (X mirror) — Africa-relevant exec statements'),
-    ('realdonaldtrump.govmirrors.com', 1.2, ['drc', 'uganda', 'sudan',
-                                              'nigeria', 'south_africa'],
-        'Trump (X mirror) — Africa-relevant statements'),
-    ('secrubio.govmirrors.com',        1.1, ['*'],
-        'SecState Rubio (X mirror) — Africa Bureau policy'),
-
-    # ── Sudan-specific (active war, watchdog coverage) ──
-    ('sudantribune.bsky.social',       0.9, ['sudan', 'south_sudan'],
-        'Sudan Tribune (if native) — Sudan + South Sudan coverage'),
-
-    # ── DRC + Ebola response ──
-    ('whoafrica.bsky.social',          1.0, ['drc', 'uganda', 'rwanda',
-                                              'south_sudan', 'kenya', 'tanzania'],
-        'WHO Africa (if native) — Ebola response'),
-    ('msf.bsky.social',                0.9, ['drc', 'sudan', 'south_sudan',
+    # ── Health emergencies (Ebola, cholera, mpox) ──
+    ('who.int',                        1.0, ['drc', 'uganda', 'rwanda',
+                                              'south_sudan', 'kenya', 'tanzania',
+                                              'sudan', 'ethiopia'],
+        'WHO (global) — outbreak statements; WHO Africa account silent since Jul 2025'),
+    ('doctorswithoutborders.org',      0.9, ['drc', 'sudan', 'south_sudan',
                                               'somalia', 'nigeria', 'car',
                                               'chad', 'mozambique'],
-        'Médecins Sans Frontières / Doctors Without Borders (if native)'),
-
-    # ── AFRICOM / DoD ──
-    ('africom.bsky.social',            1.0, ['*'],
-        'US AFRICOM (if native) — military posture statements'),
-    ('deptofdefense.govmirrors.com',   1.0, ['somalia', 'nigeria',
-                                              'mali', 'niger', 'mozambique'],
-        'DoD (X mirror) — counter-terror operations Africa'),
-
-    # ── Mediator countries / regional ──
-    ('eu-mission.bsky.social',         0.9, ['sudan', 'drc', 'mali',
-                                              'niger', 'south_africa'],
-        'EU Africa mission (if native)'),
-    ('nato.bsky.social',               0.9, ['mali', 'niger', 'burkina_faso',
-                                              'chad'],
-        'NATO (if native) — Sahel adjacent posture'),
+        'MSF USA (official) — field reporting from conflict zones'),
 
     # ── Sahel / Wagner watch ──
     ('wartranslated.bsky.social',      0.9, ['mali', 'niger', 'burkina_faso',
                                               'sudan', 'car', 'chad'],
         'War Translated — Russian-language primary source translation'),
+
+    # ── Removed Dec 23 2026 (see v1.2.0 note) — do not re-add without a
+    #    live check: africacdc.bsky.social, icg.bsky.social,
+    #    reliefweb.bsky.social, state-department.bsky.social,
+    #    statedept / potus / realdonaldtrump / secrubio / deptofdefense
+    #    .govmirrors.com, sudantribune.bsky.social, whoafrica.bsky.social,
+    #    msf.bsky.social, africom.bsky.social, eu-mission.bsky.social,
+    #    nato.bsky.social.
 ]
+
+
+# ════════════════════════════════════════════════════════════════
+# COUNTRY RELEVANCE GATE
+# ════════════════════════════════════════════════════════════════
+# Same terms the Telegram module uses, so both social lanes agree on
+# what "about Kenya" means. Two countries the Telegram list lacks are
+# filled in here.
+try:
+    from telegram_signals_africa import COUNTRY_RELEVANCE_TERMS as _TG_TERMS
+except Exception:
+    _TG_TERMS = {}
+
+_EXTRA_TERMS = {
+    'cote_d_ivoire': ['ivory coast', "côte d'ivoire", "cote d'ivoire",
+                      'ivorian', 'abidjan', 'ouattara', 'yamoussoukro'],
+    'ghana':         ['ghana', 'ghanaian', 'accra', 'mahama'],
+}
+
+
+def _relevance_terms(target):
+    terms = _TG_TERMS.get(target) or _EXTRA_TERMS.get(target)
+    if terms:
+        return terms
+    return [target.replace('_', ' ')]
+
+
+# ════════════════════════════════════════════════════════════════
+# SHARED ACCOUNT CACHE (one fetch per account per 30 min)
+# ════════════════════════════════════════════════════════════════
+_ACCOUNT_CACHE     = {}      # handle -> (fetched_at, posts)
+_ACCOUNT_CACHE_TTL = 30 * 60
+
+
+def _get_account_posts(handle, weight, limit):
+    now = time.time()
+    hit = _ACCOUNT_CACHE.get(handle)
+    if hit and now - hit[0] < _ACCOUNT_CACHE_TTL:
+        return hit[1], True
+    posts = fetch_bluesky_account(handle, weight=weight, limit=limit)
+    _ACCOUNT_CACHE[handle] = (now, posts)
+    return posts, False
 
 
 # ════════════════════════════════════════════════════════════════
@@ -161,6 +197,7 @@ def fetch_bluesky_account(handle, weight=1.0, limit=20, timeout=BLUESKY_TIMEOUT)
 
             articles.append({
                 'title':            text[:200],
+                'text':             text[:500],
                 'description':      text[:400],
                 'url':              url,
                 'publishedAt':      pub,
@@ -193,31 +230,40 @@ def fetch_bluesky_account(handle, weight=1.0, limit=20, timeout=BLUESKY_TIMEOUT)
 # PER-TARGET AGGREGATOR
 # ════════════════════════════════════════════════════════════════
 
-def fetch_bluesky_for_target(target, days=7, max_posts_per_account=20):
+def fetch_bluesky_for_target(target, days=7, max_posts_per_account=20,
+                             hours_back=None):
     """
     Fetch Bluesky posts relevant to a specific Africa target.
 
     Filters by:
       - target key ('*' or target in account's targets list)
-      - recency (post must be within last `days` days)
+      - recency (post must be within last `days` days, or `hours_back`
+        hours when that is given)
+      - country relevance (post text must mention the country)
       - deduplication by URL
 
     Returns list of article dicts.
     """
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    window = timedelta(hours=hours_back) if hours_back else timedelta(days=days)
+    cutoff = datetime.now(timezone.utc) - window
+    terms = _relevance_terms(target)
     all_posts = []
     seen_urls = set()
     accounts_queried = 0
-    posts_filtered_by_recency = 0
-    posts_filtered_by_dedup   = 0
-    posts_returned_raw        = 0
+    accounts_from_cache = 0
+    posts_filtered_by_recency   = 0
+    posts_filtered_by_relevance = 0
+    posts_filtered_by_dedup     = 0
+    posts_returned_raw          = 0
 
     for handle, weight, targets, _desc in BLUESKY_ACCOUNTS_AFRICA:
         if '*' not in targets and target not in targets:
             continue
 
         accounts_queried += 1
-        posts = fetch_bluesky_account(handle, weight=weight, limit=max_posts_per_account)
+        posts, cached = _get_account_posts(handle, weight, max_posts_per_account)
+        if cached:
+            accounts_from_cache += 1
         posts_returned_raw += len(posts)
 
         for p in posts:
@@ -235,17 +281,25 @@ def fetch_bluesky_for_target(target, days=7, max_posts_per_account=20):
             except Exception:
                 pass    # keep post if date parse fails (better than losing signal)
 
-            seen_urls.add(p['url'])
-            all_posts.append(p)
+            text = (p.get('text') or p.get('title') or '').lower()
+            if not any(t in text for t in terms):
+                posts_filtered_by_relevance += 1
+                continue
 
-        time.sleep(0.2)  # politeness
+            seen_urls.add(p['url'])
+            all_posts.append(dict(p))
+
+        if not cached:
+            time.sleep(0.2)  # politeness (live fetches only)
 
     print(
         f'[Bluesky Africa] {target}: {len(all_posts)} posts kept '
         f'(raw={posts_returned_raw}, '
         f'cut_recency={posts_filtered_by_recency}, '
+        f'cut_relevance={posts_filtered_by_relevance}, '
         f'cut_dedup={posts_filtered_by_dedup}) '
-        f'from {accounts_queried} accounts queried'
+        f'from {accounts_queried} accounts '
+        f'({accounts_from_cache} from cache)'
     )
     return all_posts
 
