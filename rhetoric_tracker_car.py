@@ -1519,6 +1519,18 @@ def scan_car_rhetoric(force=False, days=7):
                                     for k, v in actor_summaries.items()
                                     if k in RIPPLES and v.get('level') in ('elevated', 'high', 'surge')],
                                    key=lambda r: -r['platform_level'])
+    # Dec 23 2026: the shared level rule (level_gate.py) has the last word on
+    # the theatre level, before anything is cached or written for other
+    # trackers (spokes, fingerprint): volume reaches L2; L3 needs changing
+    # rhetoric or converging threads; L4+ needs two kinds of support. The
+    # raw level stays in result['level_gate'].
+    try:
+        import level_gate
+        result = level_gate.apply(result, 'car',
+                                  ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
+        theatre_level = result.get('theatre_level', theatre_level)
+    except Exception as _lg_err:
+        print('[CAR Rhetoric] level gate skipped: %s' % str(_lg_err)[:80])
     save_cache(result)
     _write_spokes(actor_summaries, theatre_level, guard, now)
     _redis_set(FINGERPRINT_KEY, {

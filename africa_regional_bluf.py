@@ -739,6 +739,11 @@ def _normalize_tracker_data(theatre, raw_data):
             peak_vector = max(_safe_int(v) for v in vector_levels.values())
         except ValueError:
             peak_vector = 0
+        # Dec 23 2026 level rule: a gated tracker's level is not lifted back
+        # above what the shared level gate allowed.
+        _lg = raw_data.get('level_gate')
+        if isinstance(_lg, dict) and isinstance(_lg.get('level'), int):
+            peak_vector = min(peak_vector, max(_lg['level'], threat))
         if peak_vector > threat:
             threat = peak_vector
 

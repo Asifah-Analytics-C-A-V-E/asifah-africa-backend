@@ -902,6 +902,45 @@ def _article_recency_weight(article, days):
 #   South Africa:                        English only
 # ============================================================
 
+import pressure_index  # Dec 23 2026: shared Pressure Index rules
+
+# Extra words that mark an English article as about a country (capitals,
+# demonyms, common short names). The country name and id are always included.
+_PI_EXTRA_TERMS = {
+    'sudan': ('sudanese', 'khartoum', 'darfur', 'el fasher', 'rsf', 'port sudan'),
+    'drc': ('congo', 'congolese', 'kinshasa', 'goma', 'kivu', 'm23'),
+    'uganda': ('ugandan', 'kampala', 'museveni'),
+    'rwanda': ('rwandan', 'kigali', 'kagame'),
+    'south_sudan': ('juba', 'south sudanese'),
+    'kenya': ('kenyan', 'nairobi', 'ruto'),
+    'tanzania': ('tanzanian', 'dodoma', 'dar es salaam', 'zanzibar'),
+    'ethiopia': ('ethiopian', 'addis ababa', 'tigray', 'amhara', 'abiy'),
+    'somalia': ('somali', 'mogadishu', 'shabaab', 'puntland', 'somaliland', 'jubaland'),
+    'nigeria': ('nigerian', 'abuja', 'lagos', 'boko haram', 'iswap', 'tinubu'),
+    'mali': ('malian', 'bamako', 'jnim', 'goita'),
+    'niger': ('nigerien', 'niamey', 'tiani'),
+    'burkina_faso': ('burkinabe', 'ouagadougou', 'traore'),
+    'south_africa': ('south african', 'pretoria', 'johannesburg', 'cape town', 'ramaphosa'),
+    'car': ('central african', 'bangui', 'touadera'),
+    'chad': ('chadian', "n'djamena", 'ndjamena', 'deby'),
+    'equatorial_guinea': ('malabo', 'obiang'),
+    'guinea': ('guinean', 'conakry', 'doumbouya'),
+    'ghana': ('ghanaian', 'accra', 'mahama'),
+    'madagascar': ('malagasy', 'antananarivo'),
+    'mozambique': ('mozambican', 'maputo', 'cabo delgado'),
+    'cote_d_ivoire': ('ivory coast', 'ivorian', "cote d'ivoire", 'abidjan'),
+}
+_pi_rx_cache = {}
+
+
+def _pi_country_rx(country_id, config):
+    if country_id not in _pi_rx_cache:
+        terms = [config.get('name', ''), str(country_id).replace('_', ' ')]
+        terms.extend(_PI_EXTRA_TERMS.get(country_id, ()))
+        _pi_rx_cache[country_id] = pressure_index.terms_regex(terms)
+    return _pi_rx_cache[country_id]
+
+
 COUNTRY_CONFIG = {
 
     # ────────────────────────────────────────────────────────────
@@ -1982,6 +2021,9 @@ def scan_country(country_id, days=7):
     rss_count = 0
     for feed_url in config.get('rss_feeds', []):
         articles = fetch_rss(feed_url, max_items=15)
+        for _a in articles or []:
+            if isinstance(_a, dict):
+                _a['_local_feed'] = True   # the country's own press: relevant by origin
         all_articles.extend(articles)
         rss_count += len(articles)
         time.sleep(0.3)
@@ -2018,6 +2060,16 @@ def scan_country(country_id, days=7):
             social_count = len(ss_articles)
         except Exception as e:
             print(f'[Africa Scan] {country_id}: social search FAILED: {str(e)[:100]}')
+
+    # ── Dec 23 2026 (shared Pressure Index): only articles about this
+    # country, each once. The country's own press feeds count by origin;
+    # wide lanes (GDELT, NewsAPI, social) must name the country in English.
+    _offered = len(all_articles)
+    all_articles, _off_topic, _repeats = pressure_index.relevant_articles(
+        all_articles, _pi_country_rx(country_id, config),
+        keep=lambda a: bool(a.get('_local_feed')))
+    print(f'[Africa Scan] {country_id} Pressure Index: {len(all_articles)} of {_offered} articles counted '
+          f'({_off_topic} off-topic, {_repeats} repeats)')
 
     # ── Score escalation/de-escalation ──
     esc_keywords = [k.lower() for k in config.get('keywords_escalation', [])]
@@ -2075,8 +2127,10 @@ def scan_country(country_id, days=7):
         min(2.5, social_signal_count * 0.25)
         if social_signal_count and non_social_signal_count >= 2 else 0.0
     )
-    score = base_pct + score_delta + source_diversity_bonus + social_corroboration_bonus
-    score = max(0, min(100, score))
+    # Dec 23 2026 (shared Pressure Index): bend toward 95 instead of adding
+    # straight up to 100.
+    raw_points = base_pct + score_delta + source_diversity_bonus + social_corroboration_bonus
+    score = pressure_index.finalize(raw_points)
 
     # ── Alert level ──
     if score >= 75:
