@@ -130,19 +130,19 @@ PAIRS = [
 
     # ---------------- MALI ----------------
     _P('jnim>mali', 'offensive', 'JNIM (al-Qaeda)', GROUP, 'Mali junta / Bamako', ML, ['mali'],
-       [('actor', 'mali', 'jnim'), ('vector', 'mali', 'blockade'), ('vector', 'mali', 'insurgent_convergence')], 'mali',
+       [('summary', 'mali', 'jnim'), ('vector', 'mali', 'blockade'), ('vector', 'mali', 'insurgent_convergence')], 'mali',
        note='Includes the fuel blockade on Bamako.'),
     _P('issp>mali', 'offensive', 'ISSP (Islamic State Sahel)', GROUP, 'Mali (Ménaka / tri-border)', ML, ['mali', 'niger'],
-       [('actor', 'mali', 'issp')], 'mali'),
+       [('summary', 'mali', 'issp')], 'mali'),
     _P('fla>mali', 'offensive', 'FLA (Tuareg, Azawad)', GROUP, 'Mali junta (north)', ML, ['mali'],
-       [('actor', 'mali', 'fla')], 'mali'),
+       [('summary', 'mali', 'fla')], 'mali'),
     _P('mali>insurgents', 'counter', 'Mali junta / FAMa', ML, 'JNIM, ISSP & FLA', GROUP, ['mali'],
-       [('actor', 'mali', 'mali_junta'), ('vector', 'mali', 'kinetic')], 'mali'),
+       [('summary', 'mali', 'junta_goita'), ('vector', 'mali', 'kinetic')], 'mali'),
     _P('africacorps>mali', 'counter', 'Russia / Africa Corps', RU, 'Insurgents in Mali (with FAMa)', GROUP, ['mali', 'russia'],
-       [('actor', 'mali', 'africa_corps')], 'mali',
+       [('summary', 'mali', 'africa_corps')], 'mali',
        note='Africa Corps is both the junta\'s patron and a combatant; the Mali tracker\'s trajectory read says whether it is gaining or losing.'),
     _P('turkey>mali', 'patron', 'Türkiye (drones, hedge)', TR, 'Mali junta', ML, ['mali'],
-       [('actor', 'mali', 'turkey_hedge'), ('vector', 'mali', 'hedging')], 'mali'),
+       [('summary', 'mali', 'turkey_hedge'), ('vector', 'mali', 'hedging')], 'mali'),
 
     # ---------------- BURKINA FASO ----------------
     _P('insurgents>bf', 'offensive', 'JNIM & ISGS', GROUP, 'Burkina junta (Traoré)', BF, ['burkina_faso'],
