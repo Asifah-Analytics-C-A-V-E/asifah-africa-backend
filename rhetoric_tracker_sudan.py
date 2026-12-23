@@ -2153,6 +2153,18 @@ def run_sudan_rhetoric_scan(days=3):
     _sw = (result.get('interpretation') or {}).get('so_what') or {}
     result['executive_summary'] = ' '.join(x for x in [_sw.get('scenario', ''), _sw.get('assessment', '')] if x)
 
+    # Dec 23 2026: the shared level rule (level_gate.py) has the last word on
+    # the theatre level, before anything is cached or written for other
+    # trackers (spokes, fingerprints): volume reaches L2; L3 needs changing
+    # rhetoric or converging threads; L4+ needs two kinds of support. The
+    # raw level stays in result['level_gate'].
+    try:
+        import level_gate
+        result = level_gate.apply(result, 'sudan', ladder=ESCALATION_LEVELS)
+        theatre_escalation_level = result.get('theatre_escalation_level', theatre_escalation_level)
+    except Exception as _lg_err:
+        print(f"[Sudan Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
+
     # ── Save cache + last-known-good ──
     _cache_bytes = len(json.dumps(result, default=str))
     _wrote_cache = _redis_set(RHETORIC_CACHE_KEY, result)
