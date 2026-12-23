@@ -396,10 +396,23 @@ RENDER_DEPLOY_TAG  = 'asifa-africa-backend'
 # July. A version that disagrees with itself cannot answer "which build is
 # live?", which is the only question it exists to answer.
 # Both now derive from this line. Bump it here and every surface follows.
-AFRICA_BACKEND_VERSION = '1.5.4'
+AFRICA_BACKEND_VERSION = '1.5.5'
 ASIFAH_USER_AGENT = (f"AsifahAnalytics-AF/{AFRICA_BACKEND_VERSION} "
                      f"(OSINT monitoring tool; +https://asifahanalytics.com)")
 
+# ── v1.5.5 (Dec 23 2026) card scores, same contract as the Europe backend:
+#    * refresh loop checks every 30 min and rescans a country only when its
+#      stored 7-day read is 12h old (was: full 22-country rescan on every boot,
+#      once per gunicorn worker). A Redis lock per country stops two workers
+#      scanning the same country;
+#    * page views never scan a stale read; only a country with NO stored read
+#      queues one background scan, under the same lock;
+#    * the ?force gate is per country AND per window; a refused rescan returns
+#      that window's stored read marked force_refused, not labelled fresh;
+#    * only 7-day scans write africa_country:<id>; 24h/48h/30d scans are kept
+#      under africa_country:<id>:<days>d. Every answer carries `days`;
+#    * POST /api/africa/scan-all is gated (one per 15 min);
+#    * /api/africa/dashboard returns only what the landing cards read.
 # ── v1.5.3 (Dec 6 2026) rhetoric_tracker_cote_d_ivoire registered.
 # ── v1.5.2 (Dec 5 2026) Ghana + Cote d'Ivoire join COUNTRY_CONFIG (scan
 #    loop, dashboard, travel advisories GH / IV). Slugs: 'ghana' and
@@ -428,6 +441,21 @@ def _public_force_allowed(key):
         _r = requests.get(f"{_url}/set/force_gate:africa:{key.strip('/').replace('/', ':')}/1/NX/EX/900",
                           headers={'Authorization': f'Bearer {_tok}'}, timeout=4)
         return _r.json().get('result') == 'OK'
+    except Exception:
+        return True
+
+
+def upstash_lock(key, ttl_seconds):
+    """v1.5.5: SET key 1 NX EX ttl -- True if this process got the lock (or
+    Redis is unreachable, so work is never blocked by a missing cache)."""
+    _url = os.environ.get('UPSTASH_REDIS_URL')
+    _tok = os.environ.get('UPSTASH_REDIS_TOKEN')
+    if not (_url and _tok):
+        return True
+    try:
+        r = requests.post(_url, headers={'Authorization': f'Bearer {_tok}'},
+                          json=['SET', key, '1', 'NX', 'EX', str(int(ttl_seconds))], timeout=5)
+        return r.json().get('result') == 'OK'
     except Exception:
         return True
 
@@ -526,6 +554,12 @@ def cache_set(key, value):
     # expiry, so a late or failed rescan leaves the last read on the card.
     _redis_set(key, value, ttl_seconds=CACHE_TTL_HOURS * 3600 * 3)
     _file_set(key, value)
+
+
+def _country_cache_key(country_id, days=7):
+    """v1.5.5: the 7-day read keeps its historic key; 24h/48h/30d get their own."""
+    days = int(days or 7)
+    return f'africa_country:{country_id}' if days == 7 else f'africa_country:{country_id}:{days}d'
 
 
 def is_cache_fresh(cached_data, max_hours=None):
@@ -2179,10 +2213,12 @@ def scan_country(country_id, days=7):
         'scan_duration_sec':       elapsed,
         'backend_version':         AFRICA_BACKEND_VERSION,
         'cache_status':            'fresh',
+        'days':                    days,
     }
 
-    cache_key = f'africa_country:{country_id}'
-    cache_set(cache_key, result)
+    # v1.5.5: only the 7-day read is the card's stored score (and what the
+    # article gatherer reuses). Other windows are kept under their own key.
+    cache_set(_country_cache_key(country_id, days), result)
 
     print(f'[Africa Scan] {country_id} complete: score={score}, alert={alert_level}, '
           f'articles={len(all_articles)}, elapsed={elapsed}s')
@@ -2226,18 +2262,72 @@ def _awaiting_placeholder(country):
     }
 
 
+REFRESH_CHECK_SECONDS = 30 * 60   # how often the loop looks for countries that are due
+REFRESH_LOCK_SECONDS = 15 * 60
+
+
+def _stored_scan_age(country_id, days=7):
+    """Seconds since this country's stored read was saved (None if none), and the read."""
+    cached = cache_get(_country_cache_key(country_id, days))
+    if not isinstance(cached, dict) or not cached.get('cached_at'):
+        return None, None
+    try:
+        at = datetime.fromisoformat(str(cached['cached_at']).replace('Z', '+00:00'))
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - at).total_seconds(), cached
+    except Exception:
+        return None, cached
+
+
+def _queue_first_scan(country_id):
+    """v1.5.5: a request found NO stored read at all. Start one background
+    7-day scan, but only if no worker is already on it (Redis lock)."""
+    if country_id in _SCAN_IN_FLIGHT:
+        return False
+    if not upstash_lock(f'refresh_lock:africa:country:{country_id}', REFRESH_LOCK_SECONDS):
+        return False
+    threading.Thread(target=_background_scan_country, args=(country_id, 7), daemon=True).start()
+    return True
+
+
+def _refresh_pass(pause_sec=2):
+    """One pass of the refresh loop. Scans only countries whose stored 7-day
+    read is missing or CACHE_TTL_HOURS old; returns (scanned, fresh)."""
+    scanned, fresh = [], []
+    for country_id in COUNTRY_CONFIG.keys():
+        try:
+            age, stored = _stored_scan_age(country_id, 7)
+            if age is not None and age < CACHE_TTL_HOURS * 3600:
+                # Still fresh: warm this instance's file cache, no scan.
+                if stored and not _file_cache_path(_country_cache_key(country_id, 7)).exists():
+                    _file_set(_country_cache_key(country_id, 7), stored)
+                fresh.append(country_id)
+                continue
+            if not upstash_lock(f'refresh_lock:africa:country:{country_id}', REFRESH_LOCK_SECONDS):
+                continue   # another worker is scanning this country right now
+            print(f'[Africa Background] Refreshing {country_id} (stored read '
+                  f"{'missing' if age is None else f'{age/3600:.1f}h old'})...")
+            _background_scan_country(country_id, days=7)   # guarded + recorded
+            scanned.append(country_id)
+            time.sleep(pause_sec)  # politeness between countries
+        except Exception as e:
+            print(f'[Africa Background] {country_id} refresh error: {str(e)[:200]}')
+    return scanned, fresh
+
+
 def _run_all_countries_background(days=7):
-    """Periodic full-region refresh. Runs every CACHE_TTL_HOURS."""
+    """v1.5.5: every 30 min, rescan only the countries that are due -- twice a
+    day per country, not a full rescan per deploy (and per worker)."""
     while True:
         try:
-            print('[Africa Background] Starting full-region refresh cycle...')
-            for country_id in COUNTRY_CONFIG.keys():
-                _background_scan_country(country_id, days=days)   # v1.5.1: guarded + recorded
-                time.sleep(2)  # politeness between countries
-            print('[Africa Background] Full-region refresh complete; sleeping...')
+            scanned, fresh = _refresh_pass()
+            if scanned:
+                print(f'[Africa Background] Scanned {len(scanned)} due countries: '
+                      f"{', '.join(scanned)}; {len(fresh)} still fresh.")
         except Exception as e:
             print(f'[Africa Background] cycle error: {str(e)[:200]}')
-        time.sleep(CACHE_TTL_HOURS * 3600)
+        time.sleep(REFRESH_CHECK_SECONDS)
 
 
 def _start_background_refresh():
@@ -2248,7 +2338,8 @@ def _start_background_refresh():
 
     thread = threading.Thread(target=_delayed_start, daemon=True)
     thread.start()
-    print('[Africa] Background refresh scheduled (90s delay → 12h cycle)')
+    print('[Africa] Background refresh scheduled (90s delay, then every 30 min: '
+          'each country rescanned when its stored read is 12h old)')
 
 
 # ============================================================
@@ -2326,43 +2417,56 @@ def api_africa_threat(country):
             'available_countries': list(COUNTRY_CONFIG.keys()),
         }), 404
 
-    force = (request.args.get('force', 'false').lower() == 'true' and _public_force_allowed(request.path))
-    cache_key = f'africa_country:{country}'
-
-    if not force:
-        cached = cache_get(cache_key)
-        if cached and is_cache_fresh(cached):
-            cached['cache_status'] = 'fresh'
-            return jsonify(cached)
-        if cached:
-            cached['cache_status'] = 'stale'
-            # Trigger background refresh; return stale immediately
-            threading.Thread(
-                target=_background_scan_country,
-                args=(country,),
-                daemon=True,
-            ).start()
-            return jsonify(cached)
-
-        # v1.5.1: no stored score and not forced -> never scan on a page load.
-        threading.Thread(target=_background_scan_country, args=(country,), daemon=True).start()
-        return jsonify(_awaiting_placeholder(country))
-
-    # force=true (Scan OSINT button) -- synchronous scan
     # Honor optional ?days=N query param (default 7, clamped 1-30)
     try:
         days = int(request.args.get('days', 7))
         days = max(1, min(days, 30))
     except (ValueError, TypeError):
         days = 7
+    # v1.5.5: the force gate is per country AND per window. It was per path
+    # only, so after one rescan the other windows were refused for 15 minutes
+    # and the page was handed the cached read as if it were fresh.
+    force_requested = request.args.get('force', 'false').lower() == 'true'
+    force = force_requested and _public_force_allowed(f"{request.path}/{days}d")
+    force_refused = force_requested and not force
+
+    if not force:
+        cached = cache_get(_country_cache_key(country, days))
+        if cached:
+            fresh = is_cache_fresh(cached)
+            cached['cache_status'] = 'fresh' if fresh else 'stale'
+            cached['stale'] = not fresh
+            cached['days'] = days
+            cached['force_refused'] = force_refused
+            # v1.5.5: a stale read is NOT rescanned here -- the refresh loop
+            # does that twice a day. The card shows the read's date.
+            return jsonify(cached)
+
+        placeholder = _awaiting_placeholder(country)
+        placeholder['days'] = days
+        placeholder['force_refused'] = force_refused
+        if days == 7:
+            # No stored read at all: one background scan, under the lock.
+            _queue_first_scan(country)
+        else:
+            placeholder['message'] = (f'No stored {days}-day read yet. '
+                                      'Scan OSINT runs one for this window.')
+        return jsonify(placeholder)
+
+    # force=true (Scan OSINT button) -- synchronous scan
     try:
         result = scan_country(country, days=days)
         if not result:
-            return jsonify({'error': 'Scan failed'}), 500
+            return jsonify({'success': False, 'error': 'Scan failed', 'days': days,
+                            'conflict_probability': None}), 500
+        result['days'] = days
+        result['force_refused'] = False
+        result['stale'] = False
         return jsonify(result)
     except Exception as e:
         print(f'[Africa Threat] {country} error: {str(e)[:200]}')
-        return jsonify({'error': str(e)[:200]}), 500
+        return jsonify({'success': False, 'error': str(e)[:200], 'days': days,
+                        'conflict_probability': None}), 500
 
 
 @app.route('/api/africa/stability/<country>', methods=['GET'])
@@ -2394,11 +2498,19 @@ def api_africa_stability(country):
 
 @app.route('/api/africa/scan-all', methods=['POST'])
 def api_scan_all():
-    """Trigger a full-region scan in the background."""
+    """Trigger a full-region scan in the background.
+    v1.5.5: gated like ?force -- one run per 15 minutes, so it can't be spammed."""
+    if not _public_force_allowed('api/africa/scan-all'):
+        return jsonify({
+            'status':  'refused',
+            'force_refused': True,
+            'message': 'A full-region scan was started in the last 15 minutes.',
+        }), 429
+
     def _scan():
         for country_id in COUNTRY_CONFIG.keys():
             try:
-                scan_country(country_id, days=7)
+                _background_scan_country(country_id, days=7)   # in-flight guarded
                 time.sleep(2)
             except Exception as e:
                 print(f'[Africa ScanAll] {country_id} error: {str(e)[:200]}')
@@ -2445,21 +2557,43 @@ _COUNTRY_DISPLAY_NAMES = {
     'uganda':            'Uganda',
 }
 
+_DASHBOARD_FIELDS = ('country', 'country_name', 'country_flag', 'conflict_probability',
+                     'alert_level', 'alert_label', 'cached_at', 'cache_status', 'days',
+                     'awaiting_scan', 'articles_by_source', 'total_articles', 'message')
+
+
+def _dashboard_card(cached):
+    """v1.5.5: only what a landing card reads (the full scan was ~800 KB per page load)."""
+    card = {k: cached.get(k) for k in _DASHBOARD_FIELDS if k in cached}
+    card['top_articles'] = [{
+        'title':     str(a.get('title') or '')[:300],
+        'url':       str(a.get('url') or a.get('link') or ''),
+        'source':    _regional_source_name(a),
+        'published': str(a.get('published') or ''),
+    } for a in (cached.get('top_articles') or [])[:10] if isinstance(a, dict)]
+    return card
+
+
 @app.route('/api/africa/dashboard', methods=['GET'])
 def api_africa_dashboard():
-    """v1.5.1 -- every card's stored score in ONE call. Never scans; a card
-    with nothing stored gets the awaiting placeholder (and one queued scan)."""
+    """v1.5.1 -- every card's stored score in ONE call. Never scans a stale
+    read (v1.5.5: the refresh loop does); a card with nothing stored gets the
+    awaiting placeholder and one queued scan, under the per-country lock."""
     out = {}
     for cid in COUNTRY_CONFIG.keys():
-        cached = cache_get(f'africa_country:{cid}')
+        cached = cache_get(_country_cache_key(cid, 7))
         if cached:
-            cached['cache_status'] = 'fresh' if is_cache_fresh(cached) else 'stale'
-            if cached['cache_status'] == 'stale':
-                threading.Thread(target=_background_scan_country, args=(cid,), daemon=True).start()
-            out[cid] = cached
+            fresh = is_cache_fresh(cached)
+            card = _dashboard_card(cached)
+            card['cache_status'] = 'fresh' if fresh else 'stale'
+            card['stale'] = not fresh
+            card['days'] = 7
+            out[cid] = card
         else:
-            threading.Thread(target=_background_scan_country, args=(cid,), daemon=True).start()
-            out[cid] = _awaiting_placeholder(cid)
+            _queue_first_scan(cid)
+            ph = _awaiting_placeholder(cid)
+            ph['days'] = 7
+            out[cid] = ph
     return jsonify({'success': True, 'version': AFRICA_BACKEND_VERSION,
                     'timestamp': datetime.now(timezone.utc).isoformat(),
                     'countries': out})
