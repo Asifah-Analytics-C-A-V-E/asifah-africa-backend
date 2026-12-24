@@ -1,6 +1,6 @@
 """
 level_reasons.py -- Asifah Analytics -- Africa and Western Hemisphere backends
-v1.1.0 -- 24 December 2026
+v1.2.0 -- 24 December 2026
 
 Why a country is at its level, in plain words.
 
@@ -21,6 +21,9 @@ killed at least 30 civilians in eastern Burkina Faso this week"), never
 headline is clear but fits no pattern below, the line quotes it. When no
 headline carries an act or a threat, the line says that plainly.
 
+Threats aimed at the country are counted by threat_pairs.py. A pattern that lifted
+the level is the reason. A flag that did not adds one line.
+
 This file is identical in the Africa and Western Hemisphere backends. Change
 one, change both.
 """
@@ -29,7 +32,7 @@ import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'   # Dec 24 2026: threats aimed at the country (threat_pairs.py)
 
 _WORD = {0: 'monitoring', 1: 'rhetoric', 2: 'warning', 3: 'confrontation', 4: 'coercion', 5: 'active conflict',
          6: 'red line breached'}
@@ -540,7 +543,7 @@ _EXACT = {k: [([re.compile(x) for x in rxs], say) for rxs, say in v] for k, v in
 
 def _setters(raw, level):
     """The headlines the tracker itself marked as setting this level: the worst report
-    on a front, and the reports behind a pattern of threats."""
+    on a front."""
     out = set()
 
     def walk(x, depth):
@@ -550,9 +553,7 @@ def _setters(raw, level):
             if isinstance(x.get('worst'), dict) and x.get('level') == level:
                 out.add(_fold(_head(x['worst'])))
             for k, v in x.items():
-                if k == 'threat_pattern' and isinstance(v, dict) and v.get('level') == level:
-                    out.update(_fold(_head(t)) for t in v.get('threats') or [])
-                elif k not in _SKIP_KEYS and isinstance(v, (dict, list)):
+                if k not in _SKIP_KEYS and isinstance(v, (dict, list)):
                     walk(v, depth + 1)
         elif isinstance(x, list):
             for v in x[:40]:
@@ -639,6 +640,10 @@ def _language(item):
     t = _head(item)
     if re.search(r"[\u0600-\u06ff]", t):
         return 'Arabic'
+    if re.search(r"[\u0400-\u04ff]{3}", t):
+        return 'Russian'
+    if re.search(r"[\u4e00-\u9fff]{3}", t):
+        return 'Chinese'
     es, fr, pt = (len(rx.findall(t)) for rx in (_SPANISH, _FRENCH, _PORTUG))
     top = max(es, fr, pt)
     en = len(re.findall(r"\b(?:the|of|in|to|and|for|on|as|after|over|with|says?|at|by|from|is|are)\b", t, re.I))
@@ -669,6 +674,18 @@ def _failed_scan(raw):
     return (m.group(1), m.group(2)) if m else (_s(box['note']), '')
 
 
+def _act(raw, level):
+    """(sentence, headline) for an act that the tracker itself matched and that set the
+    level: raw['level_act'] = {'at': level, 'say', 'item'}."""
+    a = raw.get('level_act')
+    if isinstance(a, dict) and a.get('at') == level and _s(a.get('say')) and isinstance(a.get('item'), dict):
+        return _s(a['say']), a['item']
+    return None
+
+
+_NOTHING = re.compile(r"No new act or threat stands out|no new threat or act")
+
+
 def build(theatre, raw, level, name):
     try:
         return _build(theatre, raw if isinstance(raw, dict) else {}, int(level or 0), name)
@@ -690,8 +707,19 @@ def _build(theatre, raw, level, name):
         return {'level': level, 'label': word, 'lead': old[0], 'reason': old[1], 'source': '', 'headline': _s(ex.get('headline')),
                 'outlet': _s(ex.get('outlet')), 'url': '', 'text': ' '.join(x for x in old if x)}
     reason, item, quote = '', None, False
+    # Threats aimed at the country (SCORING_NOTES.md): a pattern that set the level is the reason.
+    lift, watch = None, ''
+    try:
+        import threat_pairs
+        lift, watch = threat_pairs.lift_reason(raw, level), threat_pairs.watch_line(raw) if level else ''
+    except Exception:
+        pass
     if level == 0:
         reason = 'No report shows pressure above normal this week.'
+    elif lift:
+        reason, item = lift
+    elif _act(raw, level):
+        reason, item = _act(raw, level)
     else:
         ev = _confirmed(raw)
         if ev:
@@ -711,6 +739,9 @@ def _build(theatre, raw, level, name):
     if not reason and not quote:
         reason = ('Reports show talk, but no new threat or act this week.' if level == 1 else
                   'No new act or threat stands out this week.')
+    if watch and _NOTHING.search(reason):
+        reason = watch if not quote else reason.replace('No new act or threat stands out this week.', watch)
+        watch = ''
     head = _cut(_head(item).strip()) if item else ''
     paper = outlet(item) if item else ''
     tag = ', '.join(x for x in (paper, ('in ' + _language(item)) if item and _language(item) else '') if x)
@@ -718,6 +749,8 @@ def _build(theatre, raw, level, name):
     if quote:
         reason = (reason + ' The top story: ' if reason else 'The main report this week: ') + '\u201c%s\u201d%s.' % (head, ' (%s)' % tag if tag else '')
         source = ''
+    if watch:
+        reason += ' ' + watch       # threats were counted, and the level did not move
     url = _s(item.get('url') or item.get('link')) if item else ''
     return {'level': level, 'label': word, 'lead': lead, 'reason': reason, 'source': source, 'headline': head,
             'outlet': paper, 'url': url if url.startswith('https://') else '',

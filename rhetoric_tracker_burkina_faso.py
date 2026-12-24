@@ -1617,8 +1617,6 @@ def score_articles(articles, today=None):
         vector_levels[vec] = top
         vector_levels_platform[vec] = LEVEL_TO_PLATFORM[top]
     non_kinetic = max(list(vector_levels_platform.values()) + [0])
-    threats = tracker_discipline.threat_pattern(gated, 'burkina_faso')
-    non_kinetic = max(non_kinetic, threats['level'])
     theatre_level = max(min(non_kinetic, 4), kinetic_level, min(sieges['level'], 5) if sieges['state'] == 'siege_breaks' else 0)
     l5_gate = {'kinetic': theatre_level >= 5, 'any': theatre_level >= 5,
                'reason': ('A front ladder reached L5 on two or more outlets (a town or base taken, or Ouagadougou '
@@ -1631,7 +1629,7 @@ def score_articles(articles, today=None):
             'by_actor_counts': {k: len(v) for k, v in by_actor.items()},
             'actor_summaries': actor_summaries, 'tripwires': tripwires, 'fronts': fronts,
             'kinetic_level': kinetic_level, 'vector_levels': vector_levels,
-            'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level, 'threat_pattern': threats, 'l5_gate': l5_gate,
+            'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level, 'l5_gate': l5_gate,
             'sieges': sieges, 'coast_edge': coast, 'commercial_axis': axis, 'junta': junta,
             'group_kinetic': group_kinetic}
 
@@ -1808,7 +1806,7 @@ def scan_burkina_faso_rhetoric(force=False, days=7):
         'ripples_lit': _lit_ripples(actor_summaries), 'ripple_map': RIPPLES, 'ripples_as_of': RIPPLES_AS_OF,
         'ripple_note': ('Ripple chains are dated reference knowledge: what each actor TOUCHES at the scale of the '
                         'country, the region, the continent and the globe. They never score.'),
-        'vector_levels': S['vector_levels'], 'vector_levels_platform': S['vector_levels_platform'], 'threat_pattern': S.get('threat_pattern'),
+        'vector_levels': S['vector_levels'], 'vector_levels_platform': S['vector_levels_platform'],
         'vector_labels': VECTOR_LABELS, 'vector_groups': VECTOR_GROUPS, 'red_lines': red_lines, 'scan_date': now,
         'article_count': len(S['gated']), 'actor_summaries': actor_summaries,
         'actor_validation_as_of': VALIDATION_AS_OF, 'validation_corpus_note': VALIDATION_CORPUS_NOTE,
@@ -1843,6 +1841,9 @@ def scan_burkina_faso_rhetoric(force=False, days=7):
         import level_gate
         result = level_gate.apply(result, 'burkina_faso',
                                   ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
+        # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
+        import threat_pairs
+        result = threat_pairs.apply(result, 'burkina_faso', articles, ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
         theatre_level = result.get('theatre_level', theatre_level)
         S['theatre_level'] = theatre_level
     except Exception as _lg_err:

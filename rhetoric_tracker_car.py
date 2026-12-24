@@ -1398,8 +1398,6 @@ def score_articles(articles):
         vector_levels_platform[vec] = LEVEL_TO_PLATFORM[top]
 
     non_kinetic = max([v for k, v in vector_levels_platform.items() if k != 'insurgent_fronts'] + [0])
-    threats = tracker_discipline.threat_pattern(gated, 'car')
-    non_kinetic = max(non_kinetic, threats['level'])
     theatre_level = max(min(non_kinetic, 4), kinetic_level)
     l5_gate = {'kinetic': kinetic_level >= 5, 'any': kinetic_level >= 5,
                'fired': [{'front': k, 'level': f['level']} for k, f in fronts.items() if f['level'] >= 5],
@@ -1409,7 +1407,7 @@ def score_articles(articles):
     return {'gated': gated, 'rejected': rejected, 'gate_reasons': gate_reasons,
             'actor_summaries': actor_summaries, 'tripwires': tripwires, 'fronts': fronts,
             'kinetic_level': kinetic_level, 'vector_levels': vector_levels,
-            'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level, 'threat_pattern': threats,
+            'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level,
             'l5_gate': l5_gate, 'guard_axis': guard}
 
 
@@ -1516,7 +1514,7 @@ def scan_car_rhetoric(force=False, days=7):
         'composite_score': composite_score, 'kinetic_level': S['kinetic_level'], 'l5_gate': S['l5_gate'],
         'fronts': fronts, 'standing_fronts': [k for k, f in fronts.items() if f.get('standing')],
         'guard_axis': guard,
-        'vector_levels': S['vector_levels'], 'vector_levels_platform': S['vector_levels_platform'], 'threat_pattern': S.get('threat_pattern'),
+        'vector_levels': S['vector_levels'], 'vector_levels_platform': S['vector_levels_platform'],
         'vector_labels': VECTOR_LABELS, 'red_lines': red_lines, 'scan_date': now,
         'article_count': len(S['gated']), 'actor_summaries': actor_summaries,
         'actor_validation_as_of': VALIDATION_AS_OF, 'validation_corpus_note': VALIDATION_CORPUS_NOTE,
@@ -1552,6 +1550,9 @@ def scan_car_rhetoric(force=False, days=7):
         import level_gate
         result = level_gate.apply(result, 'car',
                                   ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
+        # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
+        import threat_pairs
+        result = threat_pairs.apply(result, 'car', articles, ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
         theatre_level = result.get('theatre_level', theatre_level)
     except Exception as _lg_err:
         print('[CAR Rhetoric] level gate skipped: %s' % str(_lg_err)[:80])
