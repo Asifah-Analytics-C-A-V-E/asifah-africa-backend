@@ -1499,10 +1499,20 @@ def _spoke_level(hub, cfg, actor_summaries, S):
     return lvl
 
 
-def _write_spokes(actor_summaries, S, ts):
+def _write_spokes(actor_summaries, S, ts, articles=None):
     written = []
     traj = S['trajectory']
     for hub, cfg in SPOKES_OUT.items():
+        # Dec 24 2026: the China line needs a story in which one side acts toward
+        # the other (hub_spoke_countries.py). No fetch of its own.
+        if hub == 'china' and S['mines']['state'] in ('unread', 'quiet'):
+            try:
+                import hub_spoke_countries
+                if hub_spoke_countries.china_line('mali', articles, cfg, 'rhetoric_tracker_mali'):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print('[Hub spokes] mali: China line fell back to the older read: %s' % str(e)[:80])
         s = actor_summaries.get(cfg['actor']) or {}
         lvl = _spoke_level(hub, cfg, actor_summaries, S)
         ta = (s.get('top_articles') or [{}])[0]
@@ -1695,7 +1705,7 @@ def scan_mali_rhetoric(force=False, days=7):
         print('%s level gate skipped: %s' % (LOG, str(_lg_err)[:80]))
     save_cache(result)
     _redis_set(LASTGOOD_KEY, result, ttl_hours=7 * 24)
-    _write_spokes(actor_summaries, S, now)
+    _write_spokes(actor_summaries, S, now, articles)
     _write_fingerprint(S, actor_summaries, tripwires, now)
     try:
         _redis_lpush_trim(HISTORY_KEY, {

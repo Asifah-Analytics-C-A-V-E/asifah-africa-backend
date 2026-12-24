@@ -1751,12 +1751,22 @@ def score_articles(articles):
             'l5_gate': l5_gate, 'deal_axis': deal}
 
 
-def _write_spokes(actor_summaries, theatre_level, deal, ts):
+def _write_spokes(actor_summaries, theatre_level, deal, ts, articles=None):
     """spoke:<hub>:drc for each wheel the DRC sits on."""
     written = []
     for hub, cfg in SPOKES.items():
         if hub == 'us':
             continue                       # written by us_spoke_countries.py at the top of the scan
+        # Dec 24 2026: the China line needs a story in which one side acts toward
+        # the other (hub_spoke_countries.py). No fetch of its own.
+        if hub == 'china':
+            try:
+                import hub_spoke_countries
+                if hub_spoke_countries.china_line('drc', articles, cfg, 'rhetoric_tracker_drc'):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print('[Hub spokes] drc: China line fell back to the older read: %s' % str(e)[:80])
         s = actor_summaries.get(cfg['actor']) or {}
         lvl = LEVEL_TO_PLATFORM.get(s.get('level', 'low'), 0)
         if ACTOR_VALIDATION.get(cfg['actor'], {}).get('status') == 'unvalidated':
@@ -1897,7 +1907,7 @@ def scan_drc_rhetoric(force=False, days=7):
     except Exception as _e:
         print('group spoke isis failed (non-fatal): %s' % str(_e)[:80])
     save_cache(result)
-    _write_spokes(actor_summaries, theatre_level, deal, now)
+    _write_spokes(actor_summaries, theatre_level, deal, now, articles)
     _redis_set(FINGERPRINT_KEY, {
         'ts': now, 'theatre': 'drc', 'country': 'drc', 'node_class': 'multi_wheel_spoke',
         'theatre_level': theatre_level, 'kinetic_level': S['kinetic_level'],

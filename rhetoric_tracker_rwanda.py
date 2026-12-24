@@ -1569,12 +1569,22 @@ def score_articles(articles):
             'l5_gate': l5_gate, 'export_axis': export}
 
 
-def _write_spokes(actor_summaries, theatre_level, export, ts):
+def _write_spokes(actor_summaries, theatre_level, export, ts, articles=None):
     """spoke:<hub>:rwanda for each wheel RWANDA sits on (US, China)."""
     written = []
     for hub, cfg in SPOKES_OUT.items():
         if hub == 'us':
             continue                       # written by us_spoke_countries.py at the top of the scan
+        # Dec 24 2026: the China line needs a story in which one side acts toward
+        # the other (hub_spoke_countries.py). No fetch of its own.
+        if hub == 'china':
+            try:
+                import hub_spoke_countries
+                if hub_spoke_countries.china_line('rwanda', articles, cfg, 'rhetoric_tracker_rwanda'):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print('[Hub spokes] rwanda: China line fell back to the older read: %s' % str(e)[:80])
         s = actor_summaries.get(cfg['actor']) or {}
         lvl = LEVEL_TO_PLATFORM.get(s.get('level', 'low'), 0) if _measured(cfg['actor']) else 0
         ta = (s.get('top_articles') or [{}])[0]
@@ -1690,7 +1700,7 @@ def scan_rwanda_rhetoric(force=False, days=7):
     except Exception as _lg_err:
         print('[Rwanda Rhetoric] level gate skipped: %s' % str(_lg_err)[:80])
     save_cache(result)
-    _write_spokes(actor_summaries, theatre_level, export, now)
+    _write_spokes(actor_summaries, theatre_level, export, now, articles)
     # Fingerprint: NO keys named after other hubs (us_*, china_*) -- the wheel
     # reader infers spoke membership from key names, and the outbound spokes
     # are already written explicitly above.

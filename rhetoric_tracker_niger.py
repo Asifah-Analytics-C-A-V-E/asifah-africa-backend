@@ -1491,7 +1491,7 @@ def score_articles(articles):
     }
 
 
-def _write_spokes(actor_summaries, theatre_level, ts):
+def _write_spokes(actor_summaries, theatre_level, ts, articles=None):
     """spoke:<hub>:niger for each wheel Niger sits on. No 'trajectory' key:
     Niger has no directional sensor, and inventing 'holding' would be a
     reading out of nothing (the Burkina rule)."""
@@ -1499,6 +1499,16 @@ def _write_spokes(actor_summaries, theatre_level, ts):
     for hub, cfg in SPOKES.items():
         if hub == 'us':
             continue                       # written by us_spoke_countries.py at the top of the scan
+        # Dec 24 2026: the China line needs a story in which one side acts toward
+        # the other (hub_spoke_countries.py). No fetch of its own.
+        if hub == 'china':
+            try:
+                import hub_spoke_countries
+                if hub_spoke_countries.china_line('niger', articles, cfg, 'rhetoric_tracker_niger'):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print('[Hub spokes] niger: China line fell back to the older read: %s' % str(e)[:80])
         s = actor_summaries.get(cfg['actor']) or {}
         lvl_word = s.get('level', 'low')
         lvl = LEVEL_TO_PLATFORM.get(lvl_word, 0)
@@ -1687,7 +1697,7 @@ def scan_niger_rhetoric(force=False, days=7):
         print('group spoke isis failed (non-fatal): %s' % str(_e)[:80])
     save_cache(result)
 
-    _write_spokes(actor_summaries, theatre_level, now)
+    _write_spokes(actor_summaries, theatre_level, now, articles)
     _redis_set(FINGERPRINT_KEY, {
         'ts': now, 'theatre': 'niger', 'country': 'niger', 'node_class': 'multi_wheel_spoke',
         'theatre_level': theatre_level, 'kinetic_level': S['kinetic_level'],
