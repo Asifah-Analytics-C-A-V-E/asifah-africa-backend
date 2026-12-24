@@ -1,6 +1,6 @@
 """
 hub_spoke_countries.py -- Asifah Analytics -- Africa backend
-v1.0.0 -- 24 December 2026
+v1.1.0 -- 24 December 2026
 
 China lines for the Africa trackers: what kind of tie each one is, and why it
 matters. hub_spokes.py (shared) does the reading and grading, on articles each
@@ -9,7 +9,22 @@ tracker has already fetched.
 `why` is shown to the reader under the headline. Facts checked 24 December
 2026; a line that names a date should be read again when it ages.
 """
+import re
+
 import hub_spokes
+
+# Words the African press uses for Chinese business that the shared reader
+# doesn't carry. Added here so hub_spokes.py stays identical on every backend.
+_LOCAL = {
+    'friction': r"\bdeport(?:s|ed|ing|ation)?\b|\bexpel(?:s|led|ling)?\b|\bexpuls\w+|\bexpulse\w*|\bgalamsey\b|\billegal mining\b"
+                r"|\b(?:cancel|revok|seiz)\w*\b[\w\s,'\u2019\-]{0,30}\b(?:mines?|mining|licen[cs]es?|permits?|contracts?|tender)\b",
+    'arms': r"\b(?:suppl|deliver|donat|hand|gift|receiv|commission|acquir)\w*\b[\w\s,'\u2019\-]{0,30}\b(?:frigates?|patrol (?:boats?|vessels?|ships?)|armou?red vehicles?|weapons?|military (?:equipment|vehicles?|aid))\b",
+    'money': r"\b(?:donat|gift|hand(?:s|ed) over|fund)\w*\b|\btariff-free\b|\bduty-free\b|\bzero.tariff\w*|\boffre\b|\bfinance\b|\bdon de\b|\bh[\u00f4o]pita(?:l|ux)\b|\bcentrales? solaires?\b",
+}
+if not getattr(hub_spokes, '_africa_words', False):
+    for _k, _w in _LOCAL.items():
+        hub_spokes._T[_k] = hub_spokes._T[_k] + [re.compile(_w, re.I)]
+    hub_spokes._africa_words = True
 
 LINES = {
     ('china', 'sudan'): {
@@ -28,3 +43,17 @@ def run(hub, country, articles, **extra):
     except Exception as e:
         print('[Hub spokes] %s:%s skipped: %s' % (hub, country, str(e)[:120]))
         return None
+
+
+def china_line(country, articles, cfg, source):
+    """The China line for a tracker that already keeps its own hub settings
+    (cfg: node_class and why). True when it was written.
+
+    Before Dec 24 2026 these lines took the level of the tracker's China
+    keywords, so Mali's army rescuing 18 kidnapped Chinese miners read as L4,
+    "China is applying pressure on Mali". Now a line needs a story in which one
+    side acts toward the other. A tracker's own watch (Mali's mines, Ghana's
+    bauxite deal, Cote d'Ivoire's debt call) still leads when it has fired."""
+    if not isinstance(articles, list):
+        return False
+    return bool(run('china', country, articles, node_class=cfg.get('node_class', ''), why=cfg.get('why', ''), source=source))

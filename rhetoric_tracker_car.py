@@ -1407,12 +1407,22 @@ def score_articles(articles):
             'l5_gate': l5_gate, 'guard_axis': guard}
 
 
-def _write_spokes(actor_summaries, theatre_level, guard, ts):
+def _write_spokes(actor_summaries, theatre_level, guard, ts, articles=None):
     """spoke:<hub>:car for each wheel CAR sits on."""
     written = []
     for hub, cfg in SPOKES.items():
         if hub == 'us':
             continue                       # written by us_spoke_countries.py at the top of the scan
+        # Dec 24 2026: the China line needs a story in which one side acts toward
+        # the other (hub_spoke_countries.py). No fetch of its own.
+        if hub == 'china':
+            try:
+                import hub_spoke_countries
+                if hub_spoke_countries.china_line('car', articles, cfg, 'rhetoric_tracker_car'):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print('[Hub spokes] car: China line fell back to the older read: %s' % str(e)[:80])
         s = actor_summaries.get(cfg['actor']) or {}
         lvl = LEVEL_TO_PLATFORM.get(s.get('level', 'low'), 0)
         ta = (s.get('top_articles') or [{}])[0]
@@ -1540,7 +1550,7 @@ def scan_car_rhetoric(force=False, days=7):
     except Exception as _lg_err:
         print('[CAR Rhetoric] level gate skipped: %s' % str(_lg_err)[:80])
     save_cache(result)
-    _write_spokes(actor_summaries, theatre_level, guard, now)
+    _write_spokes(actor_summaries, theatre_level, guard, now, articles)
     _redis_set(FINGERPRINT_KEY, {
         'ts': now, 'theatre': 'car', 'country': 'car', 'node_class': 'multi_wheel_spoke',
         'theatre_level': theatre_level, 'kinetic_level': S['kinetic_level'],

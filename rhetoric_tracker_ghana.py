@@ -1584,11 +1584,21 @@ def score_articles(articles, today=None):
             'jihad_ladder': jihad_l, 'jihad_articles': jihad_a}
 
 
-def _write_spokes(actor_summaries, theatre_level, frontier, gold, deal, ts):
+def _write_spokes(actor_summaries, theatre_level, frontier, gold, deal, ts, articles=None):
     written = []
     for hub, cfg in SPOKES_OUT.items():
         if hub == 'us':
             continue                       # written by us_spoke_countries.py at the top of the scan
+        # Dec 24 2026: the China line needs a story in which one side acts toward
+        # the other (hub_spoke_countries.py). No fetch of its own.
+        if hub == 'china' and deal['state'] in ('unread', 'quiet'):
+            try:
+                import hub_spoke_countries
+                if hub_spoke_countries.china_line('ghana', articles, cfg, 'rhetoric_tracker_ghana'):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print('[Hub spokes] ghana: China line fell back to the older read: %s' % str(e)[:80])
         s = actor_summaries.get(cfg['actor']) or {}
         lvl = LEVEL_TO_PLATFORM.get(s.get('level', 'low'), 0) if _measured(cfg['actor']) else 0
         if hub == 'china' and deal['state'] in ('ask_alarm', 'side_ask', 'stress'):
@@ -1733,7 +1743,7 @@ def scan_ghana_rhetoric(force=False, days=7):
     except Exception as _lg_err:
         print('[Ghana Rhetoric] level gate skipped: %s' % str(_lg_err)[:80])
     save_cache(result)
-    _write_spokes(actor_summaries, theatre_level, frontier, gold, deal, now)
+    _write_spokes(actor_summaries, theatre_level, frontier, gold, deal, now, articles)
     _redis_set(FINGERPRINT_KEY, {
         'ts': now, 'theatre': 'ghana', 'country': 'ghana', 'node_class': 'spoke',
         'theatre_level': theatre_level, 'kinetic_level': S['kinetic_level'],

@@ -1653,9 +1653,19 @@ def _wheel_presence(actor_summaries):
     return wp
 
 
-def _write_spokes(actor_summaries, S, ts):
+def _write_spokes(actor_summaries, S, ts, articles=None):
     written = []
     for hub, cfg in SPOKES_OUT.items():
+        # Dec 24 2026: the China line needs a story in which one side acts toward
+        # the other (hub_spoke_countries.py). No fetch of its own.
+        if hub == 'china':
+            try:
+                import hub_spoke_countries
+                if hub_spoke_countries.china_line('burkina_faso', articles, cfg, 'rhetoric_tracker_burkina_faso'):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print('[Hub spokes] burkina_faso: China line fell back to the older read: %s' % str(e)[:80])
         s = actor_summaries.get(cfg['actor']) or {}
         lvl = _spoke_level(hub, cfg, actor_summaries, S)
         ta = (s.get('top_articles') or [{}])[0]
@@ -1832,7 +1842,7 @@ def scan_burkina_faso_rhetoric(force=False, days=7):
     except Exception as _lg_err:
         print('%s level gate skipped: %s' % (LOG, str(_lg_err)[:80]))
     save_cache(result)
-    _write_spokes(actor_summaries, S, now)
+    _write_spokes(actor_summaries, S, now, articles)
     _write_fingerprint(S, actor_summaries, wheel_presence, tripwires, now)
     try:
         _redis_lpush_trim(HISTORY_KEY, {
