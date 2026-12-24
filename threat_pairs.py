@@ -174,19 +174,10 @@ def apply(result, slug, articles, ladder=None, level_keys=None, name=None):
     except Exception as e:
         print('[Threat pairs] %s skipped: %s' % (slug, str(e)[:100]))
         return result
-    # scan_health.py leaves its note on every scan. Only a kept or missing reading
-    # must block a lift, so a normal scan's note is set aside for this one call.
-    ex = result.get('level_explainer') if isinstance(result.get('level_explainer'), dict) else {}
-    note = ex.get('scan_health')
-    aside = isinstance(note, dict) and note.get('state') == 'current'
-    if aside:
-        result['level_explainer'] = {k: v for k, v in ex.items() if k != 'scan_health'}
     try:
         result = rp.apply_lift(result, read, slug, level_keys=level_keys or LEVEL_KEYS, ladder=ladder, name=name)
     except Exception as e:
         print('[Threat pairs] %s: no lift (%s)' % (slug, str(e)[:100]))
-    if aside and isinstance(result.get('level_explainer'), dict):
-        result['level_explainer'] = dict(result['level_explainer'], scan_health=note)
     return result
 
 
