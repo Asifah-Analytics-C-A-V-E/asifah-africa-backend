@@ -761,6 +761,16 @@ def _normalize_tracker_data(theatre, raw_data):
 # ============================================================
 # TRACKER READ (with last-known-good fallback)
 # ============================================================
+def _no_reading(raw):
+    """True when a country has had no healthy scan for 48 hours (scan_health.py,
+    Dec 24 2026). It has no reading then. It is not calm, and it is not L0."""
+    try:
+        import scan_health
+        return scan_health.no_reading(raw)
+    except Exception:
+        return False
+
+
 def _read_all_trackers():
     """
     Read every Africa tracker cache and normalize.
@@ -776,6 +786,10 @@ def _read_all_trackers():
     stale    = []
     for theatre, redis_key in TRACKER_KEYS.items():
         raw = _redis_get(redis_key)
+        if _no_reading(raw):
+            missing.append(theatre)
+            print('[Africa BLUF] %s: no healthy scan for 48 hours, so no reading' % theatre)
+            continue
         if raw:
             normalized = _normalize_tracker_data(theatre, raw)
             if normalized:
