@@ -40,6 +40,7 @@ import time
 import threading
 import requests
 from datetime import datetime, timezone, timedelta
+from market_day_change import futures_previous_close as _futures_previous_close
 from flask import jsonify, request
 
 # NGX Pulse API client (v1.0.4 — June 1 2026): PRIMARY data source for NGX-ASI.
@@ -282,6 +283,9 @@ def _fetch_yahoo_chart(ticker, ticker_url_encoded=None):
         # Fallback chain if sparkline too short
         if prev_close in (None, 0):
             prev_close = meta.get('previousClose') or meta.get('chartPreviousClose')
+        # Dec 24 2026: futures compare within one contract month (market_day_change.py).
+        if str(ticker).endswith('=F'):
+            prev_close = _futures_previous_close(ticker) or prev_close
 
         if price is None or prev_close in (None, 0):
             return None
