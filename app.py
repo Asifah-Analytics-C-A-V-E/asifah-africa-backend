@@ -2644,160 +2644,21 @@ def api_africa_countries():
 # Source: https://cadataapi.state.gov/api/TravelAdvisories
 # ─────────────────────────────────────────────────────────────
 
-_africa_travel_advisory_cache = {'data': None, 'fetched_at': None, 'ttl': 86400}  # 24h
-AFRICA_TRAVEL_ADVISORY_API = "https://cadataapi.state.gov/api/TravelAdvisories"
+# Dec 24 2026: read by travel_advisories.py -- one background read a day of
+# State's whole list, saved in Redis. No page view ever calls State, and no
+# level is typed in here. To add a country, add its key to this list.
+TRAVEL_ADVISORY_TARGETS = [
+    'burkina_faso', 'car', 'chad', 'cote_d_ivoire', 'drc', 'equatorial_guinea',
+    'ethiopia', 'ghana', 'guinea', 'kenya', 'madagascar', 'mali', 'mozambique', 'niger',
+    'nigeria', 'rwanda', 'somalia', 'south_africa', 'south_sudan', 'sudan', 'tanzania',
+    'uganda',
+]
 
-# State Dept uses FIPS country codes — these may NOT match ISO codes
-AFRICA_TRAVEL_ADVISORY_CODES = {
-    'burkina_faso':      ['UV'],   # Burkina Faso (FIPS — UV)
-    'car':               ['CT'],   # Central African Republic (FIPS — CT)
-    'chad':              ['CD'],   # Chad (FIPS — CD; NOT DRC, which is CG!)
-    'cote_d_ivoire':     ['IV'],   # Cote d'Ivoire (FIPS — IV, not CI = Chile!)
-    'drc':               ['CG'],   # DRC (FIPS — Congo Kinshasa = CG)
-    'equatorial_guinea': ['EK'],   # Equatorial Guinea (FIPS — EK)
-    'ethiopia':          ['ET'],   # Ethiopia
-    'ghana':             ['GH'],   # Ghana
-    'guinea':            ['GV'],   # Guinea (FIPS — GV; Guinea-Bissau = PU)
-    'kenya':             ['KE'],   # Kenya
-    'madagascar':        ['MA'],   # Madagascar (FIPS — MA; Morocco = MO)
-    'mali':              ['ML'],   # Mali
-    'mozambique':        ['MZ'],   # Mozambique
-    'niger':             ['NG'],   # Niger (FIPS — NG, confusingly!)
-    'nigeria':           ['NI'],   # Nigeria (FIPS — NI, also confusing)
-    'rwanda':            ['RW'],   # Rwanda
-    'somalia':           ['SO'],   # Somalia
-    'south_africa':      ['SF'],   # South Africa (FIPS — SF not ZA!)
-    'south_sudan':       ['OD'],   # South Sudan (FIPS — OD)
-    'sudan':             ['SU'],   # Sudan (FIPS — SU)
-    'tanzania':          ['TZ'],   # Tanzania
-    'uganda':            ['UG'],   # Uganda
-}
-
-AFRICA_TRAVEL_ADVISORY_LEVELS = {
-    1: {'label': 'Exercise Normal Precautions', 'short': 'Normal Precautions', 'color': '#10b981'},
-    2: {'label': 'Exercise Increased Caution', 'short': 'Increased Caution', 'color': '#f59e0b'},
-    3: {'label': 'Reconsider Travel', 'short': 'Reconsider Travel', 'color': '#f97316'},
-    4: {'label': 'Do Not Travel', 'short': 'Do Not Travel', 'color': '#ef4444'},
-}
-
-
-def _run_africa_travel_advisory_scan():
-    """Fetch U.S. State Dept travel advisories for Africa targets."""
-    try:
-        response = requests.get(AFRICA_TRAVEL_ADVISORY_API, timeout=15)
-        if response.status_code != 200:
-            print(f"[Africa Travel Advisory] API returned HTTP {response.status_code}")
-            return {'success': False, 'advisories': {}}
-
-        all_advisories = response.json()
-        results = {}
-
-        for target, codes in AFRICA_TRAVEL_ADVISORY_CODES.items():
-            for advisory in all_advisories:
-                category_list = advisory.get('Category', [])
-                if any(cat in codes for cat in category_list):
-                    category = category_list[0] if category_list else ''
-                    title = advisory.get('Title', '')
-                    level_match = re.search(r'Level\s+(\d)', title)
-                    level = int(level_match.group(1)) if level_match else 0
-                    level_info = AFRICA_TRAVEL_ADVISORY_LEVELS.get(level, {})
-
-                    summary_html = advisory.get('Summary', '')
-                    first_p = re.search(r'<p[^>]*>(.*?)</p>', summary_html, re.DOTALL | re.IGNORECASE)
-                    short_summary = ''
-                    if first_p:
-                        short_summary = re.sub(r'<[^>]+>', '', first_p.group(1)).strip()[:300]
-                    if not short_summary:
-                        short_summary = re.sub(r'<[^>]+>', '', summary_html).strip()[:300]
-
-                    published = advisory.get('Published', '')
-                    updated = advisory.get('Updated', '')
-                    link = advisory.get('Link', '')
-
-                    recently_changed = False
-                    change_description = ''
-                    try:
-                        updated_dt = datetime.fromisoformat(updated)
-                        if updated_dt.tzinfo is None:
-                            updated_dt = updated_dt.replace(tzinfo=timezone.utc)
-                        days_since = (datetime.now(timezone.utc) - updated_dt).days
-                        if days_since <= 30:
-                            recently_changed = True
-                            summary_lower = summary_html.lower()
-                            if 'advisory level was increased' in summary_lower or 'upgraded' in summary_lower:
-                                change_description = f'Advisory level INCREASED (updated {days_since} days ago)'
-                            elif 'advisory level was decreased' in summary_lower or 'downgraded' in summary_lower:
-                                change_description = f'Advisory level DECREASED (updated {days_since} days ago)'
-                            else:
-                                change_description = f'Updated {days_since} days ago'
-                    except Exception:
-                        pass
-
-                    results[target] = {
-                        'country_code':       category,
-                        'title':              title,
-                        'level':              level,
-                        'level_label':        level_info.get('label', 'Unknown'),
-                        'level_short':        level_info.get('short', 'Unknown'),
-                        'level_color':        level_info.get('color', '#6b7280'),
-                        'short_summary':      short_summary,
-                        'link':               link,
-                        'published':          published,
-                        'updated':            updated,
-                        'recently_changed':   recently_changed,
-                        'change_description': change_description,
-                    }
-                    break  # found advisory for this target, move to next
-
-        return {'success': True, 'advisories': results}
-
-    except Exception as e:
-        print(f"[Africa Travel Advisory] Error: {e}")
-        import traceback
-        traceback.print_exc()
-        return {'success': False, 'advisories': {}}
-
-
-@app.route('/api/africa/travel-advisories', methods=['GET'])
-def api_africa_travel_advisories():
-    """Return U.S. State Dept travel advisories for Africa targets. Cached 24h."""
-    try:
-        force = (request.args.get('force', 'false').lower() == 'true' and _public_force_allowed(request.path))
-        now = time.time()
-
-        if (not force
-                and _africa_travel_advisory_cache['data'] is not None
-                and _africa_travel_advisory_cache['fetched_at'] is not None
-                and (now - _africa_travel_advisory_cache['fetched_at']) < _africa_travel_advisory_cache['ttl']):
-            cached = _africa_travel_advisory_cache['data'].copy()
-            cached['cached'] = True
-            return jsonify(cached)
-
-        data = _run_africa_travel_advisory_scan()
-        data['timestamp'] = datetime.now(timezone.utc).isoformat()
-        data['cached'] = False
-
-        if data.get('success'):
-            # Only a SUCCESSFUL scan may enter the cache -- a transient
-            # state.gov failure must never poison 24h of advisories.
-            _africa_travel_advisory_cache['data'] = data
-            _africa_travel_advisory_cache['fetched_at'] = now
-        elif _africa_travel_advisory_cache['data'] is not None:
-            # Failed scan with a prior good cache: absence-honest stale-serve.
-            stale = _africa_travel_advisory_cache['data'].copy()
-            stale['cached'] = True
-            stale['stale'] = True
-            return jsonify(stale)
-
-        return jsonify(data)
-    except Exception as e:
-        print(f"[Africa Travel Advisory] Endpoint error: {e}")
-        if _africa_travel_advisory_cache['data'] is not None:
-            stale = _africa_travel_advisory_cache['data'].copy()
-            stale['cached'] = True
-            stale['stale'] = True
-            return jsonify(stale)
-        return jsonify({'success': False, 'error': str(e), 'advisories': {}}), 500
+try:
+    from travel_advisories import register_travel_advisories
+    register_travel_advisories(app, '/api/africa/travel-advisories', TRAVEL_ADVISORY_TARGETS, _public_force_allowed)
+except Exception as e:
+    print(f"[Travel Advisories] not registered: {e}")
 
 
 # (Nov 1 2026) Old FAA NOTAM API code removed (no credentials, never read).
