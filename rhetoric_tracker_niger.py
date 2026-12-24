@@ -1497,6 +1497,8 @@ def _write_spokes(actor_summaries, theatre_level, ts):
     reading out of nothing (the Burkina rule)."""
     written = []
     for hub, cfg in SPOKES.items():
+        if hub == 'us':
+            continue                       # written by us_spoke_countries.py at the top of the scan
         s = actor_summaries.get(cfg['actor']) or {}
         lvl_word = s.get('level', 'low')
         lvl = LEVEL_TO_PLATFORM.get(lvl_word, 0)
@@ -1545,6 +1547,12 @@ def scan_niger_rhetoric(force=False, days=7):
     except Exception as _e:
         _recency = {'error': 'recency gate failed open: %s' % str(_e)[:100]}
     _RECENCY_STATE['last'] = _recency
+    # Dec 24 2026: the US line, from the articles above (us_spokes.py, shared). No fetch of its own.
+    try:
+        import us_spoke_countries
+        us_spoke_countries.run('niger', articles)
+    except Exception as _us_err:
+        print("[US spokes] niger skipped: %s" % str(_us_err)[:80])
     # Dec 6 2026: the voice-of lane (tracker_discipline) -- Russian state media etc. listed, never scored
     _voice_of = []
     try:

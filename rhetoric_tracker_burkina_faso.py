@@ -1747,6 +1747,12 @@ def scan_burkina_faso_rhetoric(force=False, days=7):
     except Exception as _e:
         _recency = {'error': 'recency gate failed open: %s' % str(_e)[:100]}
     _RECENCY_STATE['last'] = _recency
+    # Dec 24 2026: the US line, from the articles above (us_spokes.py, shared). No fetch of its own.
+    try:
+        import us_spoke_countries
+        us_spoke_countries.run('burkina_faso', articles)
+    except Exception as _us_err:
+        print("[US spokes] burkina_faso skipped: %s" % str(_us_err)[:80])
 
     S = score_articles(articles)
     actor_summaries, tripwires = S['actor_summaries'], S['tripwires']

@@ -1573,6 +1573,8 @@ def _write_spokes(actor_summaries, theatre_level, export, ts):
     """spoke:<hub>:rwanda for each wheel RWANDA sits on (US, China)."""
     written = []
     for hub, cfg in SPOKES_OUT.items():
+        if hub == 'us':
+            continue                       # written by us_spoke_countries.py at the top of the scan
         s = actor_summaries.get(cfg['actor']) or {}
         lvl = LEVEL_TO_PLATFORM.get(s.get('level', 'low'), 0) if _measured(cfg['actor']) else 0
         ta = (s.get('top_articles') or [{}])[0]
@@ -1614,6 +1616,12 @@ def scan_rwanda_rhetoric(force=False, days=7):
     except Exception as _e:
         _recency = {'error': 'recency gate failed open: %s' % str(_e)[:100]}
     _RECENCY_STATE['last'] = _recency
+    # Dec 24 2026: the US line, from the articles above (us_spokes.py, shared). No fetch of its own.
+    try:
+        import us_spoke_countries
+        us_spoke_countries.run('rwanda', articles)
+    except Exception as _us_err:
+        print("[US spokes] rwanda skipped: %s" % str(_us_err)[:80])
     print('[Rwanda Rhetoric] recency gate: %s' % _recency)
 
     S = score_articles(articles)

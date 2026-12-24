@@ -1910,6 +1910,12 @@ def run_sudan_rhetoric_scan(days=3):
         articles, _voice_of, _recency = _TD.prepare(articles, days, extra_voice=VOICE_OF_EXTRA)
     except ImportError:
         _TD = None
+    # Dec 24 2026: the US line, from the articles above (us_spokes.py, shared). No fetch of its own.
+    try:
+        import us_spoke_countries
+        us_spoke_countries.run('sudan', articles)
+    except Exception as _us_err:
+        print("[US spokes] sudan skipped: %s" % str(_us_err)[:80])
     actor_results, theatre_summary = classify_articles(articles)
     # ── v1.2.0: historical guard + two-outlet rule, BEFORE the co-occurrence matcher (which only raises) ──
     if _TD:
