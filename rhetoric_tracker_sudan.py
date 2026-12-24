@@ -1914,6 +1914,8 @@ def run_sudan_rhetoric_scan(days=3):
     try:
         import us_spoke_countries
         us_spoke_countries.run('sudan', articles)
+        import hub_spoke_countries
+        hub_spoke_countries.run('china', 'sudan', articles)
     except Exception as _us_err:
         print("[US spokes] sudan skipped: %s" % str(_us_err)[:80])
     actor_results, theatre_summary = classify_articles(articles)

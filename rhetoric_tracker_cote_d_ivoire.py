@@ -326,8 +326,8 @@ VECTOR_LABELS = {
 
 SPOKES_OUT = {
     'china':  {'actor': 'china_debt', 'node_class': 'bri_corridor',
-               'why': ('Builder and lender: Exim and Bank of China finance the port, the Soubré dam, the grid and '
-                       'highways; the China Debt-Call Watch state rides on this spoke.')},
+               'why': ('China is a main builder and lender here: the port, the Soubré dam, the grid and highways. '
+                       'A debt it calls in could cost Abidjan a port or a say in its own security.')},
     'us':     {'actor': 'us_track', 'node_class': 'security_partner',
                'why': 'Abidjan seeks US surveillance support for the northern border after the French garrison left.'},
     'russia': {'actor': 'russia_silent', 'node_class': 'information_contest',
@@ -1570,11 +1570,22 @@ def score_articles(articles, today=None):
             'l5_gate': l5_gate, 'shield': shield, 'succession_watch': succ, 'debt_call': debt}
 
 
-def _write_spokes(actor_summaries, theatre_level, shield, succ, debt, ts):
+def _write_spokes(actor_summaries, theatre_level, shield, succ, debt, ts, articles=None):
     written = []
     for hub, cfg in SPOKES_OUT.items():
         if hub == 'us':
             continue                       # written by us_spoke_countries.py at the top of the scan
+        # Dec 24 2026: a debt call keeps its own reading below. Otherwise the China
+        # line needs a story naming both sides (hub_spokes.py, shared).
+        if hub == 'china' and articles is not None and debt['state'] in ('unread', 'quiet'):
+            try:
+                import hub_spokes
+                if hub_spokes.update('china', 'cote_d_ivoire', articles, node_class=cfg['node_class'], why=cfg['why'],
+                                     debt_call_state=debt['state'], source='rhetoric_tracker_cote_d_ivoire'):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print('[CI Rhetoric] China spoke fell back to the older read: %s' % str(e)[:80])
         s = actor_summaries.get(cfg['actor']) or {}
         lvl = LEVEL_TO_PLATFORM.get(s.get('level', 'low'), 0) if _measured(cfg['actor']) else 0
         if hub == 'china' and debt['state'] in ('ask_alarm', 'ask_reported', 'stress'):
@@ -1722,7 +1733,7 @@ def scan_cote_d_ivoire_rhetoric(force=False, days=7):
     except Exception as _lg_err:
         print("[Cote d'Ivoire Rhetoric] level gate skipped: %s" % str(_lg_err)[:80])
     save_cache(result)
-    _write_spokes(actor_summaries, theatre_level, shield, succ, debt, now)
+    _write_spokes(actor_summaries, theatre_level, shield, succ, debt, now, articles)
     _redis_set(FINGERPRINT_KEY, {
         'ts': now, 'theatre': 'cote_d_ivoire', 'country': 'cote_d_ivoire', 'node_class': 'spoke',
         'theatre_level': theatre_level, 'kinetic_level': S['kinetic_level'],
