@@ -306,8 +306,8 @@ _AT = {
             (r"mambasa", 'Mambasa in Ituri'), (r"ituri", 'Ituri'), (r"south kivu|sud-kivu", 'South Kivu'), (r"north kivu|nord-kivu", 'North Kivu'), (r"kinshasa", 'Kinshasa'),
             (r"east\w*|\best\b", 'eastern Congo')],
     'ghana': [(r"bunkpurugu", 'Bunkpurugu in the north-east'), (r"bawku", 'Bawku in the north'), (r"tamale", 'Tamale'), (r"accra", 'Accra'), (r"kumasi", 'Kumasi')],
-    'mali': [(r"tonka", 'Tonka in the north'), (r"kidal", 'Kidal in the north'), (r"gao", 'Gao in the north'), (r"segou", 'the S\u00e9gou region'), (r"timbuktu|tombouctou", 'Timbuktu'),
-             (r"bougouni", 'Bougouni in the south'), (r"kayes", 'Kayes in the west'), (r"bamako", 'Bamako')],
+    'mali': [(r"mauritani", 'the north near Mauritania'), (r"taoude", 'the far north'), (r"tonka", 'Tonka in the north'), (r"kidal", 'Kidal in the north'), (r"gao", 'Gao in the north'), (r"segou", 'the S\u00e9gou region'), (r"timbuktu|tombouctou", 'Timbuktu'),
+             (r"bougouni", 'Bougouni in the south'), (r"kayes", 'Kayes in the west'), (r"bamako", 'Bamako'), (r"northern mali|nord du (?:pays|mali)", 'the north')],
     'mozambique': [(r"niassa", 'Niassa province'), (r"cabo delgado", 'Cabo Delgado in the north'), (r"nampula", 'Nampula in the north'), (r"palma", 'Palma'), (r"maputo", 'Maputo'),
                    (r"north\w*", 'northern Mozambique')],
     'niger': [(r"tillaberi", 'Tillab\u00e9ri in the west'), (r"diffa", 'Diffa in the south-east'), (r"tahoua", 'Tahoua'), (r"agadez", 'Agadez'), (r"niamey", 'Niamey')],
@@ -411,7 +411,11 @@ def _event(rule, slug, h, who, country):
             if re.search(r"camp", h) and re.search(r"displace\w*|refugee", h) and toll:
                 spot = ' at a camp for displaced people in ' + (at or country)
             if toll:
-                return _up((by + kind).strip()) + ' killed ' + toll + spot + ' this week.'
+                if not re.search(r"strikes|frappes|drones", h):
+                    kind = 'drone strike' if 'drone' in kind else 'strike'
+                    by = 'an army ' if by or re.search(r"military .{0,8}strike|frappe .{0,20}armee", h) else 'a '
+                told = 'Reports say ' if re.search(r"relatives|sources? (?:say|said)|reported\w*|mis en cause|attribue\w*", h) or by and 'civilians' in toll else ''
+                return _up(told + ((by[0].lower() + by[1:]) if told and by else by) + kind) + ' killed ' + toll + spot + ' this week.'
             if army:
                 return 'The army hit militants with air strikes' + spot + ' this week.' if re.search(r"militant\w*|jihad\w*|terror\w*|jnim", h) else 'The army launched air strikes' + spot + ' this week.'
             return ''
@@ -616,7 +620,7 @@ def _find(slug, raw, level):
 
     def rank(x):
         said, two = not x['say'], -min(2, x['n'])
-        tail = (-min(x['n'], 3), not x['at'], -_count(x['h']) if x['s'] >= 4 else 0, _ORDER.get(x['rule'], 99), x['lang'], not x['named'], len(x['h']) > 130)
+        tail = (-min(x['n'], 3), not _count(x['h']) if x['s'] >= 4 else False, not x['at'], -_count(x['h']) if x['s'] >= 4 else 0, _ORDER.get(x['rule'], 99), x['lang'], not x['named'], len(x['h']) > 130)
         if level <= 2:
             return (x['doubt'], said, not x['set'], -x['s'] if x['s'] >= 4 else 0, two, -x['s']) + tail
         return (x['doubt'], said, two, not x['set'], -x['s']) + tail

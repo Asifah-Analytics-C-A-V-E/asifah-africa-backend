@@ -84,7 +84,7 @@ try:
 except ImportError:
     BLUESKY_AVAILABLE = False
 
-MODULE_VERSION = '2.0.0'   # Dec 6 2026: rebuilt on the coastal frame (recency, outlet cap, two-outlet rule, L5 from three fronts, voice-of, ripples, explicit russia/china/aq/isis/turkey spokes; trajectory kept)
+MODULE_VERSION = '2.0.1'   # Dec 24 2026: searches ask for attacks and strikes; attacks with no named front count | 2.0.0 Dec 6 2026: rebuilt on the coastal frame (recency, outlet cap, two-outlet rule, L5 from three fronts, voice-of, ripples, explicit russia/china/aq/isis/turkey spokes; trajectory kept)
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -422,12 +422,13 @@ VOICE_LABELS = {'bamako_aligned': 'Bamako-aligned', 'voice_of_russia': 'voice of
 # THREE FRONTS -- kinetic ladders. L5 only from here.
 # ════════════════════════════════════════════════════════════
 _NUM = (r'(?:1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|a dozen|dozens of|'
-        r'hundreds of|dizaines de|vingtaine|trentaine|centaine)')
+        r'hundreds of|dizaines de|vingtaine|trentaine|centaine|dix|onze|douze|treize|quatorze|quinze|vingt|trente)')
 _TAKEN = r'(?:captured|seized|overrun|overran|falls|fell|taken|occupied|tombée?|prise|conquise|sous contrôle)'
 FRONT_PLACES = {
     'north':   ['kidal', 'tessalit', 'aguelhok', 'anéfis', 'anefis', 'gao', 'timbuktu', 'tombouctou', 'ménaka',
                 'menaka', 'léré', 'lere', 'goundam', 'bourem', 'ansongo', 'tonka', 'tin-zaouaten',
-                'tinzaouaten', 'taoudéni', 'niafunké', 'niafunke', 'tabankort', 'northern mali', 'nord du mali'],
+                'tinzaouaten', 'taoudéni', 'taoudénit', 'taoudenit', 'taoudenni', 'taoudeni', 'niafunké', 'niafunke', 'tabankort', 'northern mali', 'nord du mali', 'mauritania border', 'mauritanian border',
+                'border with mauritania', 'frontière mauritanienne', 'frontière avec la mauritanie', 'près de la mauritanie'],
     'centre':  ['mopti', 'sévaré', 'sevare', 'douentza', 'hombori', 'boni', 'djenné', 'djenne', 'bandiagara',
                 'ségou', 'segou', 'niono', 'macina', 'boulkessi', 'diafarabé', 'diafarabe', 'tenenkou',
                 'ténenkou', 'koro', 'douri', 'central mali', 'centre du mali'],
@@ -446,7 +447,7 @@ FRONT_LADDER = [
          r'(?:attack|assault|attaque|assaut)[^.]{0,30}(?:on|sur|contre) (?:bamako|kati)',
          r'(?:military|army) (?:base|camp) (?:overrun|captured|seized)', r'camp militaire (?:tombé|pris)']),
     (4, [r'massacre', r'(?:kill(?:s|ed|ing)?|tués?) (?:at least |au moins )?' + _NUM,
-         r'(?:at least |au moins )?' + _NUM + r' (?:[\w\'-]+ ){0,2}(?:killed|dead|tués|morts)', r'helicopter shot down',
+         r'(?:at least |au moins )?' + _NUM + r' (?:[\w\',-]+ ){0,5}(?:killed|dead|tués|morts)', r'helicopter shot down',
          r'hélicoptère abattu', r'coordinated attacks', r'attaques coordonnées']),
     (3, [r'attack(?:s|ed)?', r'attaque', r'ambush', r'embuscade', r'killed', r'tués?', r'\bdead\b', r'clash(?:es)?',
          r'affrontements?', r'\bied\b', r'engin explosif', r'abduct', r'enlèvement', r'kidnap', r'drone strike',
@@ -830,10 +831,12 @@ def fetch_brave(gdelt_n=0, news_n=0):
 # ════════════════════════════════════════════════════════════
 # FEEDS -- EN + FR; Google News as the backbone
 # ════════════════════════════════════════════════════════════
+# Dec 24 2026: the searches also ask for 'killed', 'attack' and 'strike'. A drone strike
+# that killed ten civilians on December 19 named no group and no town we searched for.
 RSS_FEEDS = {
-    'gn_en': {'url': 'https://news.google.com/rss/search?q=Mali+(Bamako+OR+junta+OR+JNIM+OR+Kidal)+when:7d&hl=en-US&gl=US&ceid=US:en',
+    'gn_en': {'url': 'https://news.google.com/rss/search?q=Mali+(Bamako+OR+junta+OR+JNIM+OR+Kidal+OR+killed+OR+attack+OR+strike)+when:7d&hl=en-US&gl=US&ceid=US:en',
               'name': 'GoogleNews-EN', 'weight': 0.85, 'language': 'en', 'aggregator': True},
-    'gn_fr': {'url': 'https://news.google.com/rss/search?q=Mali+(Bamako+OR+JNIM+OR+FAMa+OR+blocus)+when:7d&hl=fr&gl=FR&ceid=FR:fr',
+    'gn_fr': {'url': 'https://news.google.com/rss/search?q=Mali+(Bamako+OR+JNIM+OR+FAMa+OR+blocus+OR+tu%C3%A9s+OR+attaque+OR+frappe)+when:7d&hl=fr&gl=FR&ceid=FR:fr',
               'name': 'GoogleNews-FR', 'weight': 0.85, 'language': 'fr', 'aggregator': True},
     'gn_mines': {'url': ('https://news.google.com/rss/search?q=Mali+(lithium+OR+Goulamina+OR+Bougouni+OR+Barrick+OR+'
                          '%22gold+mine%22)+when:7d&hl=en-US&gl=US&ceid=US:en'),
@@ -1436,9 +1439,15 @@ def score_articles(articles, today=None):
         fronts[fid] = {**lad, 'name': meta['name'], 'label': fid if fid != 'south' else 'south & capital',
                        'standing': meta['standing'], **({'standing_since': meta['standing_since']}
                                                          if meta.get('standing_since') else {})}
-    kinetic_level = max(f['level'] for f in fronts.values())
+    # Attacks in Mali that name no front (Dec 24 2026): wire headlines often say only
+    # "Mali". Same ladder, same two-outlet rule. Listed apart from the three fronts.
+    placed = {id(a) for pool in front_pool.values() for a in pool}
+    unplaced = front_ladder([a for a in gated if id(a) not in placed and not _is_voice_of(a) and re.search(r'\bmali', _norm(a.get('title', '')))],
+                            lambda t: _rung(FRONT_LADDER_RX['north'], t), cap=4)
+    kinetic_level = max([f['level'] for f in fronts.values()] + [unplaced['level']])
     if kinetic_level >= 3:
-        worst_f = max(fronts.items(), key=lambda kv: kv[1]['level'])
+        worst_f = max(list(fronts.items()) + [('unplaced', {**unplaced, 'name': 'Mali, place not named', 'standing': True})],
+                      key=lambda kv: kv[1]['level'])
         if not worst_f[1].get('standing') or worst_f[1]['level'] >= 5:
             tripwires.append({'actor': 'jnim', 'id': 'front_attack', 'severity': 'high' if worst_f[1]['level'] >= 4
                               else 'elevated', 'note': 'Attack reported on %s by two or more outlets (L%d).'
@@ -1488,7 +1497,7 @@ def score_articles(articles, today=None):
             'actor_summaries': actor_summaries, 'tripwires': tripwires, 'fronts': fronts,
             'kinetic_level': kinetic_level, 'vector_levels': vector_levels,
             'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level, 'threat_pattern': threats, 'l5_gate': l5_gate,
-            'siege': siege, 'coalition': coalition, 'mines': mines, 'trajectory': traj,
+            'unplaced_attacks': unplaced, 'siege': siege, 'coalition': coalition, 'mines': mines, 'trajectory': traj,
             'group_kinetic': group_kinetic}
 
 
@@ -1657,7 +1666,7 @@ def scan_mali_rhetoric(force=False, days=7):
         # v1 aliases, so older readers keep working
         'theatre_escalation_level': theatre_level, 'rhetoric_score': min(100, int(composite_score)),
         'composite_score': composite_score, 'kinetic_level': S['kinetic_level'], 'l5_gate': S['l5_gate'],
-        'fronts': fronts, 'standing_fronts': [k for k, f in fronts.items() if f.get('standing')],
+        'fronts': fronts, 'unplaced_attacks': S['unplaced_attacks'], 'standing_fronts': [k for k, f in fronts.items() if f.get('standing')],
         'russia_trajectory': {k: traj.get(k) for k in ('state', 'direction', 'level', 'confidence', 'reading',
                                                        'evidence_classes', 'caveat', 'confirming_sources',
                                                        'claim_only_sources')},
