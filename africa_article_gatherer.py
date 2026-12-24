@@ -81,6 +81,7 @@ from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 
 import requests
+from headline_sources import is_social_item, news_items
 
 
 # ============================================================
@@ -475,6 +476,28 @@ def _parse_rss_date(date_str):
         return dt.isoformat()
     except Exception:
         return None
+
+
+def _open_search_post(source, source_type=''):
+    """A post found by keyword search on Bluesky or Lemmy, not from an account we chose."""
+    if isinstance(source, dict):
+        source = source.get('name') or ''
+    source = str(source or '').strip().lower()
+    return (source == 'bluesky search' or source.startswith('lemmy')
+            or str(source_type or '').lower() in ('bluesky_search', 'lemmy'))
+
+
+def _clean_buckets(payload):
+    """Dec 24 2026: news and ngos hold news only; socials holds only the accounts
+    we chose. It also cleans pools that were saved before this rule."""
+    buckets = {}
+    for name, bucket in (payload.get('buckets') or {}).items():
+        arts = [a for a in (bucket or {}).get('articles') or [] if isinstance(a, dict)
+                and not _open_search_post(a.get('source'), a.get('source_type'))]
+        if name != 'socials':
+            arts = news_items(arts)
+        buckets[name] = dict(bucket or {}, articles=arts, count=len(arts))
+    return dict(payload, buckets=buckets, article_count=sum(b['count'] for b in buckets.values()))
 
 
 def _fetch_rss_feed(url, weight=1.0, bucket='news'):
@@ -928,8 +951,9 @@ def run_gather(force=False):
                 if isinstance(sname, dict):
                     sname = sname.get('name') or ''
                 sname = str(sname)
-                is_social = (stype in ('telegram', 'bluesky', 'reddit')
-                             or sname.lower().startswith(('telegram', 'bluesky', 'reddit')))
+                if _open_search_post(sname, stype):
+                    continue   # Dec 24 2026: open keyword search also returns spam
+                is_social = is_social_item(a)
                 scan_articles.append({
                     'title':       (a.get('title') or '')[:300],
                     'url':         a.get('url') or '',
@@ -1103,7 +1127,7 @@ def register_africa_articles_endpoints(app, start_scheduler=True):
             }), 200
 
         payload['success'] = True
-        return jsonify(payload), 200
+        return jsonify(_clean_buckets(payload)), 200
 
     @app.route('/api/africa/articles/scan', methods=['GET', 'POST'])
     def africa_articles_scan():
