@@ -1,6 +1,6 @@
 """
 level_reasons.py -- Asifah Analytics -- Africa and Western Hemisphere backends
-v1.0.0 -- 24 December 2026
+v1.1.0 -- 24 December 2026
 
 Why a country is at its level, in plain words.
 
@@ -13,8 +13,13 @@ How it works: it reads the headlines the tracker saved with its own result. No
 fetch, no AI call, no new level. A sentence is used only when a saved headline
 says it, and it says no more than the rule for it requires. The rules look for
 words, not for who did what to whom, so the lines stay neutral on that.
-A count of stories is never a reason. When no headline carries a clear event,
-the line says so.
+A count of stories is never a reason.
+
+The line names the event, not the topic: who did what, and where ("Armed men
+killed at least 30 civilians in eastern Burkina Faso this week"), never
+"attacks are in the news". It fills in only what the headline says. When the
+headline is clear but fits no pattern below, the line quotes it. When no
+headline carries an act or a threat, the line says that plainly.
 
 This file is identical in the Africa and Western Hemisphere backends. Change
 one, change both.
@@ -24,7 +29,7 @@ import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 
 _WORD = {0: 'monitoring', 1: 'rhetoric', 2: 'warning', 3: 'confrontation', 4: 'coercion', 5: 'active conflict',
          6: 'red line breached'}
@@ -69,7 +74,7 @@ _WHO = {
              (r"islamic state|\bisis\b|etat islamique|issp", 'the Islamic State group')],
     'niger': [(r"islamic state|\bisis\b|etat islamique|iswap|isgs", 'the Islamic State group'), (r"jnim|gsim|al-?qaeda", 'the al-Qaeda group JNIM'),
               (r"boko haram", 'Boko Haram')],
-    'drc': [(r"islamic state|\bisis\b|etat islamique|\badf\b", 'the Islamic State group'), (r"\bfrn\b|\bm23\b|kabila", 'the M23 and FRN rebels'),
+    'drc': [(r"islamic state|\bisis\b|etat islamique|\badf\b", 'the Islamic State group'), (r"\bfrn\b", 'FRN rebels'), (r"\bm23\b", 'M23 rebels'),
             (r"codeco", 'the CODECO militia')],
     'somalia': [(r"shabaab|shabab|الشباب", 'al-Shabaab'), (r"islamic state|\bisis\b|daesh|داعش", 'the Islamic State group')],
     'sudan': [(r"\brsf\b|rapid support|hemedti|janjaweed|الدعم السريع", 'the RSF militia')],
@@ -91,15 +96,15 @@ _NAT = r"earthquake|quake|flood\w*|cyclone|hurricane|storm|landslide\w*|inond\w*
 # Strength says how far the event can carry a level. 0 = a tie, a talk or a
 # mention: used only when nothing stronger is in the news.
 _RULES = [
-    ('changed_hands', 5, [r"captur\w*|seiz(?:e|es|ed)|overr[au]n|take(?:s|n)? control of|took control of|falls? to|fell to|tombe\w* aux mains|s.empare\w*|pren(?:d|nent) le controle|toma\w* el control",
-                          r"town|city|base|village|camp|airport|district|ville|localite|aux mains|falls? to|fell to|ciudad|vila", _ARMED + '|' + _ARMY],
-     r"drugs?|medicine\w*|cocaine|gold|fuel|weapons?|arms cache|medicaments?|cargo|vessel|tanker|tente\w*|trying to|threat\w*|menac\w*|could|may|recall\w*",
+    ('changed_hands', 5, [r"(?:re-?)?captur\w*|retak\w*|retook|reprend\w*|seiz(?:e|es|ed)|overr[au]n|take(?:s|n)? control of|took control of|falls? to|fell to|tombe\w* aux mains|s.empare\w*|pren(?:d|nent) le controle|toma\w* el control",
+                          r"towns?|city|base|village|camp|airport|district|ville|localite|aux mains|falls? to|fell to|ciudad|vila|sange|wajid|from (?:[\w-]+ ){0,3}(?:rebels|militants|jihadists)", _ARMED + '|' + _ARMY],
+     r"drugs?|medicine\w*|cocaine|gold|fuel|weapons?|arms cache|medicaments?|cargo|vessel|tanker|tente\w*|trying to|threat\w*|menac\w*|could|may|recall\w*|fake|tonnes?",
      'A town or base in {c} changed hands this week.', None),
     ('us_force', 5, [_US, r"invasion|invade|military action|military strike|airstrike\w*|air strikes?|strikes? (?:on|against|in)|forces? (?:mass\w*|gather\w*|near)|warships?|carrier|raid|ataque|invasion|accion militar|intervencion militar|troops"],
      r"deport\w*|sport|relief|humanitarian|veteran\w*|thank|army of migrants", 'Possible US military action against {c} is in the news this week.', None),
     ('deadly_attack', 4, [_KILL, _ATTACK + '|' + _ARMED], r"mosquito|road|crash|accident|ebola kills|cholera|years ago|anniversar\w*|trial|sentenc\w*|since|depuis|desde|air ?strikes?|drones?|(?:army|troops|forces|military|fama|fardc) (?:kill\w*|neutrali\w*|eliminat\w*)|neutrali\w*",
      'A deadly attack hit {c} this week.', 'A deadly attack tied to {who} hit {c} this week.'),
-    ('airstrikes', 4, [r"air ?strikes?|air strikes?|drone strikes?|drone attacks?|frappes? (?:aeriennes?|de drones?|de l.armee)|army strikes?|bombardements?|ataques? (?:aereos?|con drones)|غارات|غارة|مسير\w*"], None,
+    ('airstrikes', 4, [r"air ?strikes?|(?:army|forces|military)\b.{0,60}\bstrikes? (?:\w+ ){0,2}(?:bases?|positions?|hideouts?|camps?)|air strikes?|drone strikes?|drone attacks?|frappes? (?:aeriennes?|de drones?|de l.armee)|army strikes?|bombardements?|ataques? (?:aereos?|con drones)|غارات|غارة|مسير\w*"], None,
      'Airstrikes or drone strikes in {c} are in the news this week.', None),
     ('fighting', 4, [r"fighting|combats?\b|clash\w*|offensives?|front ?lines?|battles?|affrontements?|enfrentamientos|combates|avancee|advance[sd]? on|اشتباكات|معارك|الجبهات", _ARMED + '|' + _ARMY],
      r"police clash\w*|protest\w*|fight against|fighting (?:corruption|crime|galamsey|disinformation|ebola)|lutte|combat (?:de|disinformation|illegal)|word\w*",
@@ -108,12 +113,17 @@ _RULES = [
      'A coup attempt or mutiny in {c} is in the news this week.', None),
     ('attack', 3, [_ATTACK], r"heart attack|cyber\w*|verbal\w*|attacks? (?:on|over) (?:the )?(?:government|media|judge)|slam\w*|opposition|congress attacks|tariff\w*|since|depuis|desde",
      'An attack in {c} is in the news this week.', 'An attack tied to {who} in {c} is in the news this week.'),
-    ('abduction', 3, [r"kidnap\w*|abduct\w*|hostages?|enlev(?:e|es|ement|ements)|otages?|secuestr\w*|raptos?|sequestr\w*|ransom"], r"maduro",
+    ('abduction', 3, [r"kidnap\w*|abduct\w*|hostages?|enlev(?:e|es|ement|ements)|otages?|secuestr\w*|raptos?|sequestr\w*|ransom"], r"maduro|rescu\w*|freed|frees?|releas\w*|libere\w*|liberation|recuperes?",
      'Kidnappings in {c} are in the news this week.', None),
     ('us_fuel_block', 3, [r"(?:fuel|oil|petrole|petrolero|energetico) (?:blockade|siege|embargo|blocus|bloqueo)|bloqueo (?:petrolero|energetico|naval)|naval blockade"], None,
      'The US blockade on fuel for {c} is in the news this week.', None),
     ('blockade', 3, [r"blockad\w*|besieg\w*|\bsiege\b|blocus|siege|encercl\w*|road ?blocks?|bloqueos?"], r"head ?quarters|siege social|siege de l|au siege",
      'A blockade or siege in {c} is in the news this week.', None),
+    ('freed', 2, [r"rescu\w*|freed|frees?|releas(?:e|es|ed) of|libere\w*|liberation|recuperes?", r"hostages?|otages?|kidnap\w*|abduct\w*|enleve\w*|captives?|ressortissants|workers"], None, '', None),
+    ('accusation', 3, [r"accus\w*", r"mercenar\w*|mercenaires?|coups?|destabili[sz]\w*|terroris\w*|arming|aggression|agression|recoloni[sz]\w*|attack\w*"],
+     r"sexual|corruption|rape|abuse|harcel\w*|fraud", '', None),
+    ('border_closed', 3, [r"clos(?:e|es|ed|ing|ure)|shuts?|ferme\w*|cierra\w*", r"border\w*|frontier\w*|frontiere\w*|frontera\w*"], r"reopen\w*|rouvr\w*|reabr\w*", '', None),
+    ('step_down', 2, [r"step down|resign|quit|hand over power|handover deadline|demission\w*", r"demand\w*|calls? (?:on|for)|urge\w*|ultimatum|deadline|exige\w*"], None, '', None),
     ('emergency', 3, [r"curfews?|state of emergency|martial law|couvre-feu|etat d.urgence|toque de queda|estado de (?:excepcion|emergencia|sitio)"], r"health emergency|snow|" + _NAT,
      'A curfew or state of emergency in {c} is in the news this week.', None),
     ('gang_violence', 3, [r"cartel\w*|narco\w*|gangs?|pandill\w*|maras?|organi[sz]ed crime|crimen organizado|sicari\w*", _KILL + '|' + _ATTACK + r"|violen\w*|shoot\w*|baland\w*|balacera\w*"], None,
@@ -180,8 +190,8 @@ _NOT_FOR = {'us': ('us_force', 'us_fuel_block', 'us_tariffs', 'us_sanctions', 'u
 _DOUBT = re.compile(r"\b(?:den(?:y|ies|ied)|shrugs? off|reject\w*|dismiss\w*|claims?|claimed|alleged\w*|allegations?|fact.?check|nie\b|dement\w*|niega\w*|rumou?r\w*|toughest period|without a gunshot|days without)\b")
 _MAYBE = re.compile(r"\b(?:could|would|might|may|if|fears?|risks?|warn\w*|threat\w*|menac\w*|amenaz\w*|tente\w*|plans?|drills?|exercise\w*|training|anniversar\w*|years ago|history|former combatants|rumou?r\w*|rumores)\b")
 _PAST = re.compile(r"\b(?:19\d\d|20[01]\d|202[0-5])\b")
-_ASKS = re.compile(r"\?\s*$|^(?:how|why|what|who|when|where|is|are|can|could|will|should|comment|pourquoi|que|por que|como)\b.*")
-_SKIP_OUTLET = re.compile(r"britannica|wikipedia|facebook|youtube|reddit|holiday hours|instagram|tiktok|bluesky|pinterest", re.I)
+_ASKS = re.compile(r"\?\s*$|^list:|^(?:how|why|what|who|when|where|is|are|can|could|will|should|comment|pourquoi|que|por que|como)\b.*")
+_SKIP_OUTLET = re.compile(r"britannica|wikipedia|facebook|youtube|reddit|holiday hours|instagram|tiktok|bluesky|pinterest|tasnim|press ?tv|fars news|mehr news|hispantv|sputnik|\brt\b|\btass\b|cgtn|xinhua|global times", re.I)
 _FEEDS = re.compile(r"^(?:googlenews|google news|gnews|gdelt|rss|newsapi|brave|bing|telegram|bluesky|reddit|unknown)\b", re.I)
 _SKIP_KEYS = {'voice_of_lane', 'voices', 'voice_of', 'spokes', 'spokes_written', 'outbound_spokes', 'convergence_panel', 'ripple', 'ripples', 'ripple_map',
               'historical_matches', 'level_explainer', 'milestones', 'hub_presence', 'rumint', 'foreign_shabaab_dropped', 'disaster_state', 'humanitarian_context'}
@@ -237,7 +247,7 @@ def outlet(item):
 
 def _saved(raw):
     """Every headline the tracker saved with its result, wherever it put them."""
-    out, seen = [], set()
+    out, seen = [], {}
 
     def walk(x, depth):
         if depth > 7 or len(out) > 600:
@@ -247,8 +257,10 @@ def _saved(raw):
             if t and len(t) > 14 and (x.get('url') or x.get('link') or x.get('source') or x.get('outlet')):
                 key = re.sub(r'\W+', '', _fold(_head(x)))[:80]
                 if key and key not in seen:
-                    seen.add(key)
-                    out.append(dict(x, title=t))
+                    seen[key] = dict(x, title=t, _papers={(outlet(x) or '?').lower()})
+                    out.append(seen[key])
+                elif key:
+                    seen[key]['_papers'].add((outlet(x) or '?').lower())
             for k, v in x.items():
                 if k not in _SKIP_KEYS and isinstance(v, (dict, list)):
                     walk(v, depth + 1)
@@ -283,9 +295,283 @@ def _about(slug, head):
     return not any(rx.search(head) for k, rx in _PLACE.items() if k not in (slug, 'us'))
 
 
+# ── The event, from the headline's own words ─────────────────────────────
+# Places a general reader can find: (words in the headline, how to say it).
+_AT = {
+    'burkina_faso': [(r"madeni", 'Mad\u00e9ni near Fada N\u2019Gourma'), (r"fada", 'Fada N\u2019Gourma'), (r"djibo", 'Djibo'), (r"ouagadougou", 'Ouagadougou'),
+                     (r"south-?east\w*|sud-est", 'south-eastern Burkina Faso'), (r"east\w*|\best\b", 'eastern Burkina Faso'), (r"north\w*|nord", 'northern Burkina Faso')],
+    'car': [(r"birao", 'Birao in the north-east'), (r"zemio", 'Zemio in the south-east'), (r"bangui", 'Bangui'), (r"bambari", 'Bambari'), (r"south-?east\w*|sud-est", 'the south-east')],
+    'cote_d_ivoire': [(r"abidjan", 'Abidjan'), (r"bouake", 'Bouak\u00e9'), (r"korhogo", 'Korhogo in the north'), (r"bouna", 'Bouna in the north-east')],
+    'drc': [(r"sange", 'Sange in South Kivu'), (r"uvira", 'Uvira in South Kivu'), (r"goma", 'Goma'), (r"bukavu", 'Bukavu'), (r"bunia", 'Bunia'), (r"beni", 'Beni'),
+            (r"mambasa", 'Mambasa in Ituri'), (r"ituri", 'Ituri'), (r"south kivu|sud-kivu", 'South Kivu'), (r"north kivu|nord-kivu", 'North Kivu'), (r"kinshasa", 'Kinshasa'),
+            (r"east\w*|\best\b", 'eastern Congo')],
+    'ghana': [(r"bunkpurugu", 'Bunkpurugu in the north-east'), (r"bawku", 'Bawku in the north'), (r"tamale", 'Tamale'), (r"accra", 'Accra'), (r"kumasi", 'Kumasi')],
+    'mali': [(r"tonka", 'Tonka in the north'), (r"kidal", 'Kidal in the north'), (r"gao", 'Gao in the north'), (r"segou", 'the S\u00e9gou region'), (r"timbuktu|tombouctou", 'Timbuktu'),
+             (r"bougouni", 'Bougouni in the south'), (r"kayes", 'Kayes in the west'), (r"bamako", 'Bamako')],
+    'mozambique': [(r"niassa", 'Niassa province'), (r"cabo delgado", 'Cabo Delgado in the north'), (r"nampula", 'Nampula in the north'), (r"palma", 'Palma'), (r"maputo", 'Maputo'),
+                   (r"north\w*", 'northern Mozambique')],
+    'niger': [(r"tillaberi", 'Tillab\u00e9ri in the west'), (r"diffa", 'Diffa in the south-east'), (r"tahoua", 'Tahoua'), (r"agadez", 'Agadez'), (r"niamey", 'Niamey')],
+    'rwanda': [(r"kigali", 'Kigali')],
+    'somalia': [(r"wajid", 'Wajid in the south-west'), (r"baidoa", 'Baidoa'), (r"mogadishu|\u0645\u0642\u062f\u064a\u0634\u0648", 'Mogadishu'), (r"kismayo", 'Kismayo'), (r"hiiraan", 'the Hiiraan region'),
+                (r"beledweyne", 'Beledweyne'), (r"bakool", 'the Bakool region'), (r"puntland", 'Puntland')],
+    'sudan': [(r"nyala|\u0646\u064a\u0627\u0644\u0627", 'Nyala (Darfur)'), (r"el[ -]?fasher|al-?fashir|\u0627\u0644\u0641\u0627\u0634\u0631", 'El Fasher (Darfur)'), (r"north darfur", 'North Darfur'), (r"darfur|\u062f\u0627\u0631\u0641\u0648\u0631", 'Darfur'),
+              (r"el[ -]?obeid|\u0627\u0644\u0623?\u0627?\u0628\u064a\u0636", 'El Obeid'), (r"damazin|\u0627\u0644\u062f\u0645\u0627\u0632\u064a\u0646", 'Damazin in the south-east'), (r"west kordofan|\u063a\u0631\u0628 \u0643\u0631\u062f\u0641\u0627\u0646", 'West Kordofan'),
+              (r"kordofan|\u0643\u0631\u062f\u0641\u0627\u0646", 'Kordofan'), (r"port sudan|\u0628\u0648\u0631\u062a\u0633\u0648\u062f\u0627\u0646", 'Port Sudan'), (r"khartoum|\u0627\u0644\u062e\u0631\u0637\u0648\u0645", 'Khartoum'), (r"blue nile", 'Blue Nile state')],
+    'mexico': [(r"sinaloa", 'Sinaloa'), (r"jalisco", 'Jalisco'), (r"michoacan", 'Michoac\u00e1n'), (r"tamaulipas", 'Tamaulipas'), (r"chiapas", 'Chiapas')],
+    'cuba': [(r"havana|habana", 'Havana')], 'peru': [(r"\blima\b", 'Lima')], 'bolivia': [(r"la paz", 'La Paz'), (r"santa cruz", 'Santa Cruz')],
+}
+_AT = {k: [(re.compile(('%s' if '\\u06' in rx and not re.search(r"[a-z]{4}", rx) else r"(?<!\w)(?:%s)") % rx), say) for rx, say in v] for k, v in _AT.items()}
+_LEADER = {'niger': (r"tiani", 'President Tiani'), 'mali': (r"goita", 'President Go\u00efta'), 'burkina_faso': (r"traore", 'President Traor\u00e9'),
+           'car': (r"touadera", 'President Touad\u00e9ra'), 'rwanda': (r"kagame", 'President Kagame'), 'drc': (r"tshisekedi|kinshasa", 'The Congolese government'),
+           'argentina': (r"milei", 'President Milei'), 'cuba': (r"diaz-?canel", 'President D\u00edaz-Canel'), 'venezuela': (r"delcy|rodriguez", 'President Delcy Rodr\u00edguez'),
+           'mexico': (r"sheinbaum", 'President Sheinbaum'), 'canada': (r"carney|ottawa", 'The Canadian government'), 'ghana': (r"mahama", 'President Mahama')}
+_LEADER = {k: (re.compile(rx), n) for k, (rx, n) in _LEADER.items()}
+_LANDS = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in (
+    (r"france|french|macron|paris", 'France'), (r"ukrain\w*", 'Ukraine'), (r"rwanda\w*|kigali", 'Rwanda'), (r"burundi\w*", 'Burundi'), (r"uganda\w*", 'Uganda'),
+    (r"ethiopi\w*", 'Ethiopia'), (r"algeri\w*", 'Algeria'), (r"nigeria\w*", 'Nigeria'), (r"benin\w*", 'Benin'), (r"uae|emirat\w*", 'the UAE'), (r"turk\w*", 'Turkey'),
+    (r"egypt\w*", 'Egypt'), (r"iran\w*", 'Iran'), (r"israel\w*", 'Israel'), (r"\bu\.?s\.?\b|washington|trump|united states|estados unidos|etats-unis", 'the US'),
+    (r"colombia\w*", 'Colombia'), (r"guyana\w*", 'Guyana'))]
+_NUMS = (r"\d{1,3}(?:[., ]\d{3})+|\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|"
+         r"dozens|des dizaines|dizaines|deux|trois|quatre|cinq|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|dois|doze|dezenas|hundreds|centaines|dos|tres|cuatro|cinco|doce|decenas")
+_WORDNUM = {'deux': 'two', 'trois': 'three', 'quatre': 'four', 'cinq': 'five', 'sept': 'seven', 'huit': 'eight', 'neuf': 'nine', 'dix': '10', 'onze': '11', 'douze': '12', 'quinze': '15',
+            'vingt': '20', 'trente': '30', 'quarante': '40', 'cinquante': '50', 'des dizaines': 'dozens of', 'dizaines': 'dozens of', 'dozens': 'dozens of', 'dezenas': 'dozens of',
+            'decenas': 'dozens of', 'hundreds': 'hundreds of', 'centaines': 'hundreds of', 'dois': 'two', 'doze': '12', 'dos': 'two', 'tres': 'three', 'cuatro': 'four', 'cinco': 'five', 'doce': '12',
+            'ten': '10', 'eleven': '11', 'twelve': '12', 'thirteen': '13', 'fourteen': '14', 'fifteen': '15', 'sixteen': '16', 'seventeen': '17', 'eighteen': '18', 'nineteen': '19', 'twenty': '20',
+            'thirty': '30', 'forty': '40', 'fifty': '50', 'sixty': '60'}
+_PEOPLE = [(r"civilians?|civils?|civiles|civis", 'civilians'), (r"soldiers?|troops|soldats?|militaires|soldados|militares", 'soldiers'), (r"worshippers?|fideles", 'churchgoers'), (r"christians?|chretiens?", 'Christians'),
+           (r"villagers?|villageois", 'villagers'), (r"miners?|mining workers|mineurs|workers", 'miners'), (r"fighters|combattants", 'fighters'), (r"militants?|terroristes?|terrorists?|insurgents?", 'militants')]
+_PEOPLE = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in _PEOPLE]
+_KILLN = re.compile(r"(?<!\w)(?:%s)(?!\w)" % _KILL)
+_ALEAST = r"(?:at least|au moins|pelo menos|al menos)"
+
+
+def _where(slug, h):
+    return next((say for rx, say in _AT.get(slug, ()) if rx.search(h)), '')
+
+
+def _toll(h):
+    """'at least 30 civilians' when the headline gives a number of dead, else ''."""
+    for rx in (r"(%s )?(?<![\w,.])(%s)(?: (?:de|of))?(?: [\w'-]+){0,5}? (?:%s)(?!\w)" % (_ALEAST, _NUMS, _KILL),
+               r"(?<!\w)(?:%s) (?:and (?:wound|injure)\w* )?(%s )?(?<![\w,.])(%s)(?!\w)(?: [\w'-]+){0,3}" % (_KILL, _ALEAST, _NUMS)):
+        m = re.search(rx, h)
+        if m and not re.search(r"abduct|kidnap|displac|deplac|flee|fuient", m.group(0)):
+            n = _WORDNUM.get(m.group(2), m.group(2)).replace(' ', ',')
+            if re.fullmatch(r"dozens,of|hundreds,of", n):
+                n = n.replace(',', ' ')
+            if n in ('1', 'one'):
+                return ''
+            who = next((name for prx, name in _PEOPLE if prx.search(m.group(0))), '') or next((name for prx, name in _PEOPLE[:5] if prx.search(h)), 'people')
+            return ('at least ' if m.group(1) else '') + n + ' ' + who
+    return ''
+
+
+def _up(t):
+    return t[:1].upper() + t[1:]
+
+
+def _did_it(slug, who, h, verbs):
+    """True only when the headline itself says this group did it: the group stands
+    before the verb, or right after "by" / "to" / "aux mains de". A group that is the
+    target, the accuser or only a speaker is never named as the one who acted."""
+    rx = next((rx.pattern for rx, n in _WHO.get(slug, ()) if n == who), '')
+    if not rx:
+        return False
+    if re.search(r"(?:\bby|\bto|\bpar|aux mains|hands of)(?: (?:the|de|des|du|les|l.|d.))?(?: [\w-]+){0,2}? ?" + rx, h):
+        return True
+    if re.search(r"(?<!\w)(?:accus\w*|blam\w*|den(?:y|ies|ied)|dement\w*|condemn\w*|condamn\w*)", h):
+        return False
+    if re.search(r"(?:attaques?|avancee|offensives?|pression|blocus|progression)(?: [\w-]+){0,3} (?:de la|du|des|de l.|d.)(?: [\w-]+){0,2}? ?" + rx, h):
+        return True
+    m = re.search(rx + r"(?P<gap>.{0,45}?)(?<!\w)(?:%s)(?!\w)(?P<after>.{0,8})" % verbs, h)
+    return bool(m) and not re.search(r"(?<!\w)(?:say|says|said|army|armee|troops|forces|military|fama|fardc|saf|were|was|are|target\w*|suspects?|militants? (?:killed|dead)|fighters (?:killed|dead))(?!\w)", m.group('gap')) \
+        and not re.match(r" (?:in|by)\b", m.group('after'))
+
+
+def _event(rule, slug, h, who, country):
+    """One plain sentence with who, what and where, or '' when the headline does not
+    give enough. Every slot comes from this headline."""
+    at = _where(slug, h)
+    spot = ' in ' + (at or country)
+    if rule in ('deadly_attack', 'airstrikes', 'attack', 'gang_violence', 'abduction') and re.search(r"found dead|bodies found|retrouves? morts", h) and re.search(r"abduct|kidnap|enlev", h) and _toll(h):
+        return _up(_toll(h)) + ' abducted' + (' from a church' if re.search(r"church|eglise|igreja", h) else '') + spot + ' were found dead this week.' \
+            if at else ''
+    if rule in ('deadly_attack', 'airstrikes', 'attack', 'gang_violence'):
+        if re.search(r"\bun (?:experts?|report|panel)|took part in", h):        # a report on older attacks
+            return ''
+        toll = _toll(h)
+        if re.search(r"(?:army|armed forces|forces|armee|military|troops)\b.{0,60}\b(?:strikes?|hit|frappe\w*)\b.{0,30}(?:bases?|positions?|hideouts?|camps?)", h) and re.search(r"militant\w*|jihad\w*|terror\w*|jnim|shabaab|rebel\w*", h):
+            return 'The army struck militant bases in ' + (at or country) + ' this week.'
+        if who and not _did_it(slug, who, h, _KILL + '|' + _ATTACK):
+            who = ''
+        strike = re.search(r"drones?|air ?strikes?|frappes?|bombard\w*|shelling|\u0642\u0635\u0641|\u0645\u0633\u064a\u0631", h)
+        army = re.search(r"(?<!\w)(?:army|armed forces|armee|military|ejercito|exercito|fama)(?!\w)", h)
+        if strike:
+            by = 'The army\u2019s ' if army and re.search(r"army\w* .{0,30}(?:strikes?|drones?)|(?:strikes?|drones?).{0,20} army", h) else ''
+            kind = 'drone strikes' if re.search(r"drones?", h) else 'strikes'
+            if re.search(r"camp", h) and re.search(r"displace\w*|refugee", h) and toll:
+                spot = ' at a camp for displaced people in ' + (at or country)
+            if toll:
+                return _up((by + kind).strip()) + ' killed ' + toll + spot + ' this week.'
+            if army:
+                return 'The army hit militants with air strikes' + spot + ' this week.' if re.search(r"militant\w*|jihad\w*|terror\w*|jnim", h) else 'The army launched air strikes' + spot + ' this week.'
+            return ''
+        if toll and re.search(r"(?:militants|fighters)$", toll):
+            return _up(toll) + ' were killed' + spot + ' this week.'
+        if toll:
+            did = who or ('armed men' if re.search(r"armed men|gunmen|hommes armes|homens armados", h) else 'gangs' if rule == 'gang_violence' else
+                          'Islamist fighters' if re.search(r"islamist\w*|jihad\w*|djihad\w*", h) else 'attackers')
+            if re.search(r"found dead|bodies", h):
+                return _up(toll) + ' were found dead' + spot + ' this week.'
+            return _up(did) + ' killed ' + toll + spot + ' this week.'
+        if at and not re.search(r"(?<!\w)(?:repel\w*|foil\w*|repouss\w*|thwart\w*|accus\w*|blam\w*)", h) and (who or re.search(r"terrorist\w*|jihad\w*|militant\w*|gunmen|rebel\w*", h)):
+            return _up(who or 'armed militants') + ' attacked ' + at + ' this week.'
+        return ''
+    if rule == 'changed_hands':
+        named = who or ('regional forces' if re.search(r"regional forces|anti-gov\w* forces|laftagareen", h) else '')
+        by_army = re.search(r"(?<!\w)(?:army|armee|troops|government forces)(?!\w).{0,40}(?:tak\w*|took|captur\w*|seiz\w*|retak\w*|recaptur\w*)", h)
+        if by_army and at:
+            return 'The army says it took ' + at + ' this week.'
+        if named == who and not _did_it(slug, who, h, r"captur\w*|seiz\w*|overr\w*|take\w*|took|pren\w*|s.empare\w*"):
+            return 'Reports say ' + at + ' changed hands this week.' if at else ''
+        if named:
+            return 'Reports say ' + named + ' took ' + (at or 'a town') + ' this week.'
+        return ''
+    if rule == 'fighting':
+        push = who and _did_it(slug, who, h, r"push\w*|advanc\w*|avanc\w*|tentent|offensives?|approach\w*|poursui\w*|launch\w*|threat\w*")
+        if push and at and re.search(r"offensive\w*|avancee|advanc\w*|push\w*|tentent|vers|toward\w*|approach\w*|pression", h):
+            return _up(who) + ' pushed toward ' + at + ' this week.'
+        if who and at and re.search(r"army|armee|troops|soldiers|fardc|fama|forces", h):
+            return 'The army and ' + who + ' fought in ' + at + ' this week.'
+        if slug == 'sudan' and at:
+            return 'There was fighting in ' + at + ' this week.'
+        return 'Fighting broke out in ' + at + ' this week.' if at else ''
+    if rule == 'abduction':
+        m = re.search(r"(?:abduct\w*|kidnap\w*|enlev\w*) (?:%s )?(%s)" % (_ALEAST, _NUMS), h) or re.search(r"(%s)(?: [\w'-]+){0,3} (?:abducted|kidnapped|enleves|secuestrad\w*)" % _NUMS, h)
+        n = _WORDNUM.get(m.group(1), m.group(1)) if m else ''
+        who_l = next((name for prx, name in _PEOPLE if prx.search(h)), 'people')
+        church = ' from a church' if re.search(r"church|eglise|igreja", h) else ''
+        return 'Attackers abducted ' + ((n + ' ') if n else '') + who_l + church + spot + ' this week.' if (n or church or at) else ''
+    if rule == 'freed':
+        m = re.search(r"(?<!\w)(\d+)(?!\w)", h)
+        cn = 'Chinese ' if re.search(r"chin(?:ese|ois\w*)", h) else ''
+        if re.search(r"(?:army|armee|military|forces|fama).{0,60}(?:rescu\w*|free\w*|liber\w*|annonce)|(?:liber\w*).{0,60}(?:fama|armee)", h) and m:
+            return 'The army says it freed ' + m.group(1) + ' ' + cn + 'hostages this week.'
+        return ''
+    if rule == 'blockade':
+        if re.search(r"(?<!\w)(?:break\w*|broke\w*|lift\w*|end(?:s|ed)?|leve\w*|fin d\w+|bris\w*)(?!\w)", h) or who and not _did_it(slug, who, h, _BLOCK):
+            return ''
+        return _up(who) + ' kept ' + at + ' under blockade this week.' if who and at else 'Roadblocks cut routes' + spot + ' this week.' if re.search(r"road ?blocks?|bloqueos", h) else ''
+    if rule == 'emergency':
+        what = 'a curfew' if re.search(r"curfew|couvre-feu|toque de queda", h) else 'a state of emergency' if re.search(r"emergency|urgence|excepcion|emergencia|sitio", h) else 'martial law'
+        why = ' after gunfire' if re.search(r"gunshots?|gunfire|shooting", h) else ' after clashes' if re.search(r"clash\w*|violence", h) else ''
+        return 'The government set ' + what + spot + why + ' this week.' if re.search(r"impos\w*|declar\w*|decret\w*|set|goes under|placed|instaur\w*|extend\w*|renew\w*", h) else ''
+    if rule == 'us_sanctions':
+        threat = re.search(r"(?:%s)\W{0,3} (?:threat\w*|warns?|menac\w*|amenaz\w*)" % _US, h)
+        over = ' over a deal with Iran' if re.search(r"iran", h) and re.search(r"deal|accord|pact|acuerdo", h) else ' over its ties with Iran' if re.search(r"iran", h) else ' over its ties with Russia' if re.search(r"russi", h) else ''
+        if re.search(r"threat\w*|warn\w*|menac\w*|amenaz\w*", h) and (re.search(r"sanction\w*", h) or over):
+            return 'The US threatened ' + country + (' with sanctions' if re.search(r"sanction", h) else '') + over + ' this week.' if threat else ''
+        if re.search(r"(?:^|exclusive: )(?:the )?(?:%s|treasury|trump administration)\W{0,3} (?:%s )?(?:impos\w*|slap\w*|announc\w*|sanctions?|hits?)" % (_US, _US), h) and re.search(r"sanction", h):
+            return 'The US put sanctions on people or companies tied to ' + country + ' this week.'
+        return ''
+    if rule == 'us_tariffs':
+        return 'The US threatened new tariffs on ' + country + ' this week.' if re.search(r"threat\w*|amenaz\w*|warn\w*", h) else ''
+    if rule == 'accusation':
+        lead = _LEADER.get(slug)
+        if not lead or not lead[0].search(h.split('accus')[0]):
+            return ''
+        tail = h.split('accus', 1)[1]
+        whom = [n for rx, n in _LANDS if rx.search(tail) and _C[slug][0] != n]
+        if not whom:
+            return ''
+        of = (' of backing mercenaries' if re.search(r"mercen", tail) else ' of trying to overthrow the government' if re.search(r"coups?", tail) else
+              ' of supporting terrorism' if re.search(r"terror", tail) else ' of trying to destabilize the region' if re.search(r"destab", tail) else
+              ' of aggression' if re.search(r"agress|aggress", tail) else '')
+        if not of:
+            return ''
+        return lead[1] + ' accused ' + (whom[0] if len(whom) == 1 else ', '.join(whom[:-1]) + ' and ' + whom[-1]) + of + ' this week.'
+    if rule == 'border_closed':
+        head = re.split(r"clos|shut|ferme|cierra", h)[0]
+        by = next((n for rx, n in _LANDS if rx.search(head) and n != _C[slug][0]), '')
+        return _up(by) + ' closed ' + ('part of ' if re.search(r"part|partie", h) else '') + 'its border with ' + country + ' this week.' if by else ''
+    if rule == 'step_down':
+        if slug == 'somalia' and re.search(r"puntland", h) and re.search(r"jub+aland", h):
+            return 'Two regions, Puntland and Jubaland, told the president to step down by the end of December.' if re.search(r"end of december|deadline", h) else 'Two regions, Puntland and Jubaland, told the president to step down.'
+        return ''
+    if rule == 'displaced':
+        m = re.search(r"(?<![\w,.])(\d{1,3}(?:[,. ]\d{3})+|\d{1,3},?000s|milliers|thousands|tens of thousands|dizaines de milliers)", h)
+        n = {'milliers': 'thousands of', 'thousands': 'thousands of', 'tens of thousands': 'tens of thousands of', 'dizaines de milliers': 'tens of thousands of', '10,000s': 'tens of thousands of'}.get(m.group(1), m.group(1).replace(' ', ',')) if m else ''
+        return 'Violence drove ' + n + ' people from their homes' + spot + ' this week.' if n and re.search(r"flee\w*|fled|fuy|fui|attack\w*|attaqu\w*|violen\w*|combats|fighting", h) else ''
+    if rule == 'troops':
+        lead = _LEADER.get(slug)
+        if lead and lead[0].search(h) and re.search(r"recruits?|recrues", h):
+            return lead[1] + ' sent new recruits to face a rebel threat this week.' if re.search(r"rebel\w*", h) else lead[1] + ' sent out new recruits this week.'
+        return ''
+    if rule == 'territory' and slug == 'argentina':
+        return 'President Milei said close ties with the US will help Argentina recover the Falklands.' if re.search(r"milei", h) and re.search(r"trump|\bu\.?s\b|washington|eeuu", h) and re.search(r"recover|recuper", h) else ''
+    if rule == 'removal' and slug == 'cote_d_ivoire':
+        return _THIAM if re.search(r"thiam", h) else ''
+    if rule == 'us_force' and slug == 'cuba':
+        if re.search(r"rumou?r\w*|rumores", h):
+            return 'Rumors of a US attack on Cuba spread this week.'
+        if re.search(r"mass\w*|gather\w*|near cuba|warships?|carrier|cerca de cuba", h):
+            return 'Reports say US forces are gathering near Cuba.'
+        return ''
+    if rule == 'coup':
+        return ''
+    if rule == 'ebola':
+        return 'The Ebola outbreak in the DR Congo had its deadliest week.' if re.search(r"deadliest week", h) else ''
+    return ''
+
+
+_BLOCK = r"blockad\w*|besieg\w*|siege|blocus|encercl\w*|bloque\w*"
+_THIAM = 'A court canceled the election of Tidjane Thiam as head of the main opposition party.'
+# A clear event that fits no pattern above: (words that must all be there, sentence).
+_EXACT = {
+    'cote_d_ivoire': [([r"thiam", r"invalid\w*|annul\w*|perd la presidence|loses?|ousted|removed", r"justice|court|election|presidence|tribunal"], _THIAM)],
+    'us': [([r"no kings", r"protest\w*|rall(?:y|ies)|march\w*"], '\u2018No Kings\u2019 protesters rallied against President Trump this week.')],
+    'rwanda': [([r"rwanda", r"challenge", r"eu sanctions"], 'Rwanda said it will fight EU sanctions on its mines minister in court.')],
+}
+_EXACT = {k: [([re.compile(x) for x in rxs], say) for rxs, say in v] for k, v in _EXACT.items()}
+
+
+def _setters(raw, level):
+    """The headlines the tracker itself marked as setting this level: the worst report
+    on a front, and the reports behind a pattern of threats."""
+    out = set()
+
+    def walk(x, depth):
+        if depth > 5:
+            return
+        if isinstance(x, dict):
+            if isinstance(x.get('worst'), dict) and x.get('level') == level:
+                out.add(_fold(_head(x['worst'])))
+            for k, v in x.items():
+                if k == 'threat_pattern' and isinstance(v, dict) and v.get('level') == level:
+                    out.update(_fold(_head(t)) for t in v.get('threats') or [])
+                elif k not in _SKIP_KEYS and isinstance(v, (dict, list)):
+                    walk(v, depth + 1)
+        elif isinstance(x, list):
+            for v in x[:40]:
+                walk(v, depth + 1)
+    walk(raw, 0)
+    out.discard('')
+    return out
+
+
+def _count(h):
+    """How many dead the headline gives, to put the gravest report first. A count of dead
+    fighters is one side's claim, so it does not lead."""
+    if re.search(r"(?:militants|fighters)$", _toll(h)):
+        return 0
+    m = re.search(r"\d[\d,]*", _toll(h).replace('dozens of', '24').replace('hundreds of', '200'))
+    small = {'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9}
+    return int(m.group(0).replace(',', '')) if m else next((n for w, n in small.items() if w in _toll(h).split()), 0)
+
+
 def _find(slug, raw, level):
-    """(rule, sentence, headlines) that best explains the level, or None."""
-    groups = {}
+    """{'rule', 'say', 'item', 'more'} for the event that best explains the level, or
+    None. 'say' is '' when the headline is clear but no sentence pattern fits it."""
+    country, rows, setters = _C[slug][0], [], _setters(raw, level)
     for a in _saved(raw):
         paper = outlet(a)
         if _SKIP_OUTLET.search(paper or '') or _s(a.get('voice')) or _old(a):
@@ -293,35 +579,54 @@ def _find(slug, raw, level):
         h = _fold(_head(a))
         if _ASKS.search(h) or _PAST.search(h) or not _about(slug, h):
             continue
-        for rule, strength, needs, no, say, say_who in _RULES:
+        exact = next((say for rxs, say in _EXACT.get(slug, ()) if all(rx.search(h) for rx in rxs)), '')
+        for rule, strength, needs, no, _say, _say_who in _RULES:
             if slug not in _ONLY.get(rule, (slug,)) or rule in _NOT_FOR.get(slug, ()):
                 continue
             if no and no.search(h) or not all(rx.search(h) for rx in needs):
                 continue
             if strength >= 4 and rule != 'us_force' and _MAYBE.search(h):
                 continue
-            who = next((n for rx, n in _WHO.get(slug, ()) if rx.search(h)), '') if say_who else ''
-            g = groups.setdefault(rule, {'s': strength, 'say': say, 'who': say_who, 'papers': {}, 'names': {}, 'arts': []})
-            g['papers'].setdefault((paper or '?').lower(), a)
-            g['arts'].append((a, who, bool(_DOUBT.search(h)), bool(_PLACE[slug].search(h))))
-            if who:
-                g['names'][who] = g['names'].get(who, 0) + 1
-    if not groups:
+            who = next((n for rx, n in _WHO.get(slug, ()) if rx.search(h)), '')
+            rows.append({'a': a, 'h': h, 'papers': set(a.get('_papers') or ()), 'set': _fold(_head(a)) in setters, 'rule': rule, 's': strength, 'who': who, 'at': _where(slug, h),
+                         'doubt': bool(_DOUBT.search(h)), 'named': bool(_PLACE[slug].search(h)), 'lang': bool(_language(a)), 'exact': ''})
+        if exact:
+            rows.append({'a': a, 'h': h, 'papers': set(a.get('_papers') or ()), 'set': _fold(_head(a)) in setters, 'rule': 'exact:' + exact, 's': 2, 'who': '', 'at': '',
+                         'doubt': False, 'named': True, 'lang': bool(_language(a)), 'exact': exact})
+    if not rows:
         return None
+    # One outlet's word is not enough to name an armed group.
+    heard = {}
+    for x in rows:
+        if x['who'] and not x['doubt']:
+            heard.setdefault(x['who'], set()).update(x['papers'])
+    for x in rows:
+        who = x['who'] if len(heard.get(x['who'], ())) >= 2 else ''
+        x['say'] = x['exact'] or _event(x['rule'], slug, x['h'], who, country)
+    # Outlets that carry the same event: the same rule, or a report of violence that names the same place.
+    for x in rows:
+        same = {p for y in rows for p in y['papers'] if not y['doubt'] and (y['rule'] == x['rule'] or (x['at'] and y['at'] == x['at'] and y['s'] >= 3 and x['s'] >= 3))}
+        x['n'] = len(same)
+        if x['rule'] == 'changed_hands' and x['n'] < 2:         # one paper alone does not move a town
+            x['say'] = ''
+    real = [x for x in rows if x['s'] > 0]
+    if not real:
+        x = min(rows, key=lambda x: (x['doubt'], not x['named'], -x['n'], x['lang'], _ORDER.get(x['rule'], 99)))
+        return {'rule': x['rule'], 's': 0, 'say': '', 'item': x['a'], 'more': ''}
 
-    def rank(kv):
-        rule, g = kv
-        sure = [x for x in g['arts'] if not x[2]]
-        n = len({(outlet(x[0]) or '?').lower() for x in sure})
-        two = -min(2, n)
-        return (g['s'] == 0, not sure, two, -g['s'], -n, _ORDER[rule]) if level <= 2 else (g['s'] == 0, not sure, -g['s'], two, -n, _ORDER[rule])
-    rule, g = min(groups.items(), key=rank)
-    who = max(g['names'], key=g['names'].get) if g['names'] else ''
-    arts = sorted(g['arts'], key=lambda x: (x[2], bool(who) and x[1] != who, not x[3], bool(_language(x[0])), not outlet(x[0]), len(_head(x[0])) > 130))
-    named = {(outlet(x[0]) or '?').lower() for x in g['arts'] if x[1] == who and not x[2]} if who else ()
-    if who and (arts[0][1] != who or len(named) < 2):               # one outlet's word is not enough to name a group
-        who = ''
-    return rule, (g['who'] if who else g['say']).format(c=_C[slug][0], who=who, land=_LAND.get(slug, '')), [x[0] for x in arts]
+    def rank(x):
+        said, two = not x['say'], -min(2, x['n'])
+        tail = (-min(x['n'], 3), not x['at'], -_count(x['h']) if x['s'] >= 4 else 0, _ORDER.get(x['rule'], 99), x['lang'], not x['named'], len(x['h']) > 130)
+        if level <= 2:
+            return (x['doubt'], said, not x['set'], -x['s'] if x['s'] >= 4 else 0, two, -x['s']) + tail
+        return (x['doubt'], said, two, not x['set'], -x['s']) + tail
+    best = min(real, key=rank)
+    more = ''
+    if best['say'] and level >= 3:
+        others = [x for x in real if x['say'] and x['say'] != best['say'] and x['rule'] != best['rule'] and x['s'] >= 3 and x['n'] >= 2 and not x['doubt']
+                  and x['a'] is not best['a'] and not (x['at'] and x['at'] == best['at'])]
+        more = min(others, key=rank)['say'] if others else ''
+    return {'rule': best['rule'], 's': best['s'], 'say': best['say'], 'item': best['a'], 'more': more}
 
 
 def _language(item):
@@ -380,7 +685,7 @@ def _build(theatre, raw, level, name):
         ex = raw['level_explainer']
         return {'level': level, 'label': word, 'lead': old[0], 'reason': old[1], 'source': '', 'headline': _s(ex.get('headline')),
                 'outlet': _s(ex.get('outlet')), 'url': '', 'text': ' '.join(x for x in old if x)}
-    reason, item = '', None
+    reason, item, quote = '', None, False
     if level == 0:
         reason = 'No report shows pressure above normal this week.'
     else:
@@ -392,14 +697,23 @@ def _build(theatre, raw, level, name):
         elif theatre in _C:
             found = _find(theatre, raw, level)
             if found:
-                reason, item = found[1], found[2][0]
-    if not reason:
+                item = found['item']
+                if found['say']:
+                    reason = ' '.join(x for x in (found['say'], found['more']) if x)
+                elif found['s'] > 0:
+                    quote = True
+                else:
+                    reason, quote = 'No new act or threat stands out this week.', True
+    if not reason and not quote:
         reason = ('Reports show talk, but no new threat or act this week.' if level == 1 else
-                  'This week\u2019s reports together set the level. No single event stands out.')
+                  'No new act or threat stands out this week.')
     head = _cut(_head(item).strip()) if item else ''
     paper = outlet(item) if item else ''
     tag = ', '.join(x for x in (paper, ('in ' + _language(item)) if item and _language(item) else '') if x)
     source = 'Source: \u201c%s\u201d%s.' % (head, ' (%s)' % tag if tag else '') if head else ''
+    if quote:
+        reason = (reason + ' The top story: ' if reason else 'The main report this week: ') + '\u201c%s\u201d%s.' % (head, ' (%s)' % tag if tag else '')
+        source = ''
     url = _s(item.get('url') or item.get('link')) if item else ''
     return {'level': level, 'label': word, 'lead': lead, 'reason': reason, 'source': source, 'headline': head,
             'outlet': paper, 'url': url if url.startswith('https://') else '',
