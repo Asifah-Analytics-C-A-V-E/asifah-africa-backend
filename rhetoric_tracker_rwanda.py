@@ -1134,7 +1134,8 @@ def front_ladder(articles):
     return {'level': level, 'raw_max': raw_max,
             'outlets_at_level': len({s for r, s, _ in rated if r >= level}),
             'held_by_two_outlet_rule': raw_max >= 3 and level < raw_max,
-            'worst': {'title': worst.get('title', ''), 'url': worst.get('url', ''), 'source': worst.get('source', '')}}
+            'worst': {'title': worst.get('title', ''), 'url': worst.get('url', ''), 'source': worst.get('source', '')},
+            'top_articles': tracker_discipline.setter(level, worst)}
 
 
 def actor_alert_level(score, baseline):

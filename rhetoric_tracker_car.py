@@ -1030,6 +1030,7 @@ def front_ladder(articles):
         'held_by_two_outlet_rule': raw_max >= 3 and level < raw_max,
         'worst': {'title': worst.get('title', ''), 'url': worst.get('url', ''),
                   'source': worst.get('source', '')},
+        'top_articles': tracker_discipline.setter(level, worst),
     }
 
 

@@ -142,6 +142,26 @@ def lit_ripples(ripples, actor_results, lit_level=3):
     return out
 
 
+# Dec 26 2026: THE REASON NAMES THE EVENT. The page's top line quotes the first story of
+# the hottest thread (level_gate._best_headline). A front kept its story where that rule
+# does not look, so Niger's L4 quoted an army chief's visit.
+def setter(level, worst):
+    """The story that set a front's level, in the shape the reason rule reads. Below L3
+    the front did not set a level, so it gives none."""
+    if (level or 0) < 3 or not worst:
+        return []
+    return [{'title': worst.get('title', ''), 'url': worst.get('url', ''), 'source': worst.get('source', '')}]
+
+
+def setter_first(actor_results):
+    """Put the story that took an actor to its level (L3+) first in that actor's list."""
+    for ar in (actor_results or {}).values():
+        lv, arts = ar.get('escalation_level') or 0, ar.get('top_articles') or []
+        hit = next((a for a in arts if (a.get('escalation_level') or 0) >= lv), None) if lv >= 3 else None
+        if hit:
+            ar['top_articles'] = [hit] + [a for a in arts if a is not hit]
+
+
 def split_voice(articles, extra_voice=None):
     """(scoring_pool, voice_of_items) -- the voice-of split alone, for trackers that run their own recency gate."""
     voices = dict(VOICE_OF_DEFAULT)
