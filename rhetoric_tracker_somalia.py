@@ -1849,7 +1849,7 @@ def run_somalia_rhetoric_scan(days=3):
     # raw level stays in result['level_gate'].
     try:
         import level_gate
-        result = level_gate.apply(result, 'somalia', ladder=ESCALATION_LEVELS)
+        result = level_gate.apply(result, 'somalia', ladder=ESCALATION_LEVELS, articles=articles)
         # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
         import threat_pairs
         result = threat_pairs.apply(result, 'somalia', articles, ladder=ESCALATION_LEVELS)
