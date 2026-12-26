@@ -68,7 +68,7 @@ the higher, each capped at its own theatre level.
 import time
 from datetime import datetime, timezone
 
-MATRIX_VERSION = '1.2.0'
+MATRIX_VERSION = '1.3.0'   # Dec 26 2026: Nigeria (8 pairs)
 CACHE_KEY = 'actor_matrix:africa:latest'
 PREV_KEY = 'actor_matrix:africa:previous_levels'
 CACHE_SEC = 15 * 60
@@ -81,6 +81,7 @@ KIND_LABELS = {'offensive': 'Armed group → state', 'counter': 'Hitting back',
 SD, SO, ML, BF = '🇸🇩', '🇸🇴', '🇲🇱', '🇧🇫'
 RU, AE, US, TR, TD, SS, LY = '🇷🇺', '🇦🇪', '🇺🇸', '🇹🇷', '🇹🇩', '🇸🇸', '🇱🇾'
 CF, CD, RW, MZ, CI, GH = '🇨🇫', '🇨🇩', '🇷🇼', '🇲🇿', '🇨🇮', '🇬🇭'
+NG, CN = '🇳🇬', '🇨🇳'
 UG, BI, TZ = '🇺🇬', '🇧🇮', '🇹🇿'
 GROUP = '🏴'
 
@@ -238,6 +239,24 @@ PAIRS = [
        note='Communal, not jihadist; the Ghana tracker caps this ladder at L4.'),
     _P('gaf>north', 'counter', 'Ghana Armed Forces & police', GH, 'Northern violence (jihadist & Bawku)', GROUP, ['ghana'],
        [('summary', 'ghana', 'gaf_security')], 'ghana'),
+
+    # ---------------- NIGERIA ----------------
+    _P('iswap>nigeria', 'offensive', 'ISWAP (Islamic State)', GROUP, 'Nigerian army & towns (north-east)', NG, ['nigeria'],
+       [('front', 'nigeria', 'iswap')], 'nigeria', note='Only reports that name ISWAP and not Boko Haram.'),
+    _P('boko>nigeria', 'offensive', 'Boko Haram (JAS)', GROUP, 'Nigerian army & towns (north-east)', NG, ['nigeria'],
+       [('front', 'nigeria', 'boko_haram')], 'nigeria', note='A rival of ISWAP, not part of the Islamic State.'),
+    _P('gangs>nigeria', 'offensive', 'North-west gangs & Lakurawa', GROUP, 'Villages and roads (north-west)', NG, ['nigeria'],
+       [('front', 'nigeria', 'bandits')], 'nigeria'),
+    _P('middlebelt>nigeria', 'offensive', 'Middle Belt militias', GROUP, 'Farming towns (Plateau, Benue)', NG, ['nigeria'],
+       [('front', 'nigeria', 'middle_belt')], 'nigeria', note='Land and faith, not jihad.'),
+    _P('us>nigeria', 'patron', 'United States', US, 'Nigerian government', NG, ['nigeria'],
+       [('summary', 'nigeria', 'us')], 'nigeria', note='Support or pressure: the tracker page says which.'),
+    _P('china>nigeria', 'patron', 'China', CN, 'Nigerian ports, rail & lithium', NG, ['nigeria'],
+       [('summary', 'nigeria', 'china')], 'nigeria'),
+    _P('nigeria>chad', 'spillover', 'The Lake Chad war', GROUP, 'Chad', TD, ['nigeria', 'chad'],
+       [('summary', 'nigeria', 'chad')], 'nigeria', note='Context: it does not lift Nigeria.'),
+    _P('sahel>nigeria', 'spillover', 'The Sahel war (Niger border)', GROUP, 'North-west Nigeria', NG, ['nigeria', 'niger'],
+       [('summary', 'nigeria', 'niger')], 'nigeria', note='Context: it does not lift Nigeria.'),
 ]
 
 CARD_ALIASES = {'burkina': 'burkina_faso', 'south-sudan': 'south_sudan', 'central_african_republic': 'car',

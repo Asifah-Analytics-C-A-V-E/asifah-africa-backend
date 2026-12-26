@@ -9,9 +9,22 @@ tracker has already fetched.
 `why` is shown to the reader under the headline. Facts checked 24 December
 2026; a line that names a date should be read again when it ages.
 """
+import re
+
 import us_spokes
 
+# Nigeria is not in the shared reader's word list yet. Its words are added here, for its
+# own line only: no other country's line reads them. Niger State and the Niger Delta are
+# in Nigeria; the country Niger is not.
+us_spokes._LOCAL_HOME.setdefault('nigeria', re.compile(
+    r"\bnigerians?\b|\bnigeria\b|\babuja\b|\btinubu\b|\blagos\b|\bborno\b|\bsokoto\b|\bzamfara\b|\bboko haram\b|\biswap\b", re.I))
+
 COUNTRIES = {
+    'nigeria': {
+        'node_class': 'security_partner', 'alongside': True,
+        'why': ('The US hits Islamic State targets in Nigeria with the government\u2019s consent and shares intelligence. It also presses '
+                'Nigeria over attacks on Christians, and US law ties part of the aid to that.'),
+    },
     'somalia': {
         'node_class': 'joint_operations', 'alongside': True,
         'why': ('The US has reported more than 100 air strikes in Somalia in 2026, made alongside the government against '
