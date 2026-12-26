@@ -61,7 +61,7 @@ CROSS-TRACKER READS (compound risk layer):
 
 Endpoint: GET /api/rhetoric/sudan
 """
-SUDAN_TRACKER_VERSION = '1.2.0'
+SUDAN_TRACKER_VERSION = '1.3.0'   # Dec 26 2026: L4 holds while the war goes on (war_floor.py)
 
 # ── v1.2.0 (6 Dec 2026): ripple chains -- static, dated, never scored ──
 RIPPLES_AS_OF = '2026-12-06'
@@ -2103,6 +2103,15 @@ def run_sudan_rhetoric_scan(days=3):
         'disclaimer': 'This composite is a CONVERGENCE indicator, NOT a probability of action.',
     }
 
+    # Dec 26 2026, Rachel: hold Sudan at L4 while its war goes on, like Ukraine
+    # (war_floor.py: until a multi-reported truce and 7 quiet days, then L3).
+    _floor, _floor_reason = 4, 'the war between the army and the RSF goes on'
+    try:
+        import war_floor
+        _floor, _floor_reason, result['war_floor'] = war_floor.state('sudan', articles, _redis_get, _redis_set)
+    except Exception as _wf_err:
+        print("[Sudan Rhetoric] war floor check skipped, L4 holds: %s" % str(_wf_err)[:80])
+
     # ── Corpus + actor baselines ──
     _update_corpus_baseline(len(articles))
     baselines = _update_actor_baselines(actor_results)
@@ -2152,7 +2161,8 @@ def run_sudan_rhetoric_scan(days=3):
         'reason': ('The war ladder reached L5 on two or more outlets (a city falls, an offensive on a new region, or '
                    'a mass atrocity).' if _kin >= 5 else
                    'No L5. For Sudan, L5 needs a city falling, a new offensive or a mass atrocity reported by two or '
-                   'more outlets. The war is long-running (since April 2023): its tempo alone is L3-L4. Patrons, the '
+                   'more outlets. The war is long-running (since April 2023): it holds L4 until a truce holds for 7 quiet '
+                   'days, and its tempo alone does not pass L4. Patrons, the '
                    'Port Sudan base talks, the UAE axis and the Libya route stop at L4.')}
     result['standing_fronts'] = ['saf_rsf_war']
     result['voice_of_lane'] = {'label': 'Voice of Moscow -- watched, never scored', 'items': _voice_of,
@@ -2175,7 +2185,7 @@ def run_sudan_rhetoric_scan(days=3):
     # raw level stays in result['level_gate'].
     try:
         import level_gate
-        result = level_gate.apply(result, 'sudan', ladder=ESCALATION_LEVELS)
+        result = level_gate.apply(result, 'sudan', ladder=ESCALATION_LEVELS, floor=_floor, floor_reason=_floor_reason)
         # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
         import threat_pairs
         result = threat_pairs.apply(result, 'sudan', articles, ladder=ESCALATION_LEVELS)

@@ -14,8 +14,10 @@ THE UNASKED QUESTION
 THE THREE DIFFERENCES FROM COTE D'IVOIRE
     1. TWO LADDERS IN THE NORTH, KEPT APART. Bawku is a decades-old chieftaincy
        dispute (Kusasi / Mamprusi), not the Sahel war. COMMUNAL violence (Bawku
-       and other chieftaincy or land clashes) has its own ladder, capped at L4,
-       and NEVER feeds the shared coast-reached signal. The JIHADIST ladder
+       and other chieftaincy or land clashes) has its own ladder, capped at L3
+       (Rachel, Dec 26 2026: these clashes are local; an attack with no feud
+       named can still read L4), and NEVER feeds the shared coast-reached
+       signal. The JIHADIST ladder
        (JNIM / IS Sahel named in a northern Ghana story) is the only route to
        L5 and to "coast reached". The alarm is where they MEET: a jihadist group
        named inside a Bawku story -- the Burkina pattern, where JNIM grew by
@@ -81,7 +83,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print("[Ghana Rhetoric] feedparser unavailable -- RSS disabled")
 
-MODULE_VERSION = '1.0.1'   # Dec 6 2026 (b): Burkina Faso's coast-edge read feeds the northern frontier (pressure next door, labelled). 1.0.0 Dec 6 2026: two northern ladders, gold-cedi axis with live prices, China deal compliance, AES bridge, coast reached
+MODULE_VERSION = '1.0.2'   # Dec 26 2026: chieftaincy and land clashes stop at L3. 1.0.1 Dec 6 2026 (b): Burkina Faso's coast-edge read feeds the northern frontier (pressure next door, labelled). 1.0.0 Dec 6 2026: two northern ladders, gold-cedi axis with live prices, China deal compliance, AES bridge, coast reached
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -456,7 +458,8 @@ NORTH_LADDER = [
 ]
 _NORTH_RX = [(lv, [re.compile(p) for p in pats]) for lv, pats in NORTH_LADDER]
 _HISTORICAL_YEAR = re.compile(r'(?<!\d)(?:20(?:0[0-9]|1[0-9]|2[0-4])|19[5-9][0-9])(?!\d)')
-COMMUNAL_CAP = 4   # Bawku can reach L4 (mass casualties) but never L5 and never "coast reached"
+COMMUNAL_CAP = 3       # Dec 26 2026, Rachel: a clash over a chieftaincy or land is local, so it stops at L3
+UNATTRIBUTED_CAP = 4   # violence in the north with no feud named: L4 for mass casualties, never L5 or "coast reached"
 FRONTIER_STATES = ['unread', 'thin', 'quiet', 'communal_violence', 'pressure_next_door', 'meeting_point',
                    'jihadist_incident', 'jihadist_breach']
 
@@ -1038,6 +1041,20 @@ def _has(body, words):
     return any((_wb(w, body) if (' ' not in w and len(w) <= 5) else (w in body)) for w in words)
 
 
+def _communal_reason(S):
+    """{'at', 'say', 'item'} for level_reasons.py when violence in the north set the level, else None."""
+    front = (S.get('fronts') or {}).get('north_communal') or {}
+    lv, worst = front.get('level') or 0, front.get('worst') or {}
+    if lv < 3 or lv != S.get('theatre_level') or not worst.get('title'):
+        return None
+    dead = re.search(r'\b(?:kill\w*|dead|deaths?|died)\b', worst['title'], re.I)
+    if (S.get('frontier') or {}).get('communal_unattributed'):
+        say = ('People were killed' if dead else 'There was an attack') + ' in northern Ghana this week. No report names the group behind it.'
+    else:
+        say = ('People were killed in clashes' if dead else 'There were clashes') + ' over a local chieftaincy or land dispute in Ghana this week.'
+    return {'at': lv, 'say': say, 'item': worst}
+
+
 def _north_split(kinetic_articles):
     """JIHADIST lane: a northern place AND a jihadist word. COMMUNAL lane: a
     northern place (or Bawku / chieftaincy) without one. MEETING POINT: a
@@ -1061,6 +1078,28 @@ def _north_split(kinetic_articles):
 
 
 _FEUD = ('bawku', 'chieftaincy', 'kusasi', 'mamprusi', 'land dispute', 'ethnic clash', 'tribal clash', 'skin ')
+_REGIONS = ('upper east', 'upper west', 'northern region', 'savannah region', 'north east region', 'northern ghana',
+            'north of ghana')
+
+
+def _names_feud(article):
+    body = _stripped_body(article)
+    return any(f in body for f in _FEUD)
+
+
+def _communal_ladder(communal_a):
+    """(ladder, feud_named). Clashes over a chieftaincy or land stop at L3. Violence in
+    a town that no feud story names has its own reading, up to L4, so a feud in one
+    town never hides an unexplained attack in another."""
+    ladder = dict(front_ladder(communal_a, north_rung, cap=COMMUNAL_CAP), cap=COMMUNAL_CAP)
+    feud = [a for a in communal_a if _names_feud(a)]
+    towns = [p for p in NORTH_PLACES if p not in _REGIONS]
+    in_feud = {p for a in feud for p in towns if _has(_stripped_body(a), [p])}
+    loose = [a for a in communal_a if not _names_feud(a) and not (in_feud and _has(_stripped_body(a), list(in_feud)))]
+    other = dict(front_ladder(loose, north_rung, cap=UNATTRIBUTED_CAP), cap=UNATTRIBUTED_CAP)
+    if other['level'] > ladder['level']:
+        return other, False
+    return ladder, (bool(feud) if communal_a else True)
 
 
 def _frontier_axis(jihad_l, communal_l, meeting_outlets, next_door_n, feud_named=True):
@@ -1107,7 +1146,7 @@ def _frontier_axis(jihad_l, communal_l, meeting_outlets, next_door_n, feud_named
             'communal_unattributed': (C >= 1 and not feud_named),
             'states_defined': FRONTIER_STATES,
             'rule': ('Two ladders. Only the jihadist ladder can reach L5 or count as "coast reached"; the communal ladder '
-                     '(Bawku) is capped at L4.'),
+                     'stops at L3 for a clash over a chieftaincy or land (Bawku), and at L4 when no feud is named.'),
             'watch': ['A jihadist group named in a Bawku story (the meeting point)',
                       'Arrests of suspected fighters in the Upper East or Upper West',
                       'Attacks in northern Togo or Burkina\'s Centre-Est the same week',
@@ -1530,16 +1569,15 @@ def score_articles(articles, today=None):
             kin.append(a)
     jihad_a, communal_a, meeting_a, next_door_a = _north_split(kin)
     jihad_l = front_ladder(jihad_a, north_rung)
-    communal_l = front_ladder(communal_a, north_rung, cap=COMMUNAL_CAP)
+    communal_l, feud_named = _communal_ladder(communal_a)
     meeting_n = len({(a.get('source') or '?').lower() for a in meeting_a if not _is_voice_of(a)})
     next_door_n = len({(a.get('source') or '?').lower() for a in next_door_a if not _is_voice_of(a)})
-    feud_named = any(any(f in _stripped_body(a) for f in _FEUD) for a in communal_a) if communal_a else True
     frontier = _frontier_axis(jihad_l, communal_l, meeting_n, next_door_n, feud_named)
     fronts = {
         'north_jihadist': {**jihad_l, 'name': 'The north -- jihadist lane', 'label': 'the north (jihadist lane)',
                            'standing': False},
         'north_communal': {**communal_l, 'name': 'The north -- communal lane (Bawku)', 'label': 'the north (communal)',
-                           'standing': False, 'cap': COMMUNAL_CAP},
+                           'standing': False},
     }
     kinetic_level = max(jihad_l['level'], communal_l['level'])
     if jihad_l['level'] >= 3:
@@ -1577,7 +1615,7 @@ def score_articles(articles, today=None):
     l5_gate = {'kinetic': jihad_l['level'] >= 5, 'any': jihad_l['level'] >= 5,
                'reason': ('The jihadist ladder reached L5 on two or more outlets.' if jihad_l['level'] >= 5 else
                           'No L5. For Ghana, L5 needs a northern town or base taken by a jihadist group, or an attack in '
-                          'Accra, on two or more outlets. Bawku (communal) is capped at L4; markets, debt and '
+                          'Accra, on two or more outlets. A chieftaincy or land clash stops at L3; markets, debt and '
                           'tripwires cannot open L5.')}
     return {'gated': gated, 'rejected': rejected, 'gate_reasons': gate_reasons,
             'by_actor_counts': {k: len(v) for k, v in by_actor.items()},
@@ -1739,6 +1777,7 @@ def scan_ghana_rhetoric(force=False, days=7):
     # trackers (spokes, fingerprint): volume reaches L2; L3 needs changing
     # rhetoric or converging threads; L4+ needs two kinds of support. The
     # raw level stays in result['level_gate'].
+    result['level_act'] = _communal_reason(S)      # why the level is what it is, when local violence set it
     try:
         import level_gate
         result = level_gate.apply(result, 'ghana',
@@ -1833,7 +1872,7 @@ def register_ghana_rhetoric_routes(app, start_background=True):
             'outbound_spokes': list(SPOKES_OUT.keys()), 'pending_spokes': SPOKES_PENDING,
             'tripwires': list(TRIPWIRES.keys()), 'frontier_states': FRONTIER_STATES,
             'gold_cedi_states': GOLD_CEDI_STATES, 'deal_states': DEAL_STATES, 'aes_states': AES_STATES,
-            'l5_rule': 'Only the jihadist northern ladder at L5 on two or more outlets. Bawku (communal) caps at L4.',
+            'l5_rule': 'Only the jihadist northern ladder at L5 on two or more outlets. A chieftaincy or land clash stops at L3.',
             'actor_validation': ACTOR_VALIDATION, 'validation_as_of': VALIDATION_AS_OF,
             'rss_feeds': {k: v['name'] for k, v in RSS_FEEDS.items()},
             'redis_wired': bool(UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN),

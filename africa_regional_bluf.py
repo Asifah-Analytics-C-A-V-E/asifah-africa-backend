@@ -421,6 +421,7 @@ STANDING_INSURGENCY_STATE = {
     5: 'insurgency escalating: a town or base taken, or the capital attacked',
     6: 'red line breached',
 }
+_FLOOR_NOW = {}      # theatre -> True when the war itself, not this week's news, holds the level (war_floor.py)
 _STANDING_NOW = {}   # theatre -> True when a standing front sets this cycle's level
 
 
@@ -451,6 +452,8 @@ def _t_level(theatre, level):
         return '%s (L%d)' % (STANDING_INSURGENCY_STATE[lv], lv)
     if theatre in STANDING_WARS:
         lv = _war_lvl(level)
+        if _FLOOR_NOW.get(theatre) and lv >= 3:
+            return ('war continuing: no new major act this week (L%d)' if lv > 3 else 'a truce is holding (L%d)') % lv
         return '%s (L%d)' % (STANDING_WAR_STATE[lv], lv)
     return _ts_level(level)
 
@@ -717,6 +720,7 @@ def _normalize_tracker_data(theatre, raw_data):
             threat = peak_vector
 
     _STANDING_NOW[theatre] = _standing_driven(theatre, raw_data, threat)
+    _FLOOR_NOW[theatre] = _safe_dict(raw_data.get('level_gate')).get('floor_applied') is True
 
     # ---- SCORE ----
     score = _safe_int(raw_data.get('theatre_score',
@@ -1002,6 +1006,14 @@ def _coverage_note(trackers, missing):
 # ============================================================
 # BLUF PROSE
 # ============================================================
+def _floor_line(raw, level):
+    try:
+        import war_floor
+        return war_floor.page_line(raw, level)
+    except Exception:
+        return ''
+
+
 def _level_reason(theatre, data):
     """Why the country is at its level (level_reasons.py): the news behind it, in
     plain words. The map panel, the country row and this summary all read it."""
@@ -1011,6 +1023,9 @@ def _level_reason(theatre, data):
         import level_reasons
         why = level_reasons.build(theatre, _safe_dict(data.get('raw')), lvl, level_reasons.plain_name(theatre))
         war = STANDING_WAR_LINE.get(theatre)
+        held = _floor_line(data.get('raw'), lvl)
+        if war and held:                        # the war, not this week's news, holds the level
+            war = held if lvl == 3 else war + ' ' + held
         if why and war and lvl >= 1:
             why['reason'] = (war + ' ' + why['reason']).strip()
             why['text'] = ' '.join(x for x in (why['lead'], why['reason'], why['source']) if x)
