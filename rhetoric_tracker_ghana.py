@@ -953,7 +953,7 @@ def front_ladder(articles, rung_fn, cap=5):
     for a in articles:
         r = min(rung_fn('%s %s' % (a.get('title', ''), a.get('description', ''))), cap)
         rated.append((r, (a.get('source') or a.get('feed_id') or '?').lower(), a))
-    rated = tracker_discipline.fighting_rungs(rated)
+    rated = tracker_discipline.fighting_rungs(rated, 'ghana', STRONG_TOKENS)
     raw_max = max(r for r, _, _ in rated)
     for lv in (5, 4, 3):
         if len({s for r, s, _ in rated if r >= lv}) >= 2:

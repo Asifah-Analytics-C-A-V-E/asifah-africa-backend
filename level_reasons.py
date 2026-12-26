@@ -575,6 +575,16 @@ def _setters(raw, level):
     return out
 
 
+def _next_door(slug, a):
+    """True for an event in a neighboring country: "Boko Haram kills 56 Chad soldiers near
+    Niger border" must not read as 56 soldiers killed in Niger."""
+    try:
+        import tracker_discipline
+        return tracker_discipline.happened_elsewhere({'title': _head(a)}, slug)
+    except Exception:
+        return False
+
+
 def _count(h):
     """How many dead the headline gives, to put the gravest report first. A count of dead
     fighters is one side's claim, so it does not lead."""
@@ -594,7 +604,7 @@ def _find(slug, raw, level):
         if _SKIP_OUTLET.search(paper or '') or _s(a.get('voice')) or _old(a):
             continue
         h = _fold(_head(a))
-        if _ASKS.search(h) or _PAST.search(h) or not _about(slug, h):
+        if _ASKS.search(h) or _PAST.search(h) or not _about(slug, h) or _next_door(slug, a):
             continue
         exact = next((say for rxs, say in _EXACT.get(slug, ()) if all(rx.search(h) for rx in rxs)), '')
         for rule, strength, needs, no, _say, _say_who in _RULES:
