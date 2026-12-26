@@ -1,6 +1,6 @@
 """
 level_reasons.py -- Asifah Analytics -- Africa and Western Hemisphere backends
-v1.2.0 -- 24 December 2026
+v1.3.0 -- 26 December 2026
 
 Why a country is at its level, in plain words.
 
@@ -32,7 +32,7 @@ import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-VERSION = '1.2.0'   # Dec 24 2026: threats aimed at the country (threat_pairs.py)
+VERSION = '1.3.0'   # Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
 
 _WORD = {0: 'monitoring', 1: 'rhetoric', 2: 'warning', 3: 'confrontation', 4: 'coercion', 5: 'active conflict',
          6: 'red line breached'}
@@ -56,6 +56,7 @@ _C = {
     'bolivia': ('Bolivia', r"bolivi\w*|la paz|santa cruz|rodrigo paz|evo morales|cochabamba"),
     'canada': ('Canada', r"canad\w*|ottawa|carney|alberta|quebec|ontario|trudeau|poilievre|toronto"),
     'chile': ('Chile', r"chile\w*|santiago|kast|boric|codelco"),
+    'colombia': ('Colombia', r"(?<!british )colombia\w*|bogota|medellin|\bcali\b|catatumbo|arauca\b|\bcauca\b|narino|cucuta|choco\b|putumayo|guaviare|\beln\b|clan del golfo|de la espriella|mordisco"),
     'cuba': ('Cuba', r"cuba\w*|havana|habana|diaz-?canel|guantanamo"),
     'el_salvador': ('El Salvador', r"el salvador|salvador(?:an|ans|en[oa]s?|ien\w*)|bukele|san salvador|cecot"),
     'haiti': ('Haiti', r"hait\w*|port-au-prince|puerto principe|fils-aime|viv ansanm|martissant|carrefour|artibonite|varreux"),
@@ -87,6 +88,8 @@ _WHO = {
     'car': [(r"wagner|mercenaires russes|russian mercenar\w*", 'Russian Wagner fighters')],
     'ghana': [(r"jnim|al-?qaeda", 'the al-Qaeda group JNIM')],
     'cote_d_ivoire': [(r"jnim|al-?qaeda", 'the al-Qaeda group JNIM')],
+    'colombia': [(r"\beln\b|ejercito de liberacion nacional", 'the ELN guerrillas'), (r"clan del golfo|gulf clan", 'the Clan del Golfo'),
+                 (r"mordisco|calarca|disiden\w*|dissident\w*|segunda marquetalia", 'FARC dissidents')],
 }
 
 _KILL = r"kill\w*|dead\w*|deaths?|slain|massacr\w*|beheading\w*|tu(?:e|es|ent|er|ee|ees)|morts?|victimes|meurtri\w*|muert\w*|matan|mataron|asesin\w*|mort[eo]s|mata\w*|مقتل|قتل\w*"
@@ -325,6 +328,9 @@ _AT = {
     'haiti': [(r"carrefour", 'Carrefour, west of the capital'), (r"martissant|village-de-dieu", 'the south of Port-au-Prince'), (r"croix-des-bouquets", 'Croix-des-Bouquets, near the capital'),
               (r"kenscoff", 'Kenscoff, above the capital'), (r"artibonite", 'the Artibonite valley'), (r"cap-haitien", 'Cap-Ha\u00eftien'), (r"port-au-prince|puerto principe", 'Port-au-Prince')],
     'mexico': [(r"sinaloa", 'Sinaloa'), (r"jalisco", 'Jalisco'), (r"michoacan", 'Michoac\u00e1n'), (r"tamaulipas", 'Tamaulipas'), (r"chiapas", 'Chiapas')],
+    'colombia': [(r"catatumbo|el tarra|\btibu\b|abrego|ocana", 'Catatumbo, near Venezuela'), (r"cucuta", 'C\u00facuta, on the Venezuelan border'), (r"arauca\b|saravena", 'Arauca, near Venezuela'),
+                 (r"valle del cauca|\bcali\b|jamundi|yumbo", 'the Cali area'), (r"\bcauca\b|popayan|padilla|\binza\b", 'Cauca in the south-west'), (r"narino\b|\bpasto\b|tumaco", 'Nari\u00f1o, near Ecuador'),
+                 (r"antioquia", 'Antioquia'), (r"choco\b", 'Choc\u00f3 on the Pacific coast'), (r"putumayo", 'Putumayo, near Ecuador'), (r"guaviare", 'Guaviare'), (r"bogota", 'Bogot\u00e1')],
     'cuba': [(r"havana|habana", 'Havana')], 'peru': [(r"\blima\b", 'Lima')], 'bolivia': [(r"la paz", 'La Paz'), (r"santa cruz", 'Santa Cruz')],
 }
 _AT = {k: [(re.compile(('%s' if '\\u06' in rx and not re.search(r"[a-z]{4}", rx) else r"(?<!\w)(?:%s)") % rx), say) for rx, say in v] for k, v in _AT.items()}
@@ -332,6 +338,7 @@ _LEADER = {'niger': (r"tiani", 'President Tiani'), 'mali': (r"goita", 'President
            'car': (r"touadera", 'President Touad\u00e9ra'), 'rwanda': (r"kagame", 'President Kagame'), 'drc': (r"tshisekedi|kinshasa", 'The Congolese government'),
            'argentina': (r"milei", 'President Milei'), 'cuba': (r"diaz-?canel", 'President D\u00edaz-Canel'), 'venezuela': (r"delcy|rodriguez", 'President Delcy Rodr\u00edguez'),
            'mexico': (r"sheinbaum", 'President Sheinbaum'), 'canada': (r"carney|ottawa", 'The Canadian government'), 'ghana': (r"mahama", 'President Mahama'),
+           'colombia': (r"espriella", 'President De la Espriella'),
            'el_salvador': (r"bukele", 'President Bukele'), 'haiti': (r"fils-aime", 'Prime Minister Fils-Aim\u00e9')}
 _LEADER = {k: (re.compile(rx), n) for k, (rx, n) in _LEADER.items()}
 _LANDS = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in (
