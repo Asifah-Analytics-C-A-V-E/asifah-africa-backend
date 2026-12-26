@@ -1013,7 +1013,7 @@ def front_ladder(articles):
     for a in articles:
         r = ladder_rung('%s %s' % (a.get('title', ''), a.get('description', '')))
         rated.append((r, (a.get('source') or a.get('feed_id') or '?').lower(), a))
-    rated = tracker_discipline.fighting_rungs(rated)
+    rated = tracker_discipline.fighting_rungs(rated, 'car', STRONG_TOKENS)
     raw_max = max(r for r, _, _ in rated)
     level = 1
     for lv in (5, 4, 3):

@@ -30,7 +30,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
-__version__ = '1.1.0'   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
+__version__ = '1.2.0'   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
     'rt': 'voice_of_russia', 'rt france': 'voice_of_russia', 'rt en français': 'voice_of_russia',
@@ -224,14 +224,84 @@ def _names(a):
     return {w.lower() for w in re.findall(r"[A-ZÉÈ][\w'\u2019-]{3,}", _title(a))} - _COMMON
 
 
-def fighting_rungs(rated):
-    """[(rung, outlet, article)] with two corrections, before the two-outlet rule.
+# v1.2.0 (Dec 26 2026): WHERE DID IT HAPPEN?
+# "Boko Haram kills 56 Chad soldiers near Niger border" is an attack in Chad. It
+# names Niger only to say which border is close, and it put Niger at L4. The
+# standing rule: a neighbor's event alone does not lift a country. When the
+# headline names the country in any other way, or names one of its towns, the
+# story stays: a real war is never moved out of the country by a doubt.
+_HOME = {
+    'niger': r"nig[ée]r(?!ia)\w*", 'mali': r"mali(?:an\w*|en\w*)?", 'burkina_faso': r"burkina\w*(?:[ -]faso)?",
+    'drc': r"(?:dr|d\.r\.|democratic republic of(?: the)?|r[ée]publique d[ée]mocratique du|rd)?[ -]?congo\w*|drc|rdc",
+    'car': r"central african republic|centrafri\w*|c\.? ?african?(?: republic)?", 'mozambique': r"mo[zç]ambi\w*|mocambi\w*",
+    'rwanda': r"rwanda\w*", 'ghana': r"ghana\w*", 'cote_d_ivoire': r"c[ôo]te[ -]d['\u2019 ]ivoire|ivory coast|ivorian\w*|ivoirien\w*",
+}
+_COUNTRY = (r"(?:chad|tchad|nigeria|nig[ée]ria|niger|mali|burkina(?: faso)?|benin|b[ée]nin|togo|ghana|ivory coast|c[ôo]te d['\u2019]ivoire|"
+            r"guinea|guin[ée]e|senegal|s[ée]n[ée]gal|mauritania|mauritanie|algeria|alg[ée]rie|libya|libye|south sudan|sudan|soudan|"
+            r"cameroon|cameroun|central african republic|centrafrique|dr congo|drc|rdc|congo|uganda|ouganda|rwanda|burundi|tanzania|tanzanie|"
+            r"tanz[âa]nia|malawi|zambia|zambie|zimbabwe|mozambique|south africa|ethiopia|[ée]thiopie|kenya|somalia|somalie|angola)(?![\w-])")
+_IN_COUNTRY = re.compile(r"(?<!\w)(?:(?:in|inside|across)\s+(?:the\s+)?(?:(?:north|south|east|west|central|far)[\w-]*\s+){0,2}|(?:au|en)\s+|"
+                         r"dans\s+(?:le\s+|la\s+|l['\u2019])[\w-]+\s+(?:du\s+|de\s+la\s+|de\s+))" + _COUNTRY, re.I)
+_PEOPLE = (r"(?:chad(?:ian)?|tchadien(?:ne)?s?|nigerian|nig[ée]rian(?:e)?s?|nigerien|nig[ée]rien(?:ne)?s?|malian|malien(?:ne)?s?|"
+           r"burkinab[eè]|beninese|b[ée]ninois(?:es?)?|togolese|togolais(?:es?)?|ghanaian|ivorian|ivoirien(?:ne)?s?|cameroonian|"
+           r"camerounais(?:es?)?|sudanese|soudanais(?:es?)?|ugandan|ougandais(?:es?)?|rwandan|rwandais(?:es?)?|burundian|burundais(?:es?)?|"
+           r"tanzanian|malawian|congolese|congolais(?:es?)?|mauritanian|algerian|libyan)")
+_TROOPS = r"(?:soldiers?|troops|forces|civilians|villagers|police|gendarmes|soldats|militaires|civils|policiers)"
+_THEIR = r"(?:" + _PEOPLE + r"\s+" + _TROOPS + r"|" + _TROOPS + r"\s+" + _PEOPLE + r")"
+_HURT = r"(?:kill\w*|dead|wound\w*|tu(?:e|ent|[ée]|[ée]e?s)|mort\w*|bless[ée]\w*)"
+_THEIR_LOSSES = re.compile(r"(?<!\w)(?:" + _HURT + r"\s+(?:[\w-]+\s+){0,4}?" + _THEIR + r"|" + _THEIR + r"\s+(?:[\w-]+\s+){0,2}?" + _HURT + r")(?!\w)", re.I)
+_BORDER_RX = {}
+
+
+def _border_rx(home):
+    """(near, at): the phrases that name the country only as the other side of a border."""
+    if home not in _BORDER_RX:
+        n = r"(?:" + _HOME[home] + r")(?![\w-])"
+        end = r"(?!\s+(?:with|post|town|village|region|area|district|province))"
+        line = n + r"(?:['\u2019]s)?\s+(?:border|frontier)(?![\w-])" + end
+        fr = (r"(?:fronti[èe]re|fronteira)s?\s+(?:avec\s+|com\s+)?(?:le\s+|la\s+|l['\u2019]|du\s+|de\s+la\s+|de\s+l['\u2019]|"
+              r"o\s+|do\s+|da\s+|de\s+)?") + n
+        near = (r"(?<!\w)(?:near|close to|not far from|bordering|next to)\s+(?:the\s+)?" + line +
+                r"|(?<!\w)(?:border|frontier)\s+with\s+(?:the\s+)?" + n + r"|(?<!\w)(?:bordering|neighbou?ring)\s+" + n + r"|" + fr)
+        at = r"(?<!\w)(?:at|on|along|by)\s+(?:the\s+)?(?:" + _COUNTRY[:-len(r"(?![\w-])")] + r"-)?" + line
+        _BORDER_RX[home] = (re.compile(near, re.I), re.compile(at, re.I))
+    return _BORDER_RX[home]
+
+
+def happened_elsewhere(article, home, places=()):
+    """True when the story places the event outside `home`: it names the country
+    only as a nearby border, or it does not name it and says "in" another one."""
+    if home not in _HOME:
+        return False
+    named = re.compile(r"(?<!\w)(?:" + _HOME[home] + r")(?!\w)", re.I)
+    towns = [p for p in places if not named.search(p) and not re.search(r'border|fronti', p, re.I)]
+    town = re.compile(r"(?<!\w)(?:" + '|'.join(re.escape(p) for p in towns) + r")(?!\w)", re.I) if towns else None
+    title = _title(article)
+    text = '%s. %s' % (title, article.get('description') or '')
+    if town and town.search(text):
+        return False
+    near, at = _border_rx(home)
+
+    def left(t):
+        t = near.sub(' ', t)
+        return at.sub(' ', t) if _THEIR_LOSSES.search(title) else t
+    if named.search(title):
+        return not named.search(left(title))
+    if _IN_COUNTRY.search(title):
+        return True
+    return bool(named.search(text)) and not named.search(left(text))
+
+
+def fighting_rungs(rated, home=None, places=()):
+    """[(rung, outlet, article)] with three corrections, before the two-outlet rule.
     1. A story that is not about fighting reads L1.
-    2. 'Town taken' in ONE outlet, with no other outlet naming the same place in a
+    2. An attack in a neighboring country reads L1 (happened_elsewhere).
+    3. 'Town taken' in ONE outlet, with no other outlet naming the same place in a
        report of fighting, reads L2. A town that falls is big news everywhere; a
        lone report is usually an old one with a new date (Kidal, retaken on
        October 6, came back on December 19)."""
-    out = [((1 if r >= 2 and not_an_attack(a) else r), s, a) for r, s, a in rated]
+    out = [((1 if (r >= 2 and not_an_attack(a)) or (r >= 3 and home and happened_elsewhere(a, home, places)) else r), s, a)
+           for r, s, a in rated]
     if len({s for r, s, _ in out if r >= 5}) == 1:
         fixed = []
         for r, s, a in out:
