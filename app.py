@@ -81,6 +81,14 @@ import threading
 import requests
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+# Dec 26 2026: watch Google News searches so a failed search can't lower a level.
+# Installed before any tracker loads (search_health.py, scan_health.py v1.1.0).
+try:
+    import search_health
+    search_health.install()
+except Exception as _sh_err:
+    print('[Search Health] not installed: %s' % _sh_err)
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
