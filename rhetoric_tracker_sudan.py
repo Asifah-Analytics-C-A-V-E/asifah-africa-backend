@@ -2176,6 +2176,9 @@ def run_sudan_rhetoric_scan(days=3):
     try:
         import level_gate
         result = level_gate.apply(result, 'sudan', ladder=ESCALATION_LEVELS)
+        # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
+        import threat_pairs
+        result = threat_pairs.apply(result, 'sudan', articles, ladder=ESCALATION_LEVELS)
         theatre_escalation_level = result.get('theatre_escalation_level', theatre_escalation_level)
     except Exception as _lg_err:
         print(f"[Sudan Rhetoric] level gate skipped: {str(_lg_err)[:80]}")

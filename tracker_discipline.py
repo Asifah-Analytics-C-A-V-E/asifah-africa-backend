@@ -30,7 +30,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
-__version__ = '1.1.0'   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(), threat_pattern(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
+__version__ = '1.1.0'   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
     'rt': 'voice_of_russia', 'rt france': 'voice_of_russia', 'rt en français': 'voice_of_russia',
@@ -256,53 +256,3 @@ def confirmed_tripwires(seen):
             rec.update(severity='elevated', held_for_outlets=need)
         out.append(rec)
     return out
-
-
-_FOREIGN = [('us', r"u\.?s\.?|united states|washington|trump|[ée]tats-unis"), ('france', r"france|french|paris|macron|fran[çc]ais\w*"),
-            ('ukraine', r"ukrain\w*|kyiv"), ('algeria', r"alg[ée]ri\w*|algiers|alger"), ('nigeria', r"nig[ée]ria\w*|abuja"),
-            ('benin', r"b[ée]nin\w*"), ('rwanda', r"rwand\w*|kigali"), ('uganda', r"ugand\w*|kampala"), ('burundi', r"burund\w*|bujumbura"),
-            ('ethiopia', r"ethiopi\w*|addis"), ('uae', r"uae|emirat\w*|abu dhabi"), ('egypt', r"egypt\w*|cairo"), ('turkey', r"turk\w*|ankara"),
-            ('eu', r"eu|european union|union europ[ée]enne|brussels"), ('israel', r"israel\w*"), ('iran', r"iran\w*"), ('russia', r"russi\w*|moscow|moscou"),
-            ('china', r"chin(?:a|ese|e|ois\w*)|beijing|p[ée]kin"), ('drc', r"dr congo|drc|rdc|kinshasa"), ('mali', r"mali(?:an|en\w*)?|bamako"),
-            ('jnim', r"jnim|al-?qaeda|jihadists?|islamic state")]
-_FOREIGN = [(k, re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx, re.I)) for k, rx in _FOREIGN]
-_THREATS = [
-    ('sanctions', re.compile(r"(?<!\w)(?:threat\w*|warn\w*|menac\w*|impos\w*|announc\w*|slap\w*|hit\w*)(?!\w).{0,80}(?<!\w)sanction\w*"
-                             r"|(?<!\w)sanction\w*.{0,60}(?<!\w)(?:threat\w*|warn\w*|menac\w*|impos\w*)"
-                             r"|(?<!\w)menac\w*.{0,90}(?:apr[èe]s|over).{0,40}(?:iran|russi)", re.I)),
-    ('accusation', re.compile(r"(?<!\w)accus\w*.{0,90}(?<!\w)(?:mercenar\w*|mercenaires?|coups?|destabili[sz]\w*|d[ée]stabilis\w*|terroris\w*|"
-                              r"arm(?:ing|s)|back\w* (?:rebels|militants|mercenaries)|soutien aux|soutenir|aggression|agression|attack\w*|attaqu\w*|recoloni[sz]\w*)", re.I)),
-    ('border', re.compile(r"(?<!\w)(?:clos(?:e|es|ed|ing|ure)|shuts?|ferme\w*)(?!\w).{0,50}(?<!\w)(?:border\w*|fronti[èe]re\w*)", re.I)),
-    ('ultimatum', re.compile(r"(?<!\w)(?:ultimatum|final warning|all necessary measures|vows? (?:to )?retaliat\w*|declares? war)(?!\w)", re.I)),
-    ('force', re.compile(r"(?<!\w)(?:threat\w*|warn\w*|vow\w*|menac\w*)(?!\w).{0,60}(?<!\w)(?:military action|invade|invasion|strike back|air ?strikes?|"
-                         r"to attack|war on|march on|storm|use force)(?!\w)", re.I)),
-    ('expulsion', re.compile(r"(?<!\w)(?:expel\w*|expuls\w*|recall\w*|rappel\w*)(?!\w).{0,50}(?<!\w)(?:ambassador|ambassadeur|diplomats?|diplomates?|envoy)", re.I)),
-]
-
-
-def threat_pattern(articles, own):
-    """{'level', 'threats': [{'kind', 'who', 'outlets', 'title', 'source', 'url'}]}.
-
-    These are rhetoric trackers: a pattern of direct threats must not be muted by
-    the volume cap. Read from headlines only. Two or more separate threats, each in
-    two outlets, read L3. One reads L2 and is listed, so the page can flag it.
-    A shared definition for all regions is being written; it replaces this one."""
-    seen = {}
-    for a in articles or []:
-        t = _title(a)
-        if a.get('voice') or not_an_attack(a):
-            continue
-        for kind, rx in _THREATS:
-            if rx.search(t):
-                who = [k for k, fx in _FOREIGN if k != own and fx.search(t)]
-                key = (kind, who[0] if kind != 'accusation' and who else '')
-                seen.setdefault(key, {}).setdefault(_src(a), a)
-                break
-    out = []
-    for (kind, who), by in seen.items():
-        if len(by) >= 2:
-            first = next(iter(by.values()))
-            out.append({'kind': kind, 'who': who, 'outlets': len(by), 'title': str(first.get('title', ''))[:200],
-                        'source': first.get('source', ''), 'url': first.get('url', ''), 'published': first.get('published', '')})
-    out.sort(key=lambda x: -x['outlets'])
-    return {'level': 3 if len(out) >= 2 else 2 if out else 0, 'threats': out}
