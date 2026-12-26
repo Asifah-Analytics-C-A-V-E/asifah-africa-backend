@@ -56,5 +56,8 @@ for b in bad:
 a = {'title': ELSEWHERE[0][1]}
 assert [r[0] for r in fighting_rungs([(4, 'x', a)], 'niger', TOWNS['niger'])] == [1]
 assert [r[0] for r in fighting_rungs([(4, 'x', a)])] == [4]
+import level_reasons
+w = level_reasons.build('niger', {'fronts': {'diffa': {'level': 1, 'worst': dict(a, source='The Star', url='https://x')}}}, 2, 'Niger')
+assert '56' not in w['reason'], w['reason']
 print('%d headlines, %d wrong' % (len(ELSEWHERE) + len(HERE), len(bad)))
 sys.exit(1 if bad else 0)
