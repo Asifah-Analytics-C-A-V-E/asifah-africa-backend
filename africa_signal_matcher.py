@@ -138,6 +138,9 @@ BASE = ['base', 'naval base', 'base navale', 'port', 'troops', 'troupes', 'soldi
         'deploie*', 'instructors', 'instructeurs', 'military agreement', 'defence agreement',
         'defense agreement', 'accord de defense', 'accord militaire', 'قاعدة', 'قوات', 'نشر']
 
+# Dec 24 2026: a port that a foreign firm runs is trade, not a military move
+MILITARY = [w for w in BASE + ARMS if w not in ('port', 'cargo', 'supply', 'supplies', 'supplied', 'equipment', 'deliver*')]
+
 
 def _R(name, level, groups):
     return {'name': name, 'level': level, 'groups': groups}
@@ -324,6 +327,10 @@ SOMALIA = {
                                         'sool', 'بونتلاند', 'جوبالاند'],
                                        ['federal', 'mogadishu', 'government forces', 'villa somalia', 'مقديشو'],
                                        CLASH + KILLED]),
+            # Dec 24 2026: regional forces took Wajid from federal troops on December 20; no rule read it
+            _R('town_taken', 4, [['regional forces', 'anti-government forces', 'anti-govt forces', 'opposition forces', 'laftagareen',
+                                  'jubaland forces', 'puntland forces', 'south west forces', 'south west state forces'],
+                                 SEIZE + CLASH, ['town', 'towns', 'district', 'city', 'base', 'federal', 'wajid', 'baidoa']]),
             _R('federal_rupture', 3, [['puntland', 'jubaland', 'galmudug', 'hirshabelle', 'south west state',
                                        'بونتلاند', 'جوبالاند'],
                                       ['cut ties', 'severs', 'sever*', 'suspends cooperation', 'withdraws recognition',
@@ -342,7 +349,7 @@ SOMALIA = {
         'patron': [
             _R('foreign_military', 3, [['turkey', 'turkish', 'egypt', 'egyptian', 'uae', 'emirati', 'ethiopia',
                                         'ethiopian', 'qatar', 'russia', 'تركيا', 'مصر', 'الإمارات', 'إثيوبيا'],
-                                       BASE + ARMS, SO_PLACE + ['somaliland', 'berbera']]),
+                                       MILITARY, SO_PLACE + ['somaliland', 'berbera']]),
             _R('foreign_diplomatic', 2, [['turkey', 'turkish', 'egypt', 'uae', 'ethiopia', 'qatar'],
                                          ['agreement', 'deal', 'visit*', 'talks', 'mou', 'اتفاق'], SO_PLACE]),
         ],
@@ -400,6 +407,9 @@ SUDAN = {
                                                       'مجزرة', 'إبادة'], SD_PLACE]),
             _R('attack_casualties', 4, [SD_RSF + SD_SAF, ATTACK + MASS + ['drone*', 'shell*', 'bombard*', 'مسيرة',
                                                                            'قصف'], KILLED]),
+            # Dec 24 2026: headlines on strikes that kill civilians often name the place, not the side
+            _R('strike_deaths', 4, [SD_PLACE, ['drone*', 'airstrike*', 'air strike*', 'shelling', 'bombardment*', 'مسيرة', 'مسيرات', 'قصف'],
+                                    KILLED]),
             _R('attack', 3, [SD_RSF + SD_SAF, ATTACK + ['drone strike*', 'shell*', 'bombard*', 'قصف', 'مسيرة']]),
             _R('clashes', 2, [CLASH, SD_RSF + SD_SAF + SD_PLACE]),
         ],

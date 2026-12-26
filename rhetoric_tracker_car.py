@@ -72,6 +72,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import os
 import re
+import tracker_discipline
 import json
 import time
 import threading
@@ -1012,6 +1013,7 @@ def front_ladder(articles):
     for a in articles:
         r = ladder_rung('%s %s' % (a.get('title', ''), a.get('description', '')))
         rated.append((r, (a.get('source') or a.get('feed_id') or '?').lower(), a))
+    rated = tracker_discipline.fighting_rungs(rated)
     raw_max = max(r for r, _, _ in rated)
     level = 1
     for lv in (5, 4, 3):
@@ -1068,7 +1070,7 @@ def _score_actor(articles):
     per_outlet = {}
     score = 0.0
     langs, srcs = {}, {}
-    tw_seen = set()
+    tw_seen = {}
     for a in articles:
         w = a.get('feed_weight', 1.0)
         hits = a.get('_hits', 1)
@@ -1079,7 +1081,8 @@ def _score_actor(articles):
         langs[a.get('language', 'en')] = langs.get(a.get('language', 'en'), 0) + 1
         srcs[a.get('source', '?')] = srcs.get(a.get('source', '?'), 0) + 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
-            tw_seen.add((tw_id, sev))
+            if not tracker_discipline.not_an_attack(a):
+                tw_seen.setdefault((tw_id, sev), set()).add(str(a.get('source', '?')).lower())
     ranked = sorted(articles, key=lambda a: (ladder_rung('%s %s' % (a.get('title', ''), a.get('description', ''))),
                                              a.get('feed_weight', 1.0)), reverse=True)
     return {
@@ -1091,7 +1094,7 @@ def _score_actor(articles):
         'top_articles': [{'title': a.get('title', ''), 'url': a.get('url', ''),
                           'source': a.get('source', ''), 'language': a.get('language', 'en'),
                           'published': a.get('published', '')} for a in ranked[:8]],
-        'tripwires': [{'id': i, 'severity': s} for i, s in tw_seen],
+        'tripwires': tracker_discipline.confirmed_tripwires(tw_seen),
     }
 
 
@@ -1348,7 +1351,8 @@ def score_articles(articles):
     _floor = {'surge': 'surge', 'high': 'high', 'elevated': 'elevated'}
     for aid, meta in ACTORS.items():
         sc = _score_actor(by_actor[aid])
-        lvl = actor_alert_level(sc['score'], meta['baseline_statements_per_week'])
+        # Dec 24 2026: a count of stories stops at L2 (tracker_discipline.volume_cap)
+        lvl = tracker_discipline.volume_cap(actor_alert_level(sc['score'], meta['baseline_statements_per_week']))
         actor_summaries[aid] = {
             'name': meta['name'], 'flag': meta['flag'], 'icon': meta['icon'], 'color': meta['color'],
             'role': meta['role'], 'description': meta['description'], 'vector': meta['vector'],
@@ -1546,6 +1550,9 @@ def scan_car_rhetoric(force=False, days=7):
         import level_gate
         result = level_gate.apply(result, 'car',
                                   ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
+        # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
+        import threat_pairs
+        result = threat_pairs.apply(result, 'car', articles, ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
         theatre_level = result.get('theatre_level', theatre_level)
     except Exception as _lg_err:
         print('[CAR Rhetoric] level gate skipped: %s' % str(_lg_err)[:80])
