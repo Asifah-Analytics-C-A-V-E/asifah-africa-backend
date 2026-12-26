@@ -163,6 +163,112 @@ for title, want in [('Atiku rejects presidential result, heads to tribunal', Tru
                     ('APC rejects result of Osun governorship election', False), ('Atiku rejects ADC primary outcome', False)]:
     check('disputed: %s' % title, H.disputed(H.fold(title)) == want)
 
+# ── who died: the number counts the victims, also when the attackers come after it ──
+for title, want in [
+    ('60 killed as gunmen attack village in Plateau', 60),
+    ('Over 80 killed by gunmen in Benue', 80),
+    ('At least 55 dead after bandits storm Zamfara town', 55),
+    ('Nigeria: 70 dead as Boko Haram attacks Borno town', 70),
+    ('More than 100 killed as jihadists raid villages in Nigeria', 100),
+    ('24 killed as gunmen attack Zamfara village', 24),
+    ('60 bandits killed as troops raid Zamfara camp', 0),
+    ('Gunmen kill 53 people, abduct dozens in Niger State', 53),
+    ('Gunmen kill 53, abduct dozens in Niger State', 53),
+    ('53 villagers killed, 100 abducted as bandits raid Katsina', 53),
+    ('Bandits kill pastor, abduct 60 worshippers in Kaduna', 0),
+    ('Bandits kill 3, abduct 60 in Kaduna', 3),
+    ('60 abducted, three killed as bandits raid Kaduna village', 3),
+    ('60 taken, three killed in Kaduna village raid', 3),
+    ('53 dead, 20 injured in Plateau attack', 53),
+    ('Troops kill 60 terrorists in Borno', 0),
+    ('Troops kill over 70 in Borno air raid', 0),
+    ('67 Boko Haram fighters killed in Sambisa clash', 0),
+    ('70 suspected terrorists killed in Borno', 0),
+    ('Over 70 ISWAP terrorists dead after troops ambush in Borno', 0),
+    ('Over 60 killed as troops, bandits clash in Zamfara', 0),
+    ('60 killed as troops battle ISWAP in Borno', 0),
+    ('60 soldiers killed as ISWAP attacks Borno base', 60),
+    ('At least 60 soldiers killed in Borno ambush', 60),
+    ('Gunmen kill 60 cattle in Plateau', 0),
+    ('Gunmen kill one, injure 60 in Benue', 1),
+    ('Gunmen attack Benue village, 72 feared dead', 72),
+    ('Death toll in Benue massacre by herders climbs to 90', 90),
+    ('Boko Haram: 45 rice farmers killed in Borno', 45),
+    ('Bandits burn 60 houses, kill 4 in Zamfara', 4),
+    ('Villagers bury 60 killed by bandits in Zamfara', 60),
+    ('58 people shot dead by gunmen in Plateau', 58),
+    ('Bandits, vigilantes clash leaves 60 dead in Zamfara', 60),
+    ('Nigerian air force strike kills 85 villagers in Kaduna', 85),
+    ('Army: 60 killed as gunmen attack Zamfara market', 60),
+    ('Dozens killed after gunmen storm Kwara mosque', 24),
+    ('Gunmen on motorcycles kill 56 in Plateau villages, police say', 56),
+    ('56 bodies recovered after herdsmen attack in Benue', 56),
+    ('No fewer than 65 persons killed by suspected bandits in Katsina', 65),
+    ('65 killed, including 10 children, as militia raids Benue village', 65),
+    ('Army kills 60, rescues 20 hostages in Zamfara', 0),
+    ('Zamfara: 52 mourners killed by bandits at funeral', 52),
+]:
+    check('toll: %s' % title, H.toll(H.fold(title)) == want, H.toll(H.fold(title)))
+
+# ── an army move, in the words of the first reports ──
+for title, want in [
+    ("Nigeria's president ousted in military coup", True),
+    ('Nigeria coup: army officers claim to have seized power', True),
+    ('Soldiers announce on state TV that Tinubu has been removed', True),
+    ('Nigerian army says it has taken control of the country', True),
+    ('Nigerian soldiers say they have seized power', True),
+    ('Coup in Nigeria: soldiers surround presidential villa', True),
+    ('Nigerian military dissolves government, suspends constitution', True),
+    ('Soldiers launch coup in Nigeria', True),
+    ('Tinubu detained by soldiers in Abuja', True),
+    ('Military takes over in Nigeria', True),
+    ('Nigerian officers face court martial over coup plot against Tinubu', False),
+    ('Military Postpones Ruling in Alleged Coup Plot Trial Against Tinubu', False),
+    ('Nigerian army denies soldiers seized power', False),
+    ('Army takes control of Borno town from Boko Haram, Nigeria says', False),
+    ('Nigerian troops have taken control of Sambisa forest', False),
+    ('Soldiers seize power in Benin; Nigeria sends jets', False),
+    ('Tinubu removed as party leader, says military analyst', False),
+    ('Tinubu removes army chief, appoints new officers', False),
+    ('Tinubu dissolves government agencies board, names military officers', False),
+    ("Tinubu's minister removed after army scandal", False),
+    ('Nigeria: President removed service chiefs, army says', False),
+    ('Nigerian army warns officers against coup', False),
+    ('Guinea-Bissau: soldiers say they have seized power, Nigeria condemns', False),
+    ('Niger junta says it has taken control of uranium mine near Nigeria', False),
+    ('Police officers arrested by army in Abuja government office', False),
+    ('Army officers arrested for kidnapping in Abuja', False),
+    ('Military has taken over security of election materials in Nigeria', False),
+    ('Governor removed by court; army deploys in Rivers, Nigeria', False),
+    ('Atiku says Tinubu government has taken power from the people, army silent', False),
+    ('Local government chairman arrested by soldiers in Abuja', False),
+    ('Nigerian military says government has not been overthrown', False),
+    ('Nigerian ex-president deposed in 1983 coup dies', False),
+]:
+    check('army: %s' % title, H.army(H.fold(title)) == want)
+
+# ── two outlets with the same wording: the full rule ──
+for title, want, trigger in [
+    ('60 killed as gunmen attack village in Plateau', 4, 'mass'),
+    ('Over 80 killed by gunmen in Benue', 4, 'mass'),
+    ('At least 55 dead after bandits storm Zamfara town', 4, 'mass'),
+    ('55 dead after bandits attack Zamfara town', 4, 'mass'),
+    ('Nigeria: 70 dead as Boko Haram attacks Borno town', 4, 'mass'),
+    ('More than 100 killed as jihadists raid villages in Nigeria', 4, 'mass'),
+    ('Gunmen kill 53 people, abduct dozens in Niger State', 4, 'mass'),
+    ('60 killed in Benue village attack, governor condemns killings', 4, 'mass'),
+    ("Nigeria's president ousted in military coup", 4, 'army'),
+    ('Nigeria coup: army officers claim to have seized power', 4, 'army'),
+    ('Soldiers announce on state TV that Tinubu has been removed', 4, 'army'),
+    ('24 killed as gunmen attack Zamfara village', 3, ''),
+    ('60 bandits killed as troops raid Zamfara camp', 3, ''),
+    ('Islamist fighters storm Nigerian army base, kill dozens of soldiers', 3, ''),   # storming is not holding: an L3 attack
+    ('Governor condemns killing of 60 in Benue', 3, ''),
+    ('Villagers return home months after Plateau attack that killed 60', 3, ''),
+]:
+    r, _ = run([art(title, 'Reuters'), art(title, 'Punch')])
+    check('L%d: %s' % (want, title), r['level'] == want and (r['info'].get('trigger') or '') == trigger, (r['level'], r['info'].get('trigger')))
+
 # ── the week of December 26, 2026, as it was reported ──
 WEEK = [
     art('Gunmen kill at least 24 and abduct dozens more in northwestern Nigeria', 'AP News', 4),
@@ -209,6 +315,11 @@ r, _ = run([A('Gunmen kill 71 villagers in Katsina', 'Reuters'), A('Bandits kill
 check('two events with one outlet each do not add up', r['level'] == 3, r)
 r, _ = run([A('Barkin Ladi massacre: Death toll hits 134', 'ThisDay'), A('Plateau attacks: death toll rises to 134', 'Punch')])
 check('the early-December Plateau killings do not come back', r['level'] == 3, r)
+AP72 = 'At least 72 people killed by gunmen in simultaneous attacks in north-central Nigeria'
+r, _ = run([A(AP72, 'WTOP'), A(AP72, 'The Washington Post')])
+check('the AP report of Dec 6 does not come back when it is dated again', r['level'] == 3, r)
+r, _ = run([A(AP72, 'WTOP', 1, NOW + timedelta(days=60)), A(AP72, 'The Washington Post', 1, NOW + timedelta(days=60))], NOW + timedelta(days=60))
+check('the same wording for a new event is L4', r['level'] == 4, r)
 r, _ = run([A('Gunmen kill 71 villagers in Katsina', 'Reuters', 12), A('Bandits kill 71 in Katsina', 'Punch', 12)])
 check('an old story does not count', r['level'] == 3)
 r, _ = run([A('Gunmen kill 71 villagers in Katsina', 'Reuters', published=''), A('Bandits kill 71 in Katsina', 'Punch', published='')]) if False else run([dict(A('Gunmen kill 71 in Katsina', s), published='') for s in ('Reuters', 'Punch')])

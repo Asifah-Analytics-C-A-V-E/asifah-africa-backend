@@ -63,7 +63,7 @@ VOTE_DAY = datetime(2027, 1, 16, tzinfo=timezone.utc)
 HANDOVER = datetime(2027, 5, 29, tzinfo=timezone.utc)
 
 # Events that were old news on the day this file went live.
-SEEN_BEFORE = [{'k': 'mass', 'place': 'plateau', 'since': '2026-12-04T00:00:00+00:00', 'tolls': [62, 80, 98, 106, 134]}]
+SEEN_BEFORE = [{'k': 'mass', 'place': 'plateau', 'since': '2026-12-04T00:00:00+00:00', 'tolls': [62, 72, 80, 98, 106, 134]}]
 
 
 def _c(p):
@@ -163,8 +163,18 @@ _NUM = r"(?<![\w.,-])(\d{1,3}(?:,\d{3})+|\d{1,4}|" + '|'.join(sorted(_WORDS, key
 _KILL = r"(?:kill(?:s|ed|ing)?|massacre[sd]?|slaughter(?:s|ed)?|murder(?:s|ed)?|behead(?:s|ed)?|slay|slain|execute[sd]?|butcher(?:s|ed)?|claims?|leaves?|left)"
 _DEAD = r"(?:killed|dead|slain|massacred|murdered|butchered|slaughtered|beheaded|died|die|dies|deaths|feared dead|lives|bodies)"
 _THINGS = r"(?:days?|weeks?|months?|years?|hours?|injur\w*|wounded|houses?|homes|villages?|communities|states|cattle|cows|livestock|missing|abduct\w*|kidnap\w*|hostages?|vehicles?|displaced|others injured)"
-_TOLL_RX = [_c(r"\b(?:death )?toll\b.{0,70}?" + _NUM), _c(r"\b" + _KILL + r"\b\W+(?:[a-z'-]+\W+){0,4}?" + _NUM + r"(?!\W+(?:[a-z'-]+\W+){0,1}?" + _THINGS + r"\b)"),
-            _c(_NUM + r"(?!\W+(?:[a-z'-]+\W+){0,1}?" + _THINGS + r"\b)\W+(?:[a-z'-]+\W+){0,5}?" + _DEAD + r"\b")]
+# "53 houses" is not a toll, but "53 people, abduct dozens" is: the lookahead stops at a comma.
+_NOT_THINGS = r"(?![\s-]+(?:[a-z'-]+[\s-]+){0,1}?" + _THINGS + r"\b)"
+# A word between the number and the killing. Another number, or another harm, starts a new count.
+_LINK = r"(?:(?!(?:" + '|'.join(_WORDS) + r"|abduct\w*|kidnap\w*|injur\w*|wound\w*|displac\w*|rescu\w*|burn\w*|raz(?:e|es|ed)|destroy\w*|seiz\w*|free[sd]?|arrest\w*)\b)[a-z'-]+\W+)"
+_TOLL_RX = [_c(r"\b(?:death )?toll\b.{0,70}?" + _NUM), _c(r"\b" + _KILL + r"\b\W+" + _LINK + r"{0,4}?" + _NUM + _NOT_THINGS),
+            _c(_NUM + _NOT_THINGS + r"\W+" + _LINK + r"{0,5}?" + _DEAD + r"\b")]
+# The dead are fighters only when the number counts them: "60 bandits killed", "60 suspected
+# terrorists". In "60 killed as gunmen attack" the fighters are the killers.
+_FOES = _c(r"^[\s'\"-]+(?:(?!(?:" + _DEAD[3:-1] + r"|" + _KILL[3:-1] + r"|as|by|after|when|while|in|at|from|during|over|people|persons?|villagers|civilians?|others|soldiers|with)\b)[a-z'-]+[\s'\"-]+){0,2}?" + _ENEMY + r"\b")
+# A battle that the army fights: the dead may be fighters, so it needs a word for other victims.
+_BATTLE = _c(r"\b(?:as|after|when|in|during)\b(?:\W+[\w'-]+){0,3}?\W+" + _STATE + r"\b.{0,60}\b" + _ENEMY + r"\b|\b(?:as|after|when|in|during)\b(?:\W+[\w'-]+){0,3}?\W+" + _ENEMY + r"\W+(?:and\W+)?" + _STATE + r"\W+(?:clash|battle|fight|exchange)")
+_VICTIMS = _c(r"\b(?:civilians?|villagers?|worshippers|residents|farmers|wedding|market|children|women|students|people|persons|christians|muslims|soldiers|troops killed|policemen|officers|travell?ers|passengers|miners)\b")
 _TOLL_WORD = _c(r"\b(?:death )?toll\b|\bnumber of (?:dead|deaths|victims)\b|\brises? to\b|\brose to\b|\bclimbs? to\b|\bhits \d")
 
 
@@ -179,19 +189,25 @@ def toll(t):
     best = 0
     for rx in _TOLL_RX:
         for m in rx.finditer(t):
-            tail = t[m.end(1):m.end(1) + 60]
-            seg = m.group(0) + tail
-            foe = re.search(r"^\W*(?:[a-z'-]+\W+){0,2}?" + _ENEMY + r"\b", tail)
-            if foe or re.search(_NUM + r"\W+(?:[a-z'-]+\W+){0,2}?" + _ENEMY + r"\W+(?:[a-z'-]+\W+){0,2}?" + _DEAD, seg):
+            if _FOES.search(t[m.end(1):m.end(1) + 60]):
                 continue
             best = max(best, _n(m.group(1)))
     if best and re.search(r"^(?:[\w'-]+ ){0,3}?" + _STATE + r"\b.{0,40}\b(?:kills?\b|neutrali[sz]e|eliminate|execute|killed (?:at least |over |more than |about |nearly )?(?:\d|dozens|scores))", t) and not re.search(r"\b(?:civilians?|villagers|worshippers|residents|farmers|wedding|market)\b", t):
         return 0                    # "Troops kill 60 in Borno": the army's own claim
+    if best and _BATTLE.search(t) and not _VICTIMS.search(t):
+        return 0
     return best
 
 
+# "55 dead after bandits attack Zamfara" is the news itself, not a look back at an attack.
+_DEAD_AFTER = _c(r"(" + _NUM + r"\W+(?:[a-z'-]+\W+){0,4}?" + _DEAD + r"(?:\W+(?:and\W+)?(?:[\w'-]+\W+){0,3}?(?:injured|wounded|missing|abducted|kidnapped))?)\W+after\b(?!\W+(?:\w+\W+)?(?:days?|weeks?|months?|years?)\b)")
+
+
 def _bad(t, reacts=True):
-    return bool(_TOTAL.search(t) or _LOOKS_BACK.search(t) or _UNSURE.search(t) or (reacts and _REACTS.search(t)))
+    if _TOTAL.search(t) or _LOOKS_BACK.search(_DEAD_AFTER.sub(r"\1 as", t)) or _UNSURE.search(t):
+        return True
+    # "60 killed in Benue, governor condemns attack" reports the attack first. The reaction comes second.
+    return bool(reacts and _REACTS.search(re.split(r"[,;]\s", t)[0] if toll(re.split(r"[,;]\s", t)[0]) >= NOTABLE else t))
 
 
 # ── The five L4 events ──────────────────────────────────────────────────
@@ -284,14 +300,23 @@ _POWER = r"(?:power|(?:the )?government|(?:the )?country|president(?!')|tinubu(?
 _SOLDIERS = r"(?:army|military|soldiers|troops|armed forces|officers|generals?|junta|mutineers|mutinous soldiers|presidential guard|guards brigade)"
 _COUP = [_c(r"\b" + _SOLDIERS + r"\b(?:\W+[\w'-]+){0,3}?\W+(?:seiz(?:e|es|ed)|tak(?:e|es) over|took over|take|takes|took|oust(?:s|ed)?|topple[sd]?|depose[sd]?|overthr[eo]w[sn]?|arrests?|arrested|detains?|detained|surrounds?|surrounded|storms?|stormed)\W+(?:[\w'-]+\W+){0,2}?" + _POWER + r"\b"),
          _c(r"\b(?:military |army )?coup\b.{0,25}\b(?:under ?way|topples?|ousts?|succeeds?)\b"), _c(r"\bcoup in nigeria\b"), _c(r"\btinubu (?:is |was )?(?:ousted|overthrown|toppled|deposed|detained by soldiers|removed in (?:a )?(?:military )?coup)\b"),
+         _c(r"\b" + _SOLDIERS + r"\b.{0,60}\b(?:have |has |had )?(?:seized|taken|assumed)(?: over| control of)?\W+(?:the )?(?:power|government|country|presidency)\b(?!\W+(?:from|back))"),
+         _c(r"\b(?:president|tinubu|(?<!local )government)(?!')\W+(?:(?:is|was|has|been|bola|tinubu|reportedly|now)\W+){0,4}(?:ousted|overthrown|toppled|deposed|removed|detained|arrested|dissolved)\b.{0,20}\b(?:in|by)\b.{0,20}\b(?:coup|army|military|soldiers|officers|troops|junta)\b"),
+         _c(r"\b" + _SOLDIERS + r"\b(?:\W+[\w'-]+){0,2}?\W+(?:dissolve[sd]?\W+(?:the )?(?:government|parliament|national assembly)|suspend(?:s|ed)?\W+(?:the )?constitution|(?:takes?|took) over in nigeria(?!'))"),
+         _c(r"\b" + _SOLDIERS + r"\b.{0,30}\b(?:announc\w+|declar\w+|say|says|said|claim\w*)\b.{0,60}\b(?:president|tinubu|government|constitution)\b.{0,25}\b(?:removed|ousted|overthrown|deposed|dissolved|suspended|toppled|no longer)\b"),
+         _c(r"\b" + _SOLDIERS + r"\b(?:\W+[\w'-]+){0,2}?\W+(?:launch|stage|mount|attempt|announce|declare)(?:e?s|d|ed)?\W+(?:a |military )*coup\b"),
          _c(r"\b" + _SOLDIERS + r"\b.{0,30}\b(?:declare|declares|declared|announce|announces|announced)\b.{0,30}\b(?:takeover|coup|military rule|dissol\w+ (?:of )?(?:the )?government)\b"), _c(r"\bmutin(?:y|ies|ous)\b.{0,40}\b(?:abuja|nigeria)\b")]
 _NOT_COUP = _c(r"\btrial\b|\bcourt[- ]martial\w*|\balleged\w*|\bplot\w*|\battempted\b|\bfoil\w*|\bplanned\b|\bwarns?\b|\bcaution\w*|\bden(?:y|ies|ied)\b|\bno coup\b|\bnot\b|\bagainst (?:a )?coups?\b|\brumou?rs?\b|\bcoup[- ]proof\w*|\bconstitutional\b|\bparty\b|\bsenate\b|\btake (?:the )?president|\bsecurity\b|\binaugurat\w*|\bparade\b|\bbenin\b|\bguinea\b|\bmali\b|"
                 r"\bburkina\b|\bniger\b(?! state)|\bmadagascar\b|\bgabon\b|\bsudan\b|\bprotests?\b|\btake over (?:schools?|security|airports?|roads?|from)\b|\bpalliative\w*|\belection (?:duty|security)\b|\btakes? (?:president|tinubu) (?:through|around|on)\b|\bterror\w*|\bbandits?\b")
 
 
+# When soldiers themselves say that they took power, "claim" is the news and not a doubt.
+_ANNOUNCED = _c(r"\bclaims? (?:to have|they|it)\b")
+
+
 def army(t):
     """The army, or part of it, moves to take power."""
-    if not re.search(r"\bnigeria\w*|\btinubu\b|\babuja\b|\baso (?:rock|villa)\b", t) or _NOT_COUP.search(t) or _LOOKS_BACK.search(t) or _TOTAL.search(t) or _UNSURE.search(t):
+    if not re.search(r"\bnigeria\w*|\btinubu\b|\babuja\b|\baso (?:rock|villa)\b", t) or _NOT_COUP.search(t) or _LOOKS_BACK.search(t) or _TOTAL.search(t) or _UNSURE.search(_ANNOUNCED.sub(' ', t)):
         return False
     return any(rx.search(t) for rx in _COUP)
 
@@ -318,7 +343,7 @@ def disputed(t):
 
 
 _SETTLED = _c(r"\bsupreme court\b.{0,60}\b(?:uphold\w*|affirm\w*|dismiss\w*|confirm\w*)\b.{0,60}\b(?:tinubu|obi|atiku|presidential|election|victory|win)\b|\b(?:atiku|obi|tinubu)\b.{0,30}\b(?:concedes?|conceded|congratulates? (?:tinubu|obi|atiku|president-elect))\b")
-_ABDUCT = _c(r"\b(?:abduct|kidnap)\w*\W+(?:[a-z'-]+\W+){0,4}?" + _NUM + r"|" + _NUM + r"\W+(?:[a-z'-]+\W+){0,4}?(?:abducted|kidnapped|taken hostage)\b")
+_ABDUCT = _c(r"\b(?:abduct|kidnap)\w*\W+(?:[a-z'-]+\W+){0,4}?" + _NUM + r"|" + _NUM + r"\W+(?:(?!(?:" + '|'.join(_WORDS) + r"|kill\w*|dead|slain|massacred)\b)[a-z'-]+\W+){0,4}?(?:abducted|kidnapped|taken hostage)\b")
 
 
 def attack(t):

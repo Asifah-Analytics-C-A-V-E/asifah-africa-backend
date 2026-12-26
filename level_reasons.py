@@ -359,7 +359,7 @@ _WORDNUM = {'deux': 'two', 'trois': 'three', 'quatre': 'four', 'cinq': 'five', '
             'ten': '10', 'eleven': '11', 'twelve': '12', 'thirteen': '13', 'fourteen': '14', 'fifteen': '15', 'sixteen': '16', 'seventeen': '17', 'eighteen': '18', 'nineteen': '19', 'twenty': '20',
             'thirty': '30', 'forty': '40', 'fifty': '50', 'sixty': '60'}
 _PEOPLE = [(r"civilians?|civils?|civiles|civis", 'civilians'), (r"soldiers?|troops|soldats?|militaires|soldados|militares", 'soldiers'), (r"worshippers?|fideles", 'churchgoers'), (r"christians?|chretiens?", 'Christians'),
-           (r"villagers?|villageois", 'villagers'), (r"miners?|mining workers|mineurs|workers", 'miners'), (r"fighters|combattants", 'fighters'), (r"militants?|terroristes?|terrorists?|insurgents?", 'militants')]
+           (r"villagers?|villageois", 'villagers'), (r"miners?|mining workers|mineurs|workers", 'miners'), (r"fighters|combattants|(?<=\d )(?:suspected |armed )?bandits?", 'fighters'), (r"militants?|terroristes?|terrorists?|insurgents?", 'militants')]
 _PEOPLE = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in _PEOPLE]
 _KILLN = re.compile(r"(?<!\w)(?:%s)(?!\w)" % _KILL)
 _ALEAST = r"(?:at least|au moins|pelo menos|al menos)"

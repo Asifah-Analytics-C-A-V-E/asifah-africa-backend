@@ -403,7 +403,7 @@ def lines_of(a):
         got.append(v)
     if _EL.search(t) and _EL_WHO.search(t):
         got.append('election')
-    if _ARMY.search(t) and re.search(r"\bnigeria\w*|\btinubu\b|\babuja\b", t) and not _NEXT['benin'].search(t):
+    if hold.army(t) or _ARMY.search(t) and re.search(r"\bnigeria\w*|\btinubu\b|\babuja\b", t) and not _NEXT['benin'].search(t):
         got.append('army')
     if _OIL.search(t):
         got.append('oil')
