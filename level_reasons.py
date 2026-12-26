@@ -57,6 +57,8 @@ _C = {
     'canada': ('Canada', r"canad\w*|ottawa|carney|alberta|quebec|ontario|trudeau|poilievre|toronto"),
     'chile': ('Chile', r"chile\w*|santiago|kast|boric|codelco"),
     'cuba': ('Cuba', r"cuba\w*|havana|habana|diaz-?canel|guantanamo"),
+    'el_salvador': ('El Salvador', r"el salvador|salvador(?:an|ans|en[oa]s?|ien\w*)|bukele|san salvador|cecot"),
+    'haiti': ('Haiti', r"hait\w*|port-au-prince|puerto principe|fils-aime|viv ansanm|martissant|carrefour|artibonite|varreux"),
     'honduras': ('Honduras', r"hondur\w*|tegucigalpa|asfura|san pedro sula|xiomara"),
     'mexico': ('Mexico', r"mexic\w*|sheinbaum|sinaloa|jalisco|cjng|michoacan|tamaulipas|chiapas"),
     'panama': ('Panama', r"panam\w*|mulino|darien"),
@@ -320,6 +322,8 @@ _AT = {
     'sudan': [(r"nyala|\u0646\u064a\u0627\u0644\u0627", 'Nyala (Darfur)'), (r"el[ -]?fasher|al-?fashir|\u0627\u0644\u0641\u0627\u0634\u0631", 'El Fasher (Darfur)'), (r"north darfur", 'North Darfur'), (r"darfur|\u062f\u0627\u0631\u0641\u0648\u0631", 'Darfur'),
               (r"el[ -]?obeid|\u0627\u0644\u0623?\u0627?\u0628\u064a\u0636", 'El Obeid'), (r"damazin|\u0627\u0644\u062f\u0645\u0627\u0632\u064a\u0646", 'Damazin in the south-east'), (r"west kordofan|\u063a\u0631\u0628 \u0643\u0631\u062f\u0641\u0627\u0646", 'West Kordofan'),
               (r"kordofan|\u0643\u0631\u062f\u0641\u0627\u0646", 'Kordofan'), (r"port sudan|\u0628\u0648\u0631\u062a\u0633\u0648\u062f\u0627\u0646", 'Port Sudan'), (r"khartoum|\u0627\u0644\u062e\u0631\u0637\u0648\u0645", 'Khartoum'), (r"blue nile", 'Blue Nile state')],
+    'haiti': [(r"carrefour", 'Carrefour, west of the capital'), (r"martissant|village-de-dieu", 'the south of Port-au-Prince'), (r"croix-des-bouquets", 'Croix-des-Bouquets, near the capital'),
+              (r"kenscoff", 'Kenscoff, above the capital'), (r"artibonite", 'the Artibonite valley'), (r"cap-haitien", 'Cap-Ha\u00eftien'), (r"port-au-prince|puerto principe", 'Port-au-Prince')],
     'mexico': [(r"sinaloa", 'Sinaloa'), (r"jalisco", 'Jalisco'), (r"michoacan", 'Michoac\u00e1n'), (r"tamaulipas", 'Tamaulipas'), (r"chiapas", 'Chiapas')],
     'cuba': [(r"havana|habana", 'Havana')], 'peru': [(r"\blima\b", 'Lima')], 'bolivia': [(r"la paz", 'La Paz'), (r"santa cruz", 'Santa Cruz')],
 }
@@ -327,7 +331,8 @@ _AT = {k: [(re.compile(('%s' if '\\u06' in rx and not re.search(r"[a-z]{4}", rx)
 _LEADER = {'niger': (r"tiani", 'President Tiani'), 'mali': (r"goita", 'President Go\u00efta'), 'burkina_faso': (r"traore", 'President Traor\u00e9'),
            'car': (r"touadera", 'President Touad\u00e9ra'), 'rwanda': (r"kagame", 'President Kagame'), 'drc': (r"tshisekedi|kinshasa", 'The Congolese government'),
            'argentina': (r"milei", 'President Milei'), 'cuba': (r"diaz-?canel", 'President D\u00edaz-Canel'), 'venezuela': (r"delcy|rodriguez", 'President Delcy Rodr\u00edguez'),
-           'mexico': (r"sheinbaum", 'President Sheinbaum'), 'canada': (r"carney|ottawa", 'The Canadian government'), 'ghana': (r"mahama", 'President Mahama')}
+           'mexico': (r"sheinbaum", 'President Sheinbaum'), 'canada': (r"carney|ottawa", 'The Canadian government'), 'ghana': (r"mahama", 'President Mahama'),
+           'el_salvador': (r"bukele", 'President Bukele'), 'haiti': (r"fils-aime", 'Prime Minister Fils-Aim\u00e9')}
 _LEADER = {k: (re.compile(rx), n) for k, (rx, n) in _LEADER.items()}
 _LANDS = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in (
     (r"france|french|macron|paris", 'France'), (r"ukrain\w*", 'Ukraine'), (r"rwanda\w*|kigali", 'Rwanda'), (r"burundi\w*", 'Burundi'), (r"uganda\w*", 'Uganda'),

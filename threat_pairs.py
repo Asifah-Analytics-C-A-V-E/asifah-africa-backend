@@ -35,7 +35,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'   # Dec 26 2026: Haiti and its gangs
 
 # Every name a tracker uses for its level. Only the ones present are changed.
 LEVEL_KEYS = ('theatre_level', 'overall_level', 'theatre_escalation_level')
@@ -89,6 +89,8 @@ ACTORS = {
     'rsf': _a('rsf', 'the RSF', 'RSF', ['rsf', 'rapid support forces', 'hemedti', 'dagalo'], []),
     'sudan_army': _a('sudan_army', 'Sudan\u2019s army', 'Sudanese army', ['burhan', 'sudanese army', 'sudan army', 'sudan\'s army', 'saf'], []),
     'ethiopia': _a('ethiopia', 'Ethiopia', 'Ethiopian', ['ethiopia', 'ethiopian', 'addis ababa', 'abiy ahmed'], []),
+    'haiti_gangs': _a('haiti_gangs', 'the gangs', 'gang', ['viv ansanm', 'barbecue', 'cherizier', 'ch\u00e9rizier', 'gang leader', 'gang leaders', 'izo', '400 mawozo',
+                                                          'gran grif', 'gangs warn', 'gangs threaten', 'gang threatens', 'gang warns', 'gangs vow'], []),
 }
 
 TARGETS = {
@@ -108,6 +110,8 @@ TARGETS = {
     'canada': _t('canada', 'Canada', ['canada', 'canadian', 'ottawa', 'carney']),
     'panama': _t('panama', 'Panama', ['panama', 'panamanian', 'mulino']),
     'honduras': _t('honduras', 'Honduras', ['honduras', 'honduran', 'tegucigalpa']),
+    'haiti': _t('haiti', 'Haiti', ['haiti', 'haitian', 'port-au-prince', 'fils-aim\u00e9', 'fils-aime', 'varreux']),
+    'el_salvador': _t('el_salvador', 'El Salvador', ['el salvador', 'salvadoran', 'bukele', 'san salvador']),
     'us': _t('us', 'the United States', ['u.s.', 'united states', 'american', 'washington', 'trump', 'us forces', 'us troops',
                                          'us bases', 'us base', 'us navy', 'us warships', 'us warship', 'us ships', 'us military']),
     'mali': _t('mali', 'Mali', ['mali', 'malian', 'bamako', 'goita', 'go\u00efta', 'timbuktu', 'kayes']),
@@ -140,6 +144,9 @@ PAIRS = {
     'canada': [('united_states', None)],
     'panama': [('united_states', None)],
     'honduras': [('united_states', None)],
+    'haiti': [('haiti_gangs', None)],
+    # El Salvador: its soldiers are threatened in Haiti, not at home, so the gangs are not a pair here.
+    'el_salvador': [('united_states', None)],
     'us': [('iran', None), ('houthis', 'iran'), ('russia', None), ('china', None), ('north_korea', None)],
     'mali': [('jnim', None), ('islamic_state', None), ('united_states', None), ('france', None)],
     'niger': [('islamic_state', None), ('jnim', None), ('united_states', None), ('france', None)],
