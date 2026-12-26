@@ -866,27 +866,29 @@ def _acquire_scan_lock():
 # RSS SOURCES  (English + Arabic + regional feeds)
 # ============================================
 RHETORIC_RSS_FEEDS = [
+    # Dec 24 2026: "when:3d" asks for this week first. Google sorts by relevance, so
+    # most of what came back was old and then thrown away. Same number of requests.
     # Core Sudan war
-    ("https://news.google.com/rss/search?q=Sudan+RSF+SAF+war&hl=en&gl=US&ceid=US:en", 1.0),
-    ("https://news.google.com/rss/search?q=Sudan+El+Obeid+Kordofan+siege&hl=en&gl=US&ceid=US:en", 1.0),
-    ("https://news.google.com/rss/search?q=Sudan+drone+strike+Port+Sudan&hl=en&gl=US&ceid=US:en", 0.95),
-    ("https://news.google.com/rss/search?q=Sudan+famine+cholera+IPC&hl=en&gl=US&ceid=US:en", 0.9),
-    ("https://news.google.com/rss/search?q=Sudan+El+Fasher+Darfur+RSF&hl=en&gl=US&ceid=US:en", 0.9),
-    ("https://news.google.com/rss/search?q=Sudan+peace+Boulos+quad&hl=en&gl=US&ceid=US:en", 0.9),
+    ("https://news.google.com/rss/search?q=Sudan+RSF+SAF+war+when:3d&hl=en&gl=US&ceid=US:en", 1.0),
+    ("https://news.google.com/rss/search?q=Sudan+El+Obeid+Kordofan+siege+when:3d&hl=en&gl=US&ceid=US:en", 1.0),
+    ("https://news.google.com/rss/search?q=Sudan+drone+strike+Port+Sudan+when:3d&hl=en&gl=US&ceid=US:en", 0.95),
+    ("https://news.google.com/rss/search?q=Sudan+famine+cholera+IPC+when:3d&hl=en&gl=US&ceid=US:en", 0.9),
+    ("https://news.google.com/rss/search?q=Sudan+El+Fasher+Darfur+RSF+when:3d&hl=en&gl=US&ceid=US:en", 0.9),
+    ("https://news.google.com/rss/search?q=Sudan+peace+Boulos+quad+when:3d&hl=en&gl=US&ceid=US:en", 0.9),
     # Russia plug
-    ("https://news.google.com/rss/search?q=Russia+Port+Sudan+base&hl=en&gl=US&ceid=US:en", 0.95),
-    ("https://news.google.com/rss/search?q=Africa+Corps+Sudan+Wagner&hl=en&gl=US&ceid=US:en", 0.9),
+    ("https://news.google.com/rss/search?q=Russia+Port+Sudan+base+when:3d&hl=en&gl=US&ceid=US:en", 0.95),
+    ("https://news.google.com/rss/search?q=Africa+Corps+Sudan+Wagner+when:3d&hl=en&gl=US&ceid=US:en", 0.9),
     # UAE / patrons
-    ("https://news.google.com/rss/search?q=UAE+Sudan+RSF+arms+Amdjarass&hl=en&gl=US&ceid=US:en", 0.95),
-    ("https://news.google.com/rss/search?q=Egypt+Iran+Turkey+Sudan+SAF&hl=en&gl=US&ceid=US:en", 0.9),
+    ("https://news.google.com/rss/search?q=UAE+Sudan+RSF+arms+Amdjarass+when:3d&hl=en&gl=US&ceid=US:en", 0.95),
+    ("https://news.google.com/rss/search?q=Egypt+Iran+Turkey+Sudan+SAF+when:3d&hl=en&gl=US&ceid=US:en", 0.9),
     # Spillover corridors
-    ("https://news.google.com/rss/search?q=Sudan+Chad+border+refugees+Zaghawa&hl=en&gl=US&ceid=US:en", 0.85),
-    ("https://news.google.com/rss/search?q=Sudan+South+Sudan+SPLM+Blue+Nile&hl=en&gl=US&ceid=US:en", 0.85),
+    ("https://news.google.com/rss/search?q=Sudan+Chad+border+refugees+Zaghawa+when:3d&hl=en&gl=US&ceid=US:en", 0.85),
+    ("https://news.google.com/rss/search?q=Sudan+South+Sudan+SPLM+Blue+Nile+when:3d&hl=en&gl=US&ceid=US:en", 0.85),
     # Libya-Haftar contradiction node
-    ("https://news.google.com/rss/search?q=Haftar+Sudan+RSF+Libya&hl=en&gl=US&ceid=US:en", 0.85),
+    ("https://news.google.com/rss/search?q=Haftar+Sudan+RSF+Libya+when:3d&hl=en&gl=US&ceid=US:en", 0.85),
     # Arabic
-    ("https://news.google.com/rss/search?q=%D8%A7%D9%84%D8%B3%D9%88%D8%AF%D8%A7%D9%86+%D8%A7%D9%84%D8%AF%D8%B9%D9%85+%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%B9&hl=ar&gl=SA&ceid=SA:ar", 0.9),
-    ("https://news.google.com/rss/search?q=%D8%A7%D9%84%D8%A3%D8%A8%D9%8A%D8%B6+%D9%83%D8%B1%D8%AF%D9%81%D8%A7%D9%86&hl=ar&gl=SA&ceid=SA:ar", 0.85),
+    ("https://news.google.com/rss/search?q=%D8%A7%D9%84%D8%B3%D9%88%D8%AF%D8%A7%D9%86+%D8%A7%D9%84%D8%AF%D8%B9%D9%85+%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%B9+when:3d&hl=ar&gl=SA&ceid=SA:ar", 0.9),
+    ("https://news.google.com/rss/search?q=%D8%A7%D9%84%D8%A3%D8%A8%D9%8A%D8%B6+%D9%83%D8%B1%D8%AF%D9%81%D8%A7%D9%86+when:3d&hl=ar&gl=SA&ceid=SA:ar", 0.85),
 ]
 
 SUDAN_SUBREDDITS = ['Sudan', 'Sudanese', 'HornOfAfrica', 'geopolitics', 'CredibleDefense']
@@ -967,6 +969,11 @@ def fetch_rhetoric_articles(days=3):
                 url   = item.findtext('link', '')
                 pub   = item.findtext('pubDate', '')
                 desc  = item.findtext('description', '')
+                # Dec 24 2026: the paper's own name. Every story used to be filed under
+                # 'GoogleNews', so the two-outlet rule saw one outlet and held the war at L2.
+                paper = (item.findtext('source', '') or '').strip()
+                if not paper and ' - ' in title:
+                    paper = title.rsplit(' - ', 1)[1].strip()
                 try:
                     pub_dt = parsedate_to_datetime(pub)
                     if pub_dt.tzinfo is None:
@@ -981,7 +988,7 @@ def fetch_rhetoric_articles(days=3):
                     'url': url,
                     'published': pub_str if isinstance(pub_str, str) else '',
                     'description': desc[:300],
-                    'source': 'GoogleNews',
+                    'source': paper or 'GoogleNews',
                     'source_type': 'rss',
                     'weight': weight,
                 })

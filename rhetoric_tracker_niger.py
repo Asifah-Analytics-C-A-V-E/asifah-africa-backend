@@ -76,6 +76,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import os
 import re
+import tracker_discipline
 import json
 import time
 import threading
@@ -1083,6 +1084,7 @@ def front_ladder(articles):
     for a in articles:
         r = ladder_rung('%s %s' % (a.get('title', ''), a.get('description', '')))
         rated.append((r, (a.get('source') or a.get('feed_id') or '?').lower(), a))
+    rated = tracker_discipline.fighting_rungs(rated)
     raw_max = max(r for r, _, _ in rated)
     level = 1
     for lv in (5, 4, 3):
@@ -1139,7 +1141,7 @@ def _score_actor(articles):
     per_outlet = {}
     score = 0.0
     langs, srcs = {}, {}
-    tw_seen = set()
+    tw_seen = {}
     for a in articles:
         w = a.get('feed_weight', 1.0)
         hits = a.get('_hits', 1)
@@ -1150,7 +1152,8 @@ def _score_actor(articles):
         langs[a.get('language', 'en')] = langs.get(a.get('language', 'en'), 0) + 1
         srcs[a.get('source', '?')] = srcs.get(a.get('source', '?'), 0) + 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
-            tw_seen.add((tw_id, sev))
+            if not tracker_discipline.not_an_attack(a):
+                tw_seen.setdefault((tw_id, sev), set()).add(str(a.get('source', '?')).lower())
     ranked = sorted(articles, key=lambda a: (ladder_rung('%s %s' % (a.get('title', ''), a.get('description', ''))),
                                              a.get('feed_weight', 1.0)), reverse=True)
     return {
@@ -1162,7 +1165,7 @@ def _score_actor(articles):
         'top_articles': [{'title': a.get('title', ''), 'url': a.get('url', ''),
                           'source': a.get('source', ''), 'language': a.get('language', 'en'),
                           'published': a.get('published', '')} for a in ranked[:8]],
-        'tripwires': [{'id': i, 'severity': s} for i, s in tw_seen],
+        'tripwires': tracker_discipline.confirmed_tripwires(tw_seen),
     }
 
 
@@ -1422,7 +1425,8 @@ def score_articles(articles):
     actor_summaries, tripwires = {}, []
     for aid, meta in ACTORS.items():
         sc = _score_actor(by_actor[aid])
-        lvl = actor_alert_level(sc['score'], meta['baseline_statements_per_week'])
+        # Dec 24 2026: a count of stories stops at L2 (tracker_discipline.volume_cap)
+        lvl = tracker_discipline.volume_cap(actor_alert_level(sc['score'], meta['baseline_statements_per_week']))
         actor_summaries[aid] = {
             'name': meta['name'], 'flag': meta['flag'], 'icon': meta['icon'],
             'color': meta['color'], 'role': meta['role'], 'description': meta['description'],
@@ -1475,6 +1479,8 @@ def score_articles(articles):
 
     # ── theatre level: rhetoric vectors cap at L4; ONLY the ladder reaches L5 ──
     non_kinetic = max([v for k, v in vector_levels_platform.items() if k != 'insurgent_fronts'] + [0])
+    threats = tracker_discipline.threat_pattern(gated, 'niger')
+    non_kinetic = max(non_kinetic, threats['level'])
     theatre_level = max(min(non_kinetic, 4), kinetic_level)
     l5_gate = {'kinetic': kinetic_level >= 5, 'any': kinetic_level >= 5,
                'fired': [{'front': k, 'level': f['level']} for k, f in fronts.items() if f['level'] >= 5],
@@ -1486,7 +1492,7 @@ def score_articles(articles):
         'gated': gated, 'rejected': rejected, 'gate_reasons': gate_reasons,
         'actor_summaries': actor_summaries, 'tripwires': tripwires, 'fronts': fronts,
         'kinetic_level': kinetic_level, 'vector_levels': vector_levels,
-        'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level,
+        'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level, 'threat_pattern': threats,
         'l5_gate': l5_gate,
     }
 
@@ -1608,7 +1614,7 @@ def scan_niger_rhetoric(force=False, days=7):
         'standing_fronts': [k for k, f in fronts.items() if f.get('standing')],
 
         'vector_levels': S['vector_levels'],
-        'vector_levels_platform': S['vector_levels_platform'],
+        'vector_levels_platform': S['vector_levels_platform'], 'threat_pattern': S.get('threat_pattern'),
         'vector_labels': VECTOR_LABELS,
         'red_lines': red_lines,
         'scan_date': now,

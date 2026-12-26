@@ -44,6 +44,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import os
 import re
+import tracker_discipline
 import json
 import time
 import threading
@@ -1177,6 +1178,7 @@ def front_ladder(articles, rung_fn, cap=5):
     for a in articles:
         r = min(rung_fn('%s %s' % (a.get('title', ''), a.get('description', ''))), cap)
         rated.append((r, _src(a), a))
+    rated = tracker_discipline.fighting_rungs(rated)
     raw_max = max(r for r, _, _ in rated)
     for lv in (5, 4, 3):
         if len({s for r, s, _ in rated if r >= lv}) >= 2:
@@ -1223,7 +1225,7 @@ def _score_actor(articles):
         return {'score': 0, 'article_count': 0, 'language_breakdown': {}, 'sources': [], 'top_articles': [],
                 'tripwires': [], 'outlets': 0, 'aligned_share': 0, 'voice_of': []}
     per_outlet, score = {}, 0.0
-    langs, srcs, tw_seen, aligned, voice_of = {}, {}, set(), 0, []
+    langs, srcs, tw_seen, aligned, voice_of = {}, {}, {}, 0, []
     for a in articles:
         _o = a.get('source', '?')
         if _is_voice_of(a):
@@ -1240,7 +1242,8 @@ def _score_actor(articles):
         if a.get('voice') and a.get('voice') not in VOICE_OF:
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
-            tw_seen.add((tw_id, sev))
+            if not tracker_discipline.not_an_attack(a):
+                tw_seen.setdefault((tw_id, sev), set()).add(str(a.get('source', '?')).lower())
     scored = [a for a in articles if not _is_voice_of(a)]
     ranked = sorted(scored, key=lambda a: (not a.get('voice'), a.get('feed_weight', 1.0)), reverse=True)
     n = len(scored)
@@ -1250,7 +1253,7 @@ def _score_actor(articles):
         'top_articles': [{'title': a.get('title', ''), 'url': a.get('url', ''), 'source': a.get('source', ''),
                           'language': a.get('language', 'en'), 'published': a.get('published', ''),
                           'voice': a.get('voice', '')} for a in ranked[:8]],
-        'tripwires': [{'id': i, 'severity': s} for i, s in tw_seen],
+        'tripwires': tracker_discipline.confirmed_tripwires(tw_seen),
         'aligned_share': round(aligned / n, 2) if n else 0,
         'voice_of': voice_of[:6],
     }
@@ -1543,7 +1546,8 @@ def score_articles(articles, today=None):
     _floor = {'surge': 'surge', 'high': 'high', 'elevated': 'elevated'}
     for aid, meta in ACTORS.items():
         sc = _score_actor(by_actor[aid])
-        lvl = actor_alert_level(sc['score'], meta['baseline_statements_per_week'])
+        # Dec 24 2026: a count of stories stops at L2 (tracker_discipline.volume_cap)
+        lvl = tracker_discipline.volume_cap(actor_alert_level(sc['score'], meta['baseline_statements_per_week']))
         actor_summaries[aid] = {
             'name': meta['name'], 'flag': meta['flag'], 'icon': meta['icon'], 'color': meta['color'],
             'role': meta['role'], 'description': meta['description'], 'vector': meta['vector'],
@@ -1613,6 +1617,8 @@ def score_articles(articles, today=None):
         vector_levels[vec] = top
         vector_levels_platform[vec] = LEVEL_TO_PLATFORM[top]
     non_kinetic = max(list(vector_levels_platform.values()) + [0])
+    threats = tracker_discipline.threat_pattern(gated, 'burkina_faso')
+    non_kinetic = max(non_kinetic, threats['level'])
     theatre_level = max(min(non_kinetic, 4), kinetic_level, min(sieges['level'], 5) if sieges['state'] == 'siege_breaks' else 0)
     l5_gate = {'kinetic': theatre_level >= 5, 'any': theatre_level >= 5,
                'reason': ('A front ladder reached L5 on two or more outlets (a town or base taken, or Ouagadougou '
@@ -1625,7 +1631,7 @@ def score_articles(articles, today=None):
             'by_actor_counts': {k: len(v) for k, v in by_actor.items()},
             'actor_summaries': actor_summaries, 'tripwires': tripwires, 'fronts': fronts,
             'kinetic_level': kinetic_level, 'vector_levels': vector_levels,
-            'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level, 'l5_gate': l5_gate,
+            'vector_levels_platform': vector_levels_platform, 'theatre_level': theatre_level, 'threat_pattern': threats, 'l5_gate': l5_gate,
             'sieges': sieges, 'coast_edge': coast, 'commercial_axis': axis, 'junta': junta,
             'group_kinetic': group_kinetic}
 
@@ -1802,7 +1808,7 @@ def scan_burkina_faso_rhetoric(force=False, days=7):
         'ripples_lit': _lit_ripples(actor_summaries), 'ripple_map': RIPPLES, 'ripples_as_of': RIPPLES_AS_OF,
         'ripple_note': ('Ripple chains are dated reference knowledge: what each actor TOUCHES at the scale of the '
                         'country, the region, the continent and the globe. They never score.'),
-        'vector_levels': S['vector_levels'], 'vector_levels_platform': S['vector_levels_platform'],
+        'vector_levels': S['vector_levels'], 'vector_levels_platform': S['vector_levels_platform'], 'threat_pattern': S.get('threat_pattern'),
         'vector_labels': VECTOR_LABELS, 'vector_groups': VECTOR_GROUPS, 'red_lines': red_lines, 'scan_date': now,
         'article_count': len(S['gated']), 'actor_summaries': actor_summaries,
         'actor_validation_as_of': VALIDATION_AS_OF, 'validation_corpus_note': VALIDATION_CORPUS_NOTE,

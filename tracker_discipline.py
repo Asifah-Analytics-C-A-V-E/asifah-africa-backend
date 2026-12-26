@@ -30,7 +30,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
-__version__ = '1.0.1'   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
+__version__ = '1.1.0'   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(), threat_pattern(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
     'rt': 'voice_of_russia', 'rt france': 'voice_of_russia', 'rt en français': 'voice_of_russia',
@@ -161,3 +161,148 @@ def split_voice(articles, extra_voice=None):
 def historical(text):
     """True when a story names a past year (2024 or earlier): it cannot push a rung to L3+."""
     return bool(_HISTORICAL_YEAR.search(text or ''))
+
+
+# ============================================================
+# v1.1.0 (Dec 24 2026): WHAT MAY SET A LEVEL ABOVE L2
+# ============================================================
+# Rachel's doctrine: story volume alone stops at L2. L3 needs changing rhetoric
+# or converging threads, and two outlets. Before this, 37 stories on cocoa and 16
+# on China put Ghana at L4 with no event behind it.
+#
+# The words "high" and "surge" still measure how loud a line is. They no longer
+# set a level. Above L2 a level now comes from one of three things:
+#   1. a front ladder (an attack, a town taken): two outlets, as before
+#   2. a red line in two outlets (a coup or mutiny in three: a real one is
+#      everywhere within hours, a re-dated one is not)
+#   3. a pattern of threats: two or more separate hostile statements or acts
+#      about the country, each in two outlets. One statement carried by many
+#      outlets counts once. A pattern reaches L3 at most; L4 needs an act.
+
+def volume_cap(word):
+    """The most a count of stories can say about a line: 'elevated' (L2)."""
+    return 'elevated' if word in ('high', 'surge') else word
+
+
+_ARMED = re.compile(r"(?<!\w)(?:militants?|jihad\w*|djihad\w*|rebels?|rebelles?|insurg\w*|terroris\w*|gunm[ae]n|bandits?|"
+                    r"armed (?:men|group|gang)\w*|hommes arm\w*|groupes? arm\w*|homens armados|milit\w*|army|arm[ée]e|troops?|"
+                    r"soldiers?|soldats?|forces|islamic state|[ée]tat islamique|jnim|m23|frn|adf|codeco|wagner|al-?shabaab|"
+                    r"al-?qaeda|islamists?|extremist\w*|beheaded|decapitad\w*|clashes|combats|affrontements)(?!\w)", re.I)
+_CIVIL = re.compile(r"(?<!\w)(?:accidents?|crash\w*|chargeuse|collision|road traffic|drown\w*|noy[ée]\w*|lightning|floods?|"
+                    r"fire outbreak|theft|thieves|stole\w*|steal\w*|vols? d\w*|vol[ée]\w*|robb\w*|braquage|escroquerie|extorsion|"
+                    r"medicines?|m[ée]dicaments?|drugs?|cocaine|coca[ïi]ne|smuggl\w*|contreband\w*|trafficking|"
+                    r"match|football|tournoi|tournament|cup|coupe|league|championn\w*|"
+                    r"ebola|cholera|chol[ée]ra|malaria|paludisme|measles|epidemi\w*|[ée]pid[ée]mi\w*|outbreak|"
+                    r"gastro\w*|hospital fees|strike action|condamn\w* avec sursis)(?!\w)", re.I)
+_LOOKING_BACK = re.compile(r"(?<!\w)(?:anniversar\w*|years (?:ago|after|since)|ans apr[èe]s|il y a \w+ ans|commemorat\w*|comm[ée]mor\w*|"
+                           r"remember\w*|memorial|in memory|my tenure|toughest period|most challenging period|without a gunshot|"
+                           r"former combatants|history of|historical|retrospective|what caused|explained|documentary)(?!\w)", re.I)
+
+
+def _title(a):
+    t = str(a.get('title') or '')
+    return t.rsplit(' - ', 1)[0] if ' - ' in t else t
+
+
+def not_an_attack(article):
+    """An accident, a theft, a match, an outbreak or a look back: words such as
+    'killed' or 'seized' in it are not a report of fighting."""
+    t = _title(article)
+    if _LOOKING_BACK.search(t):
+        return True
+    return bool(_CIVIL.search(t)) and not _ARMED.search(t)
+
+
+# Names that say nothing about WHERE a story is, so sharing one proves nothing.
+_COMMON = {'mali', 'niger', 'burkina', 'faso', 'congo', 'ghana', 'rwanda', 'sudan', 'somalia', 'mozambique', 'ivory', 'coast', 'cote',
+           'ivoire', 'africa', 'afrique', 'russia', 'russie', 'ukraine', 'france', 'china', 'chine', 'army', 'rebels', 'says', 'with',
+           'help', 'from', 'after', 'tuareg', 'touareg', 'islamic', 'state', 'united', 'nations', 'president', 'government', 'eastern',
+           'northern', 'southern', 'western', 'central', 'centrafrique', 'republic', 'news', 'breaking', 'jnim', 'militants', 'corps'}
+
+
+def _names(a):
+    return {w.lower() for w in re.findall(r"[A-ZÉÈ][\w'\u2019-]{3,}", _title(a))} - _COMMON
+
+
+def fighting_rungs(rated):
+    """[(rung, outlet, article)] with two corrections, before the two-outlet rule.
+    1. A story that is not about fighting reads L1.
+    2. 'Town taken' in ONE outlet, with no other outlet naming the same place in a
+       report of fighting, reads L2. A town that falls is big news everywhere; a
+       lone report is usually an old one with a new date (Kidal, retaken on
+       October 6, came back on December 19)."""
+    out = [((1 if r >= 2 and not_an_attack(a) else r), s, a) for r, s, a in rated]
+    if len({s for r, s, _ in out if r >= 5}) == 1:
+        fixed = []
+        for r, s, a in out:
+            if r >= 5 and not any(r2 >= 3 and s2 != s and _names(a) & _names(b) for r2, s2, b in out):
+                r = 2
+            fixed.append((r, s, a))
+        out = fixed
+    return out
+
+
+_COUP = re.compile(r'coup|mutin|regime', re.I)
+
+
+def confirmed_tripwires(seen):
+    """seen: {(id, severity): {outlets}} -> the red lines, each with its outlets.
+    With too few outlets a red line is APPROACHING (L2), not BREACHED."""
+    out = []
+    for (tid, sev), outlets in seen.items():
+        need = 3 if _COUP.search(tid) else 2
+        rec = {'id': tid, 'severity': sev, 'outlets': len(outlets)}
+        if sev in ('high', 'surge') and len(outlets) < need:
+            rec.update(severity='elevated', held_for_outlets=need)
+        out.append(rec)
+    return out
+
+
+_FOREIGN = [('us', r"u\.?s\.?|united states|washington|trump|[ée]tats-unis"), ('france', r"france|french|paris|macron|fran[çc]ais\w*"),
+            ('ukraine', r"ukrain\w*|kyiv"), ('algeria', r"alg[ée]ri\w*|algiers|alger"), ('nigeria', r"nig[ée]ria\w*|abuja"),
+            ('benin', r"b[ée]nin\w*"), ('rwanda', r"rwand\w*|kigali"), ('uganda', r"ugand\w*|kampala"), ('burundi', r"burund\w*|bujumbura"),
+            ('ethiopia', r"ethiopi\w*|addis"), ('uae', r"uae|emirat\w*|abu dhabi"), ('egypt', r"egypt\w*|cairo"), ('turkey', r"turk\w*|ankara"),
+            ('eu', r"eu|european union|union europ[ée]enne|brussels"), ('israel', r"israel\w*"), ('iran', r"iran\w*"), ('russia', r"russi\w*|moscow|moscou"),
+            ('china', r"chin(?:a|ese|e|ois\w*)|beijing|p[ée]kin"), ('drc', r"dr congo|drc|rdc|kinshasa"), ('mali', r"mali(?:an|en\w*)?|bamako"),
+            ('jnim', r"jnim|al-?qaeda|jihadists?|islamic state")]
+_FOREIGN = [(k, re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx, re.I)) for k, rx in _FOREIGN]
+_THREATS = [
+    ('sanctions', re.compile(r"(?<!\w)(?:threat\w*|warn\w*|menac\w*|impos\w*|announc\w*|slap\w*|hit\w*)(?!\w).{0,80}(?<!\w)sanction\w*"
+                             r"|(?<!\w)sanction\w*.{0,60}(?<!\w)(?:threat\w*|warn\w*|menac\w*|impos\w*)"
+                             r"|(?<!\w)menac\w*.{0,90}(?:apr[èe]s|over).{0,40}(?:iran|russi)", re.I)),
+    ('accusation', re.compile(r"(?<!\w)accus\w*.{0,90}(?<!\w)(?:mercenar\w*|mercenaires?|coups?|destabili[sz]\w*|d[ée]stabilis\w*|terroris\w*|"
+                              r"arm(?:ing|s)|back\w* (?:rebels|militants|mercenaries)|soutien aux|soutenir|aggression|agression|attack\w*|attaqu\w*|recoloni[sz]\w*)", re.I)),
+    ('border', re.compile(r"(?<!\w)(?:clos(?:e|es|ed|ing|ure)|shuts?|ferme\w*)(?!\w).{0,50}(?<!\w)(?:border\w*|fronti[èe]re\w*)", re.I)),
+    ('ultimatum', re.compile(r"(?<!\w)(?:ultimatum|final warning|all necessary measures|vows? (?:to )?retaliat\w*|declares? war)(?!\w)", re.I)),
+    ('force', re.compile(r"(?<!\w)(?:threat\w*|warn\w*|vow\w*|menac\w*)(?!\w).{0,60}(?<!\w)(?:military action|invade|invasion|strike back|air ?strikes?|"
+                         r"to attack|war on|march on|storm|use force)(?!\w)", re.I)),
+    ('expulsion', re.compile(r"(?<!\w)(?:expel\w*|expuls\w*|recall\w*|rappel\w*)(?!\w).{0,50}(?<!\w)(?:ambassador|ambassadeur|diplomats?|diplomates?|envoy)", re.I)),
+]
+
+
+def threat_pattern(articles, own):
+    """{'level', 'threats': [{'kind', 'who', 'outlets', 'title', 'source', 'url'}]}.
+
+    These are rhetoric trackers: a pattern of direct threats must not be muted by
+    the volume cap. Read from headlines only. Two or more separate threats, each in
+    two outlets, read L3. One reads L2 and is listed, so the page can flag it.
+    A shared definition for all regions is being written; it replaces this one."""
+    seen = {}
+    for a in articles or []:
+        t = _title(a)
+        if a.get('voice') or not_an_attack(a):
+            continue
+        for kind, rx in _THREATS:
+            if rx.search(t):
+                who = [k for k, fx in _FOREIGN if k != own and fx.search(t)]
+                key = (kind, who[0] if kind != 'accusation' and who else '')
+                seen.setdefault(key, {}).setdefault(_src(a), a)
+                break
+    out = []
+    for (kind, who), by in seen.items():
+        if len(by) >= 2:
+            first = next(iter(by.values()))
+            out.append({'kind': kind, 'who': who, 'outlets': len(by), 'title': str(first.get('title', ''))[:200],
+                        'source': first.get('source', ''), 'url': first.get('url', ''), 'published': first.get('published', '')})
+    out.sort(key=lambda x: -x['outlets'])
+    return {'level': 3 if len(out) >= 2 else 2 if out else 0, 'threats': out}
