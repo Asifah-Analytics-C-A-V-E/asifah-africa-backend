@@ -1636,6 +1636,7 @@ def run_somalia_rhetoric_scan(days=3):
                 theatre_summary, actor_results,
                 ['shabaab_score', 'isis_score', 'fracture_score', 'aussom_score', 'africom_score', 'patron_score',
                  'somaliland_score', 'maritime_score'])
+            _TD.setter_first(actor_results)
             _held = [k for k, v in _discipline.items() if v['held_by_two_outlet_rule']]
             if _held:
                 print('[Somalia Rhetoric] Two-outlet rule held: %s' % ', '.join(_held))
