@@ -2185,7 +2185,7 @@ def run_sudan_rhetoric_scan(days=3):
     # raw level stays in result['level_gate'].
     try:
         import level_gate
-        result = level_gate.apply(result, 'sudan', ladder=ESCALATION_LEVELS, floor=_floor, floor_reason=_floor_reason)
+        result = level_gate.apply(result, 'sudan', ladder=ESCALATION_LEVELS, floor=_floor, floor_reason=_floor_reason, articles=articles)
         # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
         import threat_pairs
         result = threat_pairs.apply(result, 'sudan', articles, ladder=ESCALATION_LEVELS)

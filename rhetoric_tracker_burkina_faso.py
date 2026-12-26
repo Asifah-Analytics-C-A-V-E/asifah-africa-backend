@@ -1841,7 +1841,7 @@ def scan_burkina_faso_rhetoric(force=False, days=7):
     try:
         import level_gate
         result = level_gate.apply(result, 'burkina_faso',
-                                  ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
+                                  ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()}, articles=articles)
         # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
         import threat_pairs
         result = threat_pairs.apply(result, 'burkina_faso', articles, ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
