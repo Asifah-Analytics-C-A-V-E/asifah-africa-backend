@@ -35,7 +35,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
-__version__ = '1.1.0'   # Dec 26 2026: Haiti and its gangs
+__version__ = '1.2.0'   # Dec 26 2026: Colombia and its armed groups | 1.1.0 Haiti and its gangs
 
 # Every name a tracker uses for its level. Only the ones present are changed.
 LEVEL_KEYS = ('theatre_level', 'overall_level', 'theatre_escalation_level')
@@ -91,6 +91,8 @@ ACTORS = {
     'ethiopia': _a('ethiopia', 'Ethiopia', 'Ethiopian', ['ethiopia', 'ethiopian', 'addis ababa', 'abiy ahmed'], []),
     'haiti_gangs': _a('haiti_gangs', 'the gangs', 'gang', ['viv ansanm', 'barbecue', 'cherizier', 'ch\u00e9rizier', 'gang leader', 'gang leaders', 'izo', '400 mawozo',
                                                           'gran grif', 'gangs warn', 'gangs threaten', 'gang threatens', 'gang warns', 'gangs vow'], []),
+    'colombia_groups': _a('colombia_groups', 'the armed groups', 'armed group', ['eln', 'national liberation army', 'mordisco', 'calarca', 'calarc\u00e1', 'farc dissidents', 'dissidents', 'clan del golfo',
+                                                                              'gulf clan', 'rebels warn', 'rebels threaten', 'guerrillas threaten', 'guerrillas warn'], []),
 }
 
 TARGETS = {
@@ -110,6 +112,7 @@ TARGETS = {
     'canada': _t('canada', 'Canada', ['canada', 'canadian', 'ottawa', 'carney']),
     'panama': _t('panama', 'Panama', ['panama', 'panamanian', 'mulino']),
     'honduras': _t('honduras', 'Honduras', ['honduras', 'honduran', 'tegucigalpa']),
+    'colombia': _t('colombia', 'Colombia', ['colombia', 'colombian', 'bogota', 'bogot\u00e1', 'de la espriella', 'catatumbo', 'arauca', 'cauca', 'cucuta', 'c\u00facuta']),
     'haiti': _t('haiti', 'Haiti', ['haiti', 'haitian', 'port-au-prince', 'fils-aim\u00e9', 'fils-aime', 'varreux']),
     'el_salvador': _t('el_salvador', 'El Salvador', ['el salvador', 'salvadoran', 'bukele', 'san salvador']),
     'us': _t('us', 'the United States', ['u.s.', 'united states', 'american', 'washington', 'trump', 'us forces', 'us troops',
@@ -144,6 +147,7 @@ PAIRS = {
     'canada': [('united_states', None)],
     'panama': [('united_states', None)],
     'honduras': [('united_states', None)],
+    'colombia': [('colombia_groups', None), ('united_states', None)],
     'haiti': [('haiti_gangs', None)],
     # El Salvador: its soldiers are threatened in Haiti, not at home, so the gangs are not a pair here.
     'el_salvador': [('united_states', None)],
