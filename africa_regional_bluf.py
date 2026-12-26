@@ -65,6 +65,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
 import os
+import re
 import json
 import traceback
 from datetime import datetime, timezone
@@ -271,6 +272,10 @@ def _humanitarian_context():
     return {'status': 'stale' if stale else 'ok', 'age_h': age_h, 'rows': rows[:6]}
 
 
+def _cap(t):
+    return t[:1].upper() + t[1:]
+
+
 def _humanitarian_sentence(ctx):
     """One prose sentence for the regional BLUF, or '' when there is nothing to say."""
     rows = _safe_list((ctx or {}).get('rows'))
@@ -281,24 +286,20 @@ def _humanitarian_sentence(ctx):
         names = ', '.join(_safe_str(n.get('label')) for n in nodes if isinstance(n, dict))
         far = [_safe_str(n.get('label')) for n in nodes
                if isinstance(n, dict) and n.get('contiguous') is False]
-        s = ('Outside the rhetoric trackers: %s is spreading beyond %s, with confirmed '
-             'coverage in %s' % (_safe_str(osp.get('disease_name'), 'an outbreak'),
-                                 _safe_str(osp.get('epicentre_label'))
-                                 or _safe_str(osp.get('epicentre'), 'its epicentre').replace('_', ' ').title(),
-                                 names or 'neighbouring states'))
+        s = '%s is spreading beyond %s. News reports confirm cases in %s.' % (
+            _cap(_safe_str(osp.get('disease_name'), 'an outbreak')),
+            _safe_str(osp.get('epicentre_label')) or _safe_str(osp.get('epicentre'), 'its first country').replace('_', ' ').title(),
+            names or 'neighboring countries')
         if far:
-            s += ('; %s border%s no affected country, which reads as travel-route '
-                  'importation rather than border spread' % (', '.join(far),
-                                                             's' if len(far) == 1 else ''))
-        s += ' (humanitarian detector).'
+            s += ' %s %s no border with an affected country, so travel is the likely route.' % (
+                ', '.join(far), 'has' if len(far) == 1 else 'have')
         if ctx.get('status') == 'stale':
-            s += ' Health read is %.0fh old.' % (ctx.get('age_h') or 0)
+            s += ' This health report is %.0f hours old.' % (ctx.get('age_h') or 0)
         return s
     if rows:
-        return ('Outside the rhetoric trackers, the humanitarian detector carries %d '
-                'African health emergency row%s at L4+ (%s).'
-                % (len(rows), '' if len(rows) == 1 else 's',
-                   '; '.join(r['short_text'][:70] for r in rows[:2])))
+        return '%d African health emergenc%s at L4 or higher: %s.' % (
+            len(rows), 'y is' if len(rows) == 1 else 'ies are',
+            '; '.join(r['short_text'][:70].rstrip(' .') for r in rows[:2]))
     return ''
 
 
@@ -376,6 +377,9 @@ except ImportError:
 STANDING_WARS = {
     'sudan': 'SAF-RSF war since April 2023',
 }
+# Said before the week's news in a country already at war, so its level does not
+# read as if the war had just begun.
+STANDING_WAR_LINE = {'sudan': 'The war between the army and the RSF, which began in April 2023, goes on.'}
 STANDING_WAR_STATE = {
     0: 'war continuing: no reporting reached the scanners (unread, not calm)',
     1: 'war continuing: background coverage only',
@@ -420,29 +424,6 @@ STANDING_INSURGENCY_STATE = {
 _STANDING_NOW = {}   # theatre -> True when a standing front sets this cycle's level
 
 
-# ── VECTOR VOCABULARY (v1.2.5 Nov 27 2026) ───────────────────────────
-# "resource leverage -- armed incident (L4)" is false: a vector that is not
-# kinetic must not borrow the kinetic ladder's words. Vectors with an axis get
-# that axis's words; vectors with no fitting vocabulary (regime security,
-# alignment) get the platform label, which claims nothing about violence.
-VECTOR_PRESSURE = {
-    'resource_leverage': 'economic', 'lifelines': 'economic', 'commercial_capture': 'economic',
-    'blockade': 'economic', 'china_commercial': 'economic', 'maritime': 'economic',
-    'epidemic': 'humanitarian',
-    'peace_tracks': 'diplomatic', 'peace_track': 'diplomatic', 'diplomatic': 'diplomatic',
-    'insurgent_fronts': 'kinetic', 'kinetic': 'kinetic', 'insurgent_contest': 'kinetic',
-    'shabaab': 'kinetic', 'isis': 'kinetic',
-}
-
-
-def _vector_named(vector, level):
-    name = vector.replace('_', ' ')
-    pt = VECTOR_PRESSURE.get(vector)
-    if pt:
-        return _ts_named(name, level, pressure_type=pt)
-    return '%s (L%s %s)' % (name, level, ESCALATION_LABELS.get(_safe_int(level), ''))
-
-
 def _standing_driven(theatre, raw_data, threat):
     """True when the theatre's level comes from a standing front."""
     if theatre not in STANDING_INSURGENCIES or not isinstance(raw_data, dict):
@@ -472,18 +453,6 @@ def _t_level(theatre, level):
         lv = _war_lvl(level)
         return '%s (L%d)' % (STANDING_WAR_STATE[lv], lv)
     return _ts_level(level)
-
-
-def _t_named(theatre, name, level):
-    if _STANDING_NOW.get(theatre):
-        lv = _war_lvl(level)
-        return '%s -- %s (L%d)' % (name, STANDING_INSURGENCY_STATE[lv], lv)
-    if theatre in STANDING_WARS:
-        lv = _war_lvl(level)
-        return '%s -- %s (L%d)' % (name, STANDING_WAR_STATE[lv], lv)
-    return _ts_named(name, level)
-
-
 
 
 # ============================================================
@@ -1033,165 +1002,71 @@ def _coverage_note(trackers, missing):
 # ============================================================
 # BLUF PROSE
 # ============================================================
-def _build_bluf_prose(posture, trackers, missing):
-    """
-    Generate the regional prose paragraph -- country-named, estimative voice.
+def _level_reason(theatre, data):
+    """Why the country is at its level (level_reasons.py): the news behind it, in
+    plain words. The map panel, the country row and this summary all read it."""
+    data = _safe_dict(data)
+    lvl = _safe_int(_safe_dict(data.get('levels')).get('threat'))
+    try:
+        import level_reasons
+        why = level_reasons.build(theatre, _safe_dict(data.get('raw')), lvl, level_reasons.plain_name(theatre))
+        war = STANDING_WAR_LINE.get(theatre)
+        if why and war and lvl >= 1:
+            why['reason'] = (war + ' ' + why['reason']).strip()
+            why['text'] = ' '.join(x for x in (why['lead'], why['reason'], why['source']) if x)
+    except Exception as e:
+        print('[Africa BLUF] level reasons unavailable: %s' % str(e)[:120])
+        why = None
+    return why
 
-    Branches on coverage depth: a single tracker gets an explicitly-scoped
-    country read; two or more get genuine cross-country synthesis. The prose
-    grows into a regional voice as the queue lands, rather than pretending to
-    have one on day one.
-    """
-    if not trackers:
-        return ('Africa regional BLUF unavailable -- no country tracker caches '
-                'loaded this cycle. Absence of data is not absence of pressure.')
 
-    live = len(trackers)
-    parts = []
-
-    # ---- SINGLE-TRACKER MODE (today: Somalia only) ----
-    if live == 1:
-        theatre, data = list(trackers.items())[0]
-        display = THEATRE_DISPLAY.get(theatre, theatre.upper())
-        lvl     = data['levels']['threat']
-        label   = ESCALATION_LABELS.get(lvl, 'Unknown')
-        score   = data.get('score', 0)
-
-        parts.append('%s carries the Africa read at %s.'
-                     % (display, _t_level(theatre, lvl)))
-
-        # Hottest vectors -- names the drivers rather than asserting a cause
-        vl = data.get('vector_levels', {}) or {}
-        hot = sorted(((k, _safe_int(v)) for k, v in vl.items() if _safe_int(v) >= 3),
-                     key=lambda kv: kv[1], reverse=True)
-        if hot:
-            names = ', '.join(_vector_named(k, v) for k, v in hot[:4])
-            parts.append('Lead vectors: %s.' % names)
-
-        # Junction read -- the marquee
-        w = data.get('wheel', {}) or {}
-        if w.get('converged'):
-            wheels = ', '.join(_safe_list(w.get('active_wheels'))) or 'multiple'
-            parts.append('Junction CONVERGED across %s -- simultaneous external-wheel '
-                         'pressure at the Horn crossing-point is the pattern that has '
-                         'historically preceded regional realignment windows.' % wheels)
-        else:
-            parts.append('Junction dormant: external wheels (Turkey, Russia, '
-                         'Bab-el-Mandeb, Israel-Somaliland) are not lighting together '
-                         'this cycle; each rides independently.')
-
-        # Directional read (v1.1.0) -- single-country mode states it per patron
-        tj_sum = _trajectory_summary(data.get('trajectory'))
-        if tj_sum:
-            moving = [(h, v) for h, v in tj_sum.items()
-                      if v['direction'] in ('contracting', 'expanding')]
-            if moving:
-                phr = '; '.join(
-                    '%s %s (magnitude %d, %s)'
-                    % (h.title(),
-                       'losing ground' if v['direction'] == 'contracting' else 'gaining ground',
-                       v['magnitude'], v['confidence'].replace('_', ' '))
-                    for h, v in moving[:3])
-                parts.append('Patron trajectory: %s. Direction, not presence -- '
-                             'and reporting, not ground truth.' % phr)
-            else:
-                parts.append('Patron trajectory reads HOLDING: the sensor ran and '
-                             'found no directional movement this cycle.')
-        else:
-            parts.append('No patron trajectory sensor on this tracker -- the '
-                         'directional axis is UNREAD here, not holding.')
-
-        # Silence -- Africa-specific signal class
-        sil = _safe_list(data.get('silence'))
-        if sil:
-            who = ', '.join(_safe_str(s.get('actor_name') or s.get('actor_id', ''))
-                            .replace('_', ' ') for s in sil[:3] if isinstance(s, dict))
-            parts.append('Claiming-actor silence detected (%s) -- for actors that '
-                         'normally claim, quiet is itself a signal and is read as '
-                         'tempo change, not absence of activity.' % who)
-
-        # Red lines
-        rl = data.get('red_lines', {}) or {}
-        breached = _safe_int(rl.get('breached_count'))
-        approaching = _safe_int(rl.get('approaching_count'))
-        if breached or approaching:
-            parts.append('Red lines: %d breached, %d approaching.' % (breached, approaching))
-
-        parts.append('COVERAGE: this is a single-country read at regional altitude; '
-                     'no continental synthesis is implied.')
-        return ' '.join(parts)
-
-    # ---- MULTI-TRACKER MODE (activates as the queue lands) ----
-    parts.append('Africa regional posture: %s.' % posture['label'])
-
-    ranked = sorted(trackers.items(),
-                    key=lambda kv: (kv[1]['levels']['threat'], kv[1].get('score', 0)),
-                    reverse=True)
-    lead = ranked[0]
-    lead_display = THEATRE_DISPLAY.get(lead[0], lead[0].upper())
-    parts.append('%s leads at %s.'
-                 % (lead_display, _t_level(lead[0], lead[1]['levels']['threat'])))
-
-    if len(ranked) > 1:
-        others = '; '.join(_t_named(t, THEATRE_DISPLAY.get(t, t.upper()),
-                                    d['levels']['threat'])
-                           for t, d in ranked[1:5])
-        parts.append('Also live: %s.' % others)
-
-    if posture['theatres_at_l3plus'] >= 2:
-        parts.append('%d countries at standoff hardening or above simultaneously -- '
-                     'breadth, not a single '
-                     'hotspot, is carrying the regional read.'
-                     % posture['theatres_at_l3plus'])
-
-    if posture['wheel_converged']:
-        wheels = ', '.join(posture['active_wheels']) or 'multiple'
-        parts.append('Junction CONVERGED across %s.' % wheels)
-
-    # ── Directional read (v1.1.0). Presence is the wheel panel's job; this
-    #    sentence exists to say which way the patron is moving. ──
+def _patron_lines(posture):
+    """Which way an outside power is moving, in whole sentences."""
+    names = lambda ts: _join([_place(t) for t in _safe_list(ts)])
+    out = []
     for rec in _safe_list(posture.get('trajectory_convergence'))[:2]:
-        hub   = str(rec.get('hub', 'patron')).title()
-        verb  = ('losing ground in' if rec.get('direction') == 'contracting'
-                 else 'gaining ground in')
-        names = ', '.join(THEATRE_DISPLAY.get(c, c.upper())
-                          for c in _safe_list(rec.get('confirmed_countries')))
-        parts.append('%s is %s %s simultaneously -- direction, not presence.'
-                     % (hub, verb, names))
-
+        out.append('Reports say that %s is %s ground in %s.' % (
+            str(rec.get('hub', 'patron')).title(), 'losing' if rec.get('direction') == 'contracting' else 'gaining',
+            names(rec.get('confirmed_countries'))))
     for rec in _safe_list(posture.get('trajectory_claim_only'))[:1]:
-        hub   = str(rec.get('hub', 'patron')).title()
-        verb  = ('losing ground' if rec.get('direction') == 'contracting'
-                 else 'gaining ground')
-        names = ', '.join(THEATRE_DISPLAY.get(c, c.upper())
-                          for c in _safe_list(rec.get('countries')))
-        parts.append('%s is also reported %s in %s, but on interested-party claims '
-                     'no confirming outlet has carried -- a claim being made, not '
-                     'ground confirmed to have moved.' % (hub, verb, names))
+        out.append('One side also claims that %s is %s ground in %s. No neutral outlet confirms it.' % (
+            str(rec.get('hub', 'patron')).title(), 'losing' if rec.get('direction') == 'contracting' else 'gaining',
+            names(rec.get('countries'))))
+    if posture.get('wheel_converged') and _safe_list(posture.get('active_wheels')):
+        out.append('Outside pressure is active on several lines at once in the Horn of Africa: %s.' % _join(posture['active_wheels']))
+    return out
 
-    if _safe_list(posture.get('trajectory_unread')):
-        parts.append('No directional read for %s: those trackers carry no trajectory '
-                     'sensor, so they are UNREAD on this axis, not holding.'
-                     % ', '.join(THEATRE_DISPLAY.get(t, t.upper())
-                                 for t in _safe_list(posture.get('trajectory_unread'))[:4]))
 
-    if posture['silence_count']:
-        parts.append('%d claiming-actor silence anomal%s flagged -- quiet from actors '
-                     'that normally claim reads as tempo change.'
-                     % (posture['silence_count'],
-                        'y' if posture['silence_count'] == 1 else 'ies'))
+def _place(theatre):
+    try:
+        import level_reasons
+        return re.sub(r'^The ', 'the ', level_reasons.plain_name(theatre))
+    except Exception:
+        return THEATRE_DISPLAY.get(theatre, theatre).title()
 
-    if posture['breached_count']:
-        parts.append('%d red line%s breached region-wide.'
-                     % (posture['breached_count'],
-                        '' if posture['breached_count'] == 1 else 's'))
 
-    if missing:
-        parts.append('Absent from this read: %s (no tracker cache -- not assessed '
-                     'as quiet).' % ', '.join(THEATRE_DISPLAY.get(m, m.upper())
-                                              for m in missing[:5]))
+def _join(names):
+    names = [_safe_str(n) for n in names if _safe_str(n)]
+    return names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1] if names else ''
 
-    return ' '.join(parts)
+
+def _build_bluf(posture, trackers, missing, stale=(), health=''):
+    """(text, blocks, reasons): the regional summary. Dec 24 2026: the answer first,
+    then each country's level and the news behind it, then what to watch, in short
+    plain sentences. Text and blocks come from level_reasons.summary(), which the
+    Western Hemisphere backend uses too."""
+    whys = {t: _level_reason(t, d) for t, d in trackers.items()}
+    try:
+        import level_reasons
+        extra = _patron_lines(posture) + ([health] if health else [])
+        text, blocks = level_reasons.summary('Africa', whys, _safe_int(posture.get('breached_count')), extra,
+                                             _safe_list(missing), [t for t in _safe_list(stale) if t in trackers])
+        return text, blocks, whys
+    except Exception as e:
+        print('[Africa BLUF] summary fell back to levels only: %s' % str(e)[:160])
+        line = '; '.join('%s L%d' % (THEATRE_DISPLAY.get(t, t.upper()), d['levels']['threat'])
+                         for t, d in sorted(trackers.items(), key=lambda kv: -kv[1]['levels']['threat']))
+        return 'Africa levels this week: %s.' % line, [], whys
 
 
 # ============================================================
@@ -1557,12 +1432,10 @@ def _build_fresh_impl(force=False):
             }
 
         posture     = _determine_regional_posture(trackers)
-        bluf        = _build_bluf_prose(posture, trackers, trackers_missing)
         # v1.2.0 -- disease context the rhetoric trackers cannot see.
         hctx        = _humanitarian_context()
-        _hs         = _humanitarian_sentence(hctx)
-        if _hs:
-            bluf = bluf + ' ' + _hs
+        bluf, bluf_v2, reasons = _build_bluf(posture, trackers, trackers_missing, trackers_stale,
+                                             _humanitarian_sentence(hctx))
         all_signals = _build_signals(posture, trackers)
         top_signals = all_signals[:TOP_SIGNALS_COUNT]
         trackers_live = len(trackers)
@@ -1581,6 +1454,9 @@ def _build_fresh_impl(force=False):
                                     else 'Insurgency ongoing' if _STANDING_NOW.get(t)
                                     else ESCALATION_LABELS.get(threat_lvl, 'Unknown')),
                 'state_phrase':    _t_level(t, threat_lvl),
+                # Dec 24 2026: why the country is at this level. The map panel, the
+                # country row and the opened card read it.
+                'level_reason':    reasons.get(t),
                 'standing_war':    STANDING_WARS.get(t),
                 'standing_insurgency': (STANDING_INSURGENCIES.get(t) if _STANDING_NOW.get(t) else None),
                 'color':           ESCALATION_COLORS.get(threat_lvl, '#6b7280'),
@@ -1608,6 +1484,7 @@ def _build_fresh_impl(force=False):
             'success':            True,
             'from_cache':         False,
             'bluf':               bluf,
+            'bluf_v2':            bluf_v2,   # Dec 24 2026: {label, text} paragraphs, as the other regions send
             'coverage_note':      _coverage_note(trackers, trackers_missing),
             'single_tracker_mode': (trackers_live == 1),
             'signals':            all_signals,
