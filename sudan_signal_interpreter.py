@@ -407,6 +407,8 @@ def _build_so_what(scan_data, red_lines_triggered, historical_matches):
         scenario = 'Russian basing consolidation'
     elif level >= 3:
         scenario = 'Elevated Sudan pressure'
+    elif (scan_data.get('war_floor') or {}).get('floor') == 4:
+        scenario = 'The war goes on'          # a quiet week is not a baseline (war_floor.py)
     else:
         scenario = 'Baseline monitoring'
 
