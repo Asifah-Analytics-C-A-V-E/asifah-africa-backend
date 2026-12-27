@@ -1,17 +1,16 @@
 """
 south_africa_hold.py -- Asifah Analytics -- Africa backend
-v1.1.0 -- 27 December 2026
+v1.2.0 -- 27 December 2026
 
 SOUTH AFRICA'S LEVEL RULES (agreed Dec 27 2026)
 
   RESTS AT L2: a trade dispute with the United States and a strained coalition, with no
   confrontation at home.
   UP TO L3, when 2 or more outlets report one of these in the last 7 days:
-    coalition  the coalition breaks: the DA leaves the national government, or is put out
-    early      an early election is called, or parliament votes to dissolve itself
     assets     the US freezes the assets of named officials. Visa limits alone stay at L2.
-    spill      the president left office, and the effects reached other countries: a border with a
-               neighbor closed, trade or power to a neighbor cut, or people fleeing across a border
+    spill      the president left office, the coalition broke or an early election was called, AND
+               the effects reached other countries: a border with a neighbor closed, trade or power
+               to a neighbor cut, or people fleeing across a border
     vote       a province sets an official vote on independence
     unrest     riots or attacks on migrants in several towns
   UP TO L4, when 2 or more outlets report one of these in the last 7 days:
@@ -21,10 +20,13 @@ SOUTH AFRICA'S LEVEL RULES (agreed Dec 27 2026)
     ousted     the government is forced out unlawfully
     breakaway  a province breaks away with armed backing
   A level stays for 7 days after the newest such report.
+  THE COALITION BREAKS OR AN EARLY ELECTION IS CALLED (v1.2.0): the same rule as for the
+  president, below. The level stays at L2 and the page shows an early warning. Before, each one
+  alone was L3. The coalition breaks when the DA leaves the national government, or is put out.
   THE PRESIDENT LEAVES (v1.1.0): when he resigns, or parliament or the ANC removes him, the level
   stays at L2 and the page shows an early warning. The ripple sets the level, not the act: any
   event above, or "spill", takes it to L3. "spill" is read only for 30 days after two outlets
-  report that he left, so an ordinary border, trade or power story never counts.
+  report that he left (or one of the two events above), so an ordinary border, trade or power story never counts.
   DOWN TO L1, when both of these are true:
     eased      2 or more outlets report that the US ends its measures or signs a trade deal
     quiet      then 30 days pass with none of the events above
@@ -58,7 +60,7 @@ from datetime import datetime, timedelta, timezone
 import banner_gate
 from nigeria_hold import _DEAD, _TOLL_RX, _n, _ts, fold, paper_name
 
-__version__ = '1.1.0'
+__version__ = '1.2.0'
 
 KEY = 'south_africa:hold_state'
 RESTING_LEVEL = 2
@@ -71,8 +73,9 @@ DEATHS, FLIGHT = 50, 10000
 LOG_DAYS = 120
 RECORD_TTL_HOURS = 24 * 400
 
-LEVEL_OF = {'ousted': 5, 'breakaway': 5, 'deaths': 4, 'flight': 4, 'spill': 3, 'coalition': 3, 'early': 3, 'vote': 3, 'assets': 3, 'unrest': 3}
+LEVEL_OF = {'ousted': 5, 'breakaway': 5, 'deaths': 4, 'flight': 4, 'spill': 3, 'vote': 3, 'assets': 3, 'unrest': 3}
 KINDS = tuple(LEVEL_OF)            # the gravest first
+BREAKS = {'coalition': 'The national coalition broke.', 'early': 'An early national election was called.'}      # L2 alone, like the president's exit
 REST = 'the trade dispute with the United States goes on and the coalition is strained, but there is no confrontation at home'
 
 
@@ -515,9 +518,7 @@ SAY = {
     'breakaway': 'A province declared that it breaks away, with armed backing.',
     'deaths': 'Unrest killed at least {n} people within a week.',
     'flight': 'Attacks drove out at least {n} people within a week.',
-    'spill': 'The president left office, and the effects reached other countries.',
-    'coalition': 'The national coalition broke.',
-    'early': 'An early national election was called.',
+    'spill': '{cause}, and the effects reached other countries.',
     'vote': 'A province set an official vote on independence.',
     'assets': 'The United States froze the assets of named South African officials.',
     'unrest': 'Riots or attacks on migrants hit several towns{p}.',
@@ -527,7 +528,7 @@ SAY = {
 def _say(k, row):
     towns = row.get('towns') or []
     p = ', among them ' + (', '.join(towns[:-1]) + ' and ' + towns[-1] if len(towns) > 1 else towns[0]) if k == 'unrest' and towns else ''
-    return SAY[k].format(n='{:,}'.format(int(row.get('new') or row.get('value') or 0)), p=p)
+    return SAY[k].format(n='{:,}'.format(int(row.get('new') or row.get('value') or 0)), p=p, cause=row.get('cause') or 'The president left office')
 
 
 def _day(d):
@@ -537,7 +538,7 @@ def _day(d):
 def state(articles, redis_get, redis_set, now=None):
     """{'level', 'reason', 'act', 'info'}: the country's level by the agreed rules."""
     now = now or datetime.now(timezone.utc)
-    info = {'version': __version__, 'exit': None, 'resting_level': RESTING_LEVEL, 'floor': RESTING_LEVEL, 'trigger': '', 'since': None, 'until': None, 'events': [], 'towns': [], 'eased': None,
+    info = {'version': __version__, 'exit': None, 'breaks': {}, 'resting_level': RESTING_LEVEL, 'floor': RESTING_LEVEL, 'trigger': '', 'since': None, 'until': None, 'events': [], 'towns': [], 'eased': None,
             'quiet_days': 0, 'quiet_days_needed': QUIET_DAYS, 'line': 'South Africa rests at L2, because %s.' % REST}
     out = {'level': RESTING_LEVEL, 'reason': REST, 'act': None, 'info': info}
     try:
@@ -555,8 +556,23 @@ def state(articles, redis_get, redis_set, now=None):
             gone = {'since': (gone or {}).get('since') or min(r[1] for r in got['left']).isoformat(), 'last': max([hit['last']] + ([_ts(gone['last'])] if gone else [])).isoformat(),
                     'item': hit['item'], 'outlets': hit['outlets']}
         info['exit'] = gone
-        got['spill'] = [r for r in got['spill'] if gone and r[1] >= _ts(gone['since'])]
+        # The coalition broke, or an early election was called: the same treatment.
+        breaks, old = {}, record.get('breaks') if isinstance(record.get('breaks'), dict) else {}
+        for k in BREAKS:
+            row, hit = old.get(k) if isinstance(old.get(k), dict) else None, _backed(got[k])
+            if row and (_ts(row.get('last')) is None or now - _ts(row['last']) > timedelta(days=EXIT_DAYS)):
+                row = None
+            if hit:
+                row = {'since': (row or {}).get('since') or min(r[1] for r in got[k]).isoformat(), 'last': max([hit['last']] + ([_ts(row['last'])] if row else [])).isoformat(),
+                       'item': hit['item'], 'outlets': hit['outlets']}
+            if row:
+                breaks[k] = row
+        info['breaks'] = breaks
+        openers = ([(_ts(gone['since']), 'The president left office')] if gone else []) + [(_ts(r['since']), BREAKS[k].rstrip('.')) for k, r in breaks.items()]
+        got['spill'] = [r for r in got['spill'] if openers and r[1] >= min(o[0] for o in openers)]
         fresh = {k: _backed(got[k]) for k in KINDS if k in SIMPLE or k == 'flight'}
+        if fresh.get('spill'):
+            fresh['spill']['cause'] = min(openers)[1]
         fresh['unrest'] = _unrest(got['unrest'])
         fresh['deaths'] = _deaths(got['toll'], log, now)
 
@@ -569,7 +585,7 @@ def state(articles, redis_get, redis_set, now=None):
             if hit:
                 when = max([hit['last']] + ([_ts(row['last'])] if row else []))
                 row = dict(row or {}, since=(row or {}).get('since') or hit['last'].isoformat(), last=when.isoformat(), item=hit['item'], outlets=hit['outlets'],
-                           value=max(hit['value'], (row or {}).get('value') or 0), new=hit.get('new'), towns=hit.get('towns') or (row or {}).get('towns') or [])
+                           cause=hit.get('cause') or (row or {}).get('cause'), value=max(hit['value'], (row or {}).get('value') or 0), new=hit.get('new'), towns=hit.get('towns') or (row or {}).get('towns') or [])
             if row:
                 live[k] = row
                 info['events'].append({'id': k, 'level': LEVEL_OF[k], 'say': _say(k, row), 'item': row['item'], 'outlets': row['outlets'], 'since': row['since'], 'last': row['last']})
@@ -587,11 +603,16 @@ def state(articles, redis_get, redis_set, now=None):
         new = {'events': live, 'tolls': log[-60:], 'last_scan': now.isoformat(), 'version': __version__}
         if gone:
             new['exit'] = gone
+        if breaks:
+            new['breaks'] = breaks
         new.update({k: v.isoformat() for k, v in (('eased', eased_at), ('last_event', last_event), ('gap', gap)) if v})
         saved = redis_set(KEY, new, RECORD_TTL_HOURS)
 
         if gone and not live:
             info['line'] = 'The president left office on or about %s. That alone keeps the level at L2. It goes to L3 if two outlets report that the effects spread.' % _day(_ts(gone['since']))
+        elif breaks and not live:
+            k, row = max(breaks.items(), key=lambda kv: kv[1]['last'])
+            info['line'] = BREAKS[k][:-1] + ' on or about %s. That alone keeps the level at L2. It goes to L3 if two outlets report that the effects spread.' % _day(_ts(row['since']))
         if live:
             k = next(x for x in KINDS if x in live)
             row, level, say = live[k], LEVEL_OF[k], _say(k, live[k])
