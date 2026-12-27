@@ -30,7 +30,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
-__version__ = '1.2.0'   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
+__version__ = '1.3.0'   # Dec 27 2026: the country named only as where attackers fled, hid or came from reads L2 at most (crossed_border()). Was 1.2.0:   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
     'rt': 'voice_of_russia', 'rt france': 'voice_of_russia', 'rt en français': 'voice_of_russia',
@@ -282,46 +282,147 @@ def _border_rx(home):
         fr = (r"(?:fronti[èe]re|fronteira)s?\s+(?:avec\s+|com\s+)?(?:le\s+|la\s+|l['\u2019]|du\s+|de\s+la\s+|de\s+l['\u2019]|"
               r"o\s+|do\s+|da\s+|de\s+)?") + n
         near = (r"(?<!\w)(?:near|close to|not far from|bordering|next to)\s+(?:the\s+)?" + line +
-                r"|(?<!\w)(?:border|frontier)\s+with\s+(?:the\s+)?" + n + r"|(?<!\w)(?:bordering|neighbou?ring)\s+" + n + r"|" + fr)
+                r"|(?<!\w)(?:border|frontier)\s+with\s+(?:the\s+)?" + n + r"|(?<!\w)(?<!from )(?<!of )(?:bordering|neighbou?ring)\s+" + n + r"|" + fr)
         at = r"(?<!\w)(?:at|on|along|by)\s+(?:the\s+)?(?:" + _COUNTRY[:-len(r"(?![\w-])")] + r"-)?" + line
         _BORDER_RX[home] = (re.compile(near, re.I), re.compile(at, re.I))
     return _BORDER_RX[home]
 
 
-def happened_elsewhere(article, home, places=()):
-    """True when the story places the event outside `home`: it names the country
-    only as a nearby border, or it does not name it and says "in" another one."""
+# v1.3.0 (Dec 27 2026): FLED TO, CAME FROM.
+# "Boko Haram militants who killed 56 fled to Niger: Chad President" is an attack
+# in Chad. It names Niger only as the place the attackers ran to, and it put
+# Niger at L4. The same holds for "took refuge in", "hiding in", "hunted in",
+# "crossed into" and "from Niger" (the base of an attack on a neighbor). Such a
+# story is still news about Niger -- armed men on its soil -- so it reads L2 at
+# most, never L1 and never an attack inside the country. An attack inside the
+# country, or one of its towns named, still counts in full.
+_HOME_AR = {
+    'niger': r"النيجر", 'mali': r"مالي", 'burkina_faso': r"بوركينا(?:\s+فاسو)?", 'drc': r"الكونغو(?:\s+الديمقراطية)?",
+    'car': r"(?:جمهورية\s+)?أفريقيا\s+الوسطى|افريقيا\s+الوسطى", 'mozambique': r"موزمبيق", 'rwanda': r"رواندا", 'ghana': r"غانا",
+    'cote_d_ivoire': r"ساحل\s+العاج|كوت\s+ديفوار",
+}
+_FLIGHT_RX = {}
+
+
+def _named_rx(home):
+    """The country's name in English, French or Arabic (with its one-letter Arabic prefixes)."""
+    ar = _HOME_AR.get(home)
+    if ar:
+        ar = r"(?:[وف]?(?:بال|لل|كال)" + ar[2:] + r"|[وف]?" + ar + r")" if ar.startswith('ال') else r"[وفبل]?(?:" + ar + r")"
+    return r"(?:" + _HOME[home] + (r"|" + ar if ar else '') + r")"
+
+
+def _flight_rx(home):
+    """The phrases that name the country only as where attackers fled, hid or came from."""
+    if home not in _FLIGHT_RX:
+        n = _named_rx(home) + r"(?!\w)"
+        go = (r"(?:fled|flee(?:s|ing)?|escaped|escap(?:e|es|ing)|retreat(?:s|ed|ing)?|withdr(?:ew|awn|aws?|awing)|"
+              r"cross(?:es|ed|ing)?|slipp(?:ed|ing)|slips?|ran|run(?:s|ning)?|melt(?:s|ed|ing)?|vanish(?:es|ed|ing)?|"
+              r"head(?:s|ed|ing)|went|chased|driven|pushed|pursued)")
+        en = (r"(?<!\w)" + go + r"\s+(?:back\s+|away\s+|off\s+)?(?:(?:over|across)\s+(?:the\s+)?(?:border\s+)?)?"
+              r"(?:in)?to(?:wards?)?\s+(?:neighbou?ring\s+)?(?:the\s+)?" + n +
+              r"|(?<!\w)across\s+the\s+border\s+(?:in)?to\s+(?:neighbou?ring\s+)?" + n +
+              r"|(?<!\w)(?:refuge|shelter|sanctuary|safe havens?|hideouts?|hide-outs?|bases?)\s+in\s+(?:neighbou?ring\s+)?" + n +
+              r"|(?<!\w)(?:hiding|hide|hid|holed up|regroup(?:s|ed|ing)?|shelter(?:s|ed|ing)?|hunted|hunting|pursued|"
+              r"tracked|believed to be|thought to be|based|operating)\s+in\s+(?:neighbou?ring\s+)?" + n)
+        fr = (r"(?<!\w)(?:fui|fuient|fuyant|fuyaient|enfui(?:s|e|es)?|r[ée]fugi[ée]s?|repli[ée]s?|repli|retranch[ée]s?|"
+              r"pass[ée]s?|franchi|travers[ée]|exfiltr[ée]s?|cach[ée]s?|traqu[ée]s?|poursuivis?|bas[ée]s?|install[ée]s?)\s+"
+              r"(?:la\s+fronti[eè]re\s+)?(?:vers\s+|au\s+|en\s+|dans\s+|jusqu['\u2019]au\s+)(?:le\s+|la\s+|l['\u2019])?" + n)
+        ar = (r"(?:فر|فرّ|فروا|فرّوا|هرب|هربوا|لجأ|لجأوا|لجؤوا|عبر|عبروا|تسلل|تسللوا|انسحب|انسحبوا|فارين|هاربين|فارّين)"
+              r"(?:\s+(?:الحدود|عبر\s+الحدود))?\s+(?:إلى|الى|نحو|باتجاه|داخل)\s+" + n +
+              r"|(?:مختبئين|يختبئون|متمركزين|يتمركزون|ملاذ|ملاذا|ملاذاً)\s+(?:آمنا\s+|آمناً\s+)?في\s+" + n)
+        # Where the attackers CAME FROM: "gunmen from Niger kill 12 in Nigeria". The
+        # attack verb that follows is theirs, abroad, so no exception for it.
+        origin = (r"(?<!\w)(?:from|out of)\s+(?:neighbou?ring\s+)?(?:the\s+)?" + n + r"(?!['\u2019]s?\b)" +
+                  r"|(?<!\w)" + n + r"[-\s]based(?!\w)" +
+                  r"|(?<!\w)(?:en\s+provenance|venu(?:e|s|es)?|venant|arriv[ée](?:e|s|es)?|partis?)\s+"
+                  r"(?:du|de\s+la|de\s+l['\u2019]|d['\u2019])\s*" + n +
+                  r"|(?<!\w)depuis\s+(?:le\s+|la\s+|l['\u2019])" + n +
+                  r"|(?<!\w)(?:قادمين|قادمون|قادما|قادماً|انطلاقا|انطلاقاً)\s+من\s+" + n)
+        _FLIGHT_RX[home] = (re.compile(en + r"|" + fr + r"|" + ar, re.I), re.compile(origin, re.I))
+    return _FLIGHT_RX[home]
+
+
+# "crossed into Niger and killed 12 soldiers" is an attack inside Niger: an
+# entry followed by an attack keeps the country named.
+_THEN_ATTACK = re.compile(r"^[\s,;:-]*(?:(?:and|then|before|to|où|et|puis|avant de|ثم|و)\s+)?(?:[\w'\u2019-]+\s+){0,3}?"
+                          r"(?:kill\w*|attack\w*|ambush\w*|raid\w*|abduct\w*|kidnap\w*|storm\w*|seiz\w*|overr[au]n\w*|"
+                          r"tu[ée]\w*|tuant|attaqu\w*|enlev\w*|massacr\w*|قتل\w*|هاجم\w*|اختطف\w*)", re.I)
+
+
+_AFTER = re.compile(r"^[\s,;:-]*(?:after|following|apr[èe]s|بعد)(?!\w)", re.I)
+
+
+def _unless_then_attack(m):
+    rest = m.string[m.end():m.end() + 80]
+    return m.group(0) if _THEN_ATTACK.search(rest) and not _AFTER.search(rest) else ' '
+
+
+def _place(article, home, places=()):
+    """'here', 'elsewhere' (a neighbor's event) or 'crossed' (the country is named
+    only as where the attackers fled, hid or came from)."""
     if home not in _HOME:
-        return False
-    named = re.compile(r"(?<!\w)(?:" + _HOME[home] + r")(?!\w)", re.I)
+        return 'here'
+    named = re.compile(r"(?<!\w)" + _named_rx(home) + r"(?!\w)", re.I)
     towns = [p for p in places if not named.search(p) and not re.search(r'border|fronti', p, re.I)]
     town = re.compile(r"(?<!\w)(?:" + '|'.join(re.escape(p) for p in towns) + r")(?!\w)", re.I) if towns else None
     title = _title(article)
     text = '%s. %s' % (title, article.get('description') or '')
     if town and town.search(text):
-        return False
+        return 'here'
     near, at = _border_rx(home)
+    flight, origin = _flight_rx(home)
 
-    def left(t):
+    def left(t, fled=True):
         t = near.sub(' ', t)
-        return at.sub(' ', t) if _THEIR_LOSSES.search(title) else t
+        t = at.sub(' ', t) if _THEIR_LOSSES.search(title) else t
+        return origin.sub(' ', flight.sub(_unless_then_attack, t)) if fled else t
+
+    def judge(t):
+        if not named.search(t) or named.search(left(t)):
+            return 'here'
+        return 'elsewhere' if not named.search(left(t, fled=False)) else 'crossed'
     if named.search(title):
-        return not named.search(left(title))
+        return judge(title)
     if _IN_COUNTRY.search(title):
-        return True
-    return bool(named.search(text)) and not named.search(left(text))
+        return 'elsewhere'
+    return judge(text)
+
+
+def happened_elsewhere(article, home, places=()):
+    """True when the story places the event outside `home`: it names the country
+    only as a nearby border or as where the attackers fled or came from, or it does
+    not name it and says "in" another one."""
+    return _place(article, home, places) != 'here'
+
+
+def crossed_border(article, home, places=()):
+    """True when the story names `home` only as where the attackers fled, hid or came
+    from ("fled to Niger"): armed men on its soil, not an attack inside it."""
+    return _place(article, home, places) == 'crossed'
 
 
 def fighting_rungs(rated, home=None, places=()):
     """[(rung, outlet, article)] with three corrections, before the two-outlet rule.
     1. A story that is not about fighting reads L1.
-    2. An attack in a neighboring country reads L1 (happened_elsewhere).
+    2. An attack in a neighboring country reads L1 (happened_elsewhere). When the
+       country is named only as where the attackers fled, hid or came from, the
+       story reads L2 (crossed_border): armed men on its soil, not an attack in it.
     3. 'Town taken' in ONE outlet, with no other outlet naming the same place in a
        report of fighting, reads L2. A town that falls is big news everywhere; a
        lone report is usually an old one with a new date (Kidal, retaken on
        October 6, came back on December 19)."""
-    out = [((1 if (r >= 2 and not_an_attack(a)) or (r >= 3 and home and happened_elsewhere(a, home, places)) else r), s, a)
-           for r, s, a in rated]
+    def rung(r, a):
+        if r >= 2 and not_an_attack(a):
+            return 1
+        if r >= 3 and home:
+            where = _place(a, home, places)
+            if where == 'elsewhere':
+                return 1
+            if where == 'crossed':
+                return 2
+        return r
+    out = [(rung(r, a), s, a) for r, s, a in rated]
     if len({s for r, s, _ in out if r >= 5}) == 1:
         fixed = []
         for r, s, a in out:
