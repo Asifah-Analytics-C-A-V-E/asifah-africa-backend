@@ -387,6 +387,14 @@ except ImportError as e:
     GHANA_RHETORIC_AVAILABLE = False
     print(f"[Africa] ⚠️ rhetoric_tracker_ghana not yet available: {e}")
 
+try:   # Dec 26 2026: Nigeria tracker (rests at L3; L4 only for five confirmed events; election line)
+    from rhetoric_tracker_nigeria import register_nigeria_rhetoric_routes
+    NIGERIA_RHETORIC_AVAILABLE = True
+    print("[Africa] ✅ rhetoric_tracker_nigeria loaded")
+except ImportError as e:
+    NIGERIA_RHETORIC_AVAILABLE = False
+    print(f"[Africa] ⚠️ rhetoric_tracker_nigeria not yet available: {e}")
+
 
 # ============================================================
 # FLASK APP
@@ -1375,36 +1383,37 @@ COUNTRY_CONFIG = {
         'name':              'Nigeria',
         'flag':              '\U0001f1f3\U0001f1ec',  # 🇳🇬
         'base_conflict_pct': 45,
-        'context': ('Boko Haram + ISWAP in northeast. Bandits in northwest. '
-                    'Biafra agitation in southeast. Niger Delta oil theft and '
-                    'pipeline attacks. Naira currency crisis. Tinubu reform stress.'),
+        'context': ('Nigeria votes for a president on January 16, 2027. Boko Haram and ISWAP '
+                    'fight the army in the north-east. Armed gangs kill and kidnap in the '
+                    'north-west, and farmers and herders clash in the Middle Belt. Oil from '
+                    'the south pays for most imports.'),
         'labels': {
-            'low':    'Baseline multi-front insurgency',
-            'medium': 'Major attack / oil disruption',
-            'high':   'Currency / banking crisis',
-            'surge':  'State capital lost / coup',
+            'low':    'The normal level of violence',
+            'medium': 'A major attack or an oil stop',
+            'high':   'Election unrest or several major attacks',
+            'surge':  'A town lost or an army move on power',
         },
         'gdelt_queries_en': [
-            'nigeria boko haram ISWAP', 'nigeria bandits kidnapping',
-            'nigeria niger delta oil', 'nigeria naira tinubu',
-            'nigeria biafra IPOB', 'nigeria military coup',
+            'nigeria boko haram ISWAP', 'nigeria bandits gunmen killed',
+            'nigeria election inec tinubu atiku', 'nigeria niger delta pipeline oil',
+            'nigeria plateau benue attack', 'nigeria military coup',
         ],
         'newsapi_queries': [
             'Nigeria Boko Haram ISWAP attack',
-            'Nigeria naira inflation Tinubu',
-            'Nigeria Niger Delta oil theft',
-            'Nigeria bandits kidnapping',
+            'Nigeria election court Tinubu Atiku',
+            'Nigeria gunmen killed abducted',
+            'Nigeria oil pipeline Niger Delta',
         ],
         'rss_feeds': [
-            'https://news.google.com/rss/search?q=nigeria+OR+abuja+OR+lagos+boko+OR+ISWAP+OR+naira&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=nigeria+(ISWAP+OR+gunmen+OR+bandits+OR+election+OR+INEC+OR+naira+OR+pipeline)+when:7d&hl=en&gl=US&ceid=US:en',
         ],
         'keywords_escalation': [
-            'nigeria mass kidnapping', 'nigeria state capital attack',
+            'nigeria mass kidnapping', 'nigeria base overrun', 'nigeria election violence',
             'naira collapse', 'nigeria coup attempt',
             'oil pipeline destroyed nigeria',
         ],
         'keywords_deescalation': [
-            'nigeria security improvement', 'naira stabilizes',
+            'nigeria security improvement', 'naira stabilizes', 'nigeria hostages freed',
         ],
     },
 
@@ -2928,6 +2937,13 @@ if GHANA_RHETORIC_AVAILABLE:
         print('[Africa] ✅ Ghana rhetoric endpoints registered (12h scheduler ON)')
     except Exception as e:
         print(f'[Africa] ⚠️ Ghana rhetoric registration failed: {e}')
+
+if NIGERIA_RHETORIC_AVAILABLE:
+    try:
+        register_nigeria_rhetoric_routes(app, start_background=True)
+        print('[Africa] ✅ Nigeria rhetoric endpoints registered (12h scheduler ON)')
+    except Exception as e:
+        print(f'[Africa] ⚠️ Nigeria rhetoric registration failed: {e}')
 
 
 # ============================================================

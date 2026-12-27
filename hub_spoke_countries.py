@@ -26,7 +26,20 @@ if not getattr(hub_spokes, '_africa_words', False):
         hub_spokes._T[_k] = hub_spokes._T[_k] + [re.compile(_w, re.I)]
     hub_spokes._africa_words = True
 
+# Nigeria's words, for its own line only: the reader does not use them to rule a story
+# out of another country's line.
+if 'nigeria' not in hub_spokes._COUNTRY:
+    _NIGERIA = re.compile(r"\bnigerians?\b|\bnigeria\b|\babuja\b|\btinubu\b|\blagos\b|\blekki\b|\bnasarawa\b|\bzamfara\b", re.I)
+    hub_spokes._COUNTRY['nigeria'] = _NIGERIA
+    _all_others = hub_spokes._others
+    hub_spokes._others = lambda hub, country: [rx for rx in _all_others(hub, country) if rx is not _NIGERIA]
+
 LINES = {
+    ('china', 'nigeria'): {
+        'node_class': 'resource_client',
+        'why': ('China sells Nigeria far more than it buys, lends for its railways and ports, and wants its lithium. Trade was about '
+                '$18 billion in the first half of 2026. New loans or a mining ban would show who needs whom.'),
+    },
     ('china', 'sudan'): {
         'node_class': 'resource_client',
         'why': ('China built much of Sudan\u2019s oil industry, then its state oil company moved to leave in late 2025 as '
