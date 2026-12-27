@@ -101,6 +101,10 @@ import threading
 from datetime import datetime, timezone, timedelta, date
 
 import requests
+try:
+    import direct_feeds                 # Dec 27 2026: outlets' own feeds, read only when Google refuses a search
+except Exception:
+    direct_feeds = None
 
 try:
     import feedparser
@@ -1659,6 +1663,8 @@ def _gather(days):
     gdelt = [_apply_voice(a) for a in fetch_all_gdelt(days)]
     newsapi = [_apply_voice(a) for a in fetch_newsapi(days)]
     brave = [_apply_voice(a) for a in fetch_brave(len(gdelt), len(newsapi))]
+    if direct_feeds:
+        rss += [_apply_voice(a) for a in direct_feeds.fill('mozambique', rss + gdelt + newsapi + brave, days)]
     return rss, gdelt, newsapi, brave
 
 

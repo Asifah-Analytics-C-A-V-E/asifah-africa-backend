@@ -52,6 +52,10 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import requests
+try:
+    import direct_feeds                 # Dec 27 2026: outlets' own feeds, read only when Google refuses a search
+except Exception:
+    direct_feeds = None
 
 import nigeria_hold as hold
 import tracker_discipline
@@ -305,6 +309,8 @@ def _gather(days):
         except Exception as e:
             print('[Nigeria Rhetoric] Brave: %s' % str(e)[:100])
     n['backup'] = len(more)
+    if direct_feeds:
+        more += direct_feeds.fill('nigeria', rss + gdelt + more, days)
     seen, out = set(), []
     for a in rss + gdelt + more:
         key = (a['source'].lower(), re.sub(r'\W+', '', a['title'].lower())[:80])

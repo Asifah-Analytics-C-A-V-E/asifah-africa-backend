@@ -140,6 +140,10 @@ import json
 import threading
 import time
 import requests
+try:
+    import direct_feeds                 # Dec 27 2026: outlets' own feeds, read only when Google refuses a search
+except Exception:
+    direct_feeds = None
 
 # ── Shared trajectory reader (v1.0.0, Jul 25 2026) ────────────────────
 # Byte-identical across ALL backends. Answers the directional question the
@@ -1068,6 +1072,8 @@ def fetch_rhetoric_articles(days=3):
         except Exception as e:
             print(f"[Sudan Rhetoric] Bluesky error: {str(e)[:80]}")
 
+    if direct_feeds:
+        articles += direct_feeds.fill('sudan', articles, days)
     # ── Dedup by URL (GDELT and Google News RSS surface the same stories;
     #    duplicates would double-count in the classifier and inflate levels). ──
     seen_urls = set()
