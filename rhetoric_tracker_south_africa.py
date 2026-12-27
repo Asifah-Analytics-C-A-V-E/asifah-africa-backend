@@ -136,7 +136,7 @@ NEIGHBORS = ('mozambique', 'zimbabwe', 'lesotho', 'malawi')
 HUB_LINES = ('us', 'china', 'russia', 'israel')
 # Which line carries each event of south_africa_hold.py. Unrest and its dead go to the
 # migration line or to the security line: event_line() reads the headline.
-EVENT_LINE = {'ousted': 'president', 'spill': 'president', 'breakaway': 'separatism', 'vote': 'separatism', 'coalition': 'coalition', 'early': 'coalition', 'assets': 'us', 'flight': 'migration'}
+EVENT_LINE = {'ousted': 'president', 'spill': 'president', 'breakaway': 'separatism', 'vote': 'separatism', 'assets': 'us', 'flight': 'migration'}
 
 # What a lit line means, at three scales. Shown on the page beside the line.
 MEANING = {
@@ -486,15 +486,15 @@ RED = [
     ('breakaway', 'A province breaks away with armed backing', 'No province has done this since the end of apartheid. It would split the army and the ports.'),
     ('deaths', 'Unrest kills 50 or more people in a week', 'In July 2021 more than 350 people died, and the main road to the port of Durban closed.'),
     ('flight', 'Attacks drive out 10,000 or more people within a week', 'The neighbors must feed and settle them, and food prices follow.'),
-    ('spill', 'The president leaves office, and the effects reach other countries', 'A closed border, a cut in trade or power, or people who flee would carry the crisis to the neighbors.'),
-    ('coalition', 'The national coalition breaks', 'Without the DA, the other coalition parties hold about half of the 400 seats. Each budget vote becomes a fight.'),
-    ('early', 'An early national election is called', 'It has not happened since 1994. The constitution allows parliament to dissolve itself from June 2027.'),
+    ('spill', 'The president leaves, the coalition breaks or an early election is called, and the effects reach other countries', 'A closed border, a cut in trade or power, or people who flee would carry the crisis to the neighbors.'),
     ('vote', 'A province sets an official vote on independence', 'Talk and polls are not this. The constitution gives a province no right to leave.'),
     ('assets', 'The US freezes the assets of named officials', 'It would move a trade dispute to the leaders themselves. The visa limits of September 2026 name nobody.'),
     ('unrest', 'Riots or attacks on migrants hit several towns', 'The police can reach one town. In several towns at once, they run out of people.'),
 ]
 WARNINGS = [
     ('left', 'The president resigns, or parliament removes him', 'This alone keeps the level at L2. The ANC would choose a new president, and the coalition deal would open again. The level goes up only if the effects spread.'),
+    ('coalition', 'The national coalition breaks', 'This alone keeps the level at L2. Without the DA, the other coalition parties hold about half of the 400 seats, and each budget vote becomes a fight. The level goes up only if the effects spread.'),
+    ('early', 'An early national election is called', 'This alone keeps the level at L2. It has not happened since 1994. The constitution allows parliament to dissolve itself from June 2027. The level goes up only if the effects spread.'),
     ('deadline', 'A group sets a date for foreigners to leave', 'In 2026 the mass flight came around such a date. This is an early warning, and it does not move the level.'),
     ('us_short_of', 'The US limits visas or prepares sanctions', 'This is short of a freeze on the assets of named officials, so the level stays.'),
 ]
@@ -529,7 +529,7 @@ def red_rows(got, info):
         if rid in live:
             status, items = 'BREACHED', [live[rid]['item']]
         else:
-            alone = _alone(rid, got) if rid != 'spill' or info.get('exit') else []      # with the president in office it is an ordinary border story
+            alone = _alone(rid, got) if rid != 'spill' or info.get('exit') or info.get('breaks') else []      # with the president and the coalition in place it is an ordinary border story
             status, items = ('APPROACHING', _items(alone, 2)) if alone else ('WATCHING', [])
             if rid == 'unrest' and alone:
                 n = len(info['towns'])
@@ -589,6 +589,9 @@ def _signals(level, H, A, hubs, warn):
     for w in warn:
         if w['status'] == 'ACTIVE' and w['id'] == 'left':
             add(2, 'actor_signal', '\U0001F3DB\ufe0f', '%s South Africa: the president left office.' % FLAG, w['why'], 10, 'governance', 'The question is how far the effects reach: the country, the neighbors, the continent, or the world.', w['items'])
+        if w['status'] == 'ACTIVE' and w['id'] in hold.BREAKS:
+            said = hold.BREAKS[w['id']]
+            add(2, 'actor_signal', '\U0001F3DB\ufe0f', '%s South Africa: %s' % (FLAG, said[0].lower() + said[1:]), w['why'], 10, 'governance', 'The question is how far the effects reach: the country, the neighbors, the continent, or the world.', w['items'])
         if w['status'] == 'ACTIVE' and w['id'] == 'deadline':
             add(2, 'actor_signal', '\u23F3', '%s South Africa: %s.' % (FLAG, w['label'][0].lower() + w['label'][1:]), w['why'], 9, 'kinetic', MEANING['migration']['region'], w['items'])
     for aid in ('migration', 'coalition', 'president', 'race', 'kzn', 'minerals', 'separatism', 'security'):      # the neighbors have their own card
@@ -623,6 +626,8 @@ def _so_what(level, H, A, warn, now):
         add(0.95, 'South Africa has several disputes at the same time, but its courts, its elections and its coalition still settle them. It becomes a confrontation when one of them stops working.')
     if info.get('exit'):
         add(0.97, 'The president left office. What counts now is how far the effects reach. Watch the coalition vote in parliament, the border posts and the rand.')
+    for k in info.get('breaks') or {}:
+        add(0.96, hold.BREAKS[k] + ' What counts now is how far the effects reach. Watch the budget vote, the border posts and the rand.')
     if 'deadline' in lit:
         add(0.94, 'A group has set a date for foreigners to leave. In 2026 the mass flight came around such a date, so watch the bus stations and the border posts, not only the speeches.')
     elif A['migration']['level'] >= 2:
@@ -650,6 +655,8 @@ def _summary(level, H):
     parts = ['South Africa is at L%d, which means %s \u201c%s\u201d posture, because %s' % (level, 'an' if word[0] in 'aeiou' else 'a', word, why)]
     if info.get('exit') and info.get('trigger') != 'spill':
         parts.append('The president left office. That alone does not raise the level.')
+    if info.get('breaks') and info.get('trigger') != 'spill':
+        parts.append(' '.join(hold.BREAKS[k] for k in info['breaks']) + ' That alone does not raise the level.')
     more = [e['say'] for e in info['events'] if e['id'] != info.get('trigger')][:1]
     if more:
         parts.append('Also: ' + more[0][0].lower() + more[0][1:] if not more[0].startswith(('South', 'The United', 'Parliament')) else more[0])
@@ -754,9 +761,9 @@ def build_result(S, articles, counts, recency, hubs, days, started):
         'migration': migration_block(A['migration'], info, warn, S['read']['unrest']),
         'dates': dict(DATES, items=[dict(d, ahead=datetime.fromisoformat(d['date']).date() >= now.date()) for d in DATES['items']]),
         'l5_gate': {'kinetic': info.get('trigger') == 'breakaway', 'any': level >= 5, 'fired': [info['trigger']] if level >= 5 else [],
-                    'reason': 'South Africa rests at L2. It goes to L3 when two or more outlets report one of six events: the national coalition breaks, an early election is called, the US freezes the assets '
-                              'of named officials, a province sets an official vote on independence, riots or attacks on migrants hit several towns, or the president leaves office and the effects reach other '
-                              'countries. A president who leaves does not raise the level by himself. It goes to L4 when unrest '
+                    'reason': 'South Africa rests at L2. It goes to L3 when two or more outlets report one of four events: the US freezes the assets '
+                              'of named officials, a province sets an official vote on independence, riots or attacks on migrants hit several towns, or the president leaves office, the national coalition breaks or an early election is called and the effects reach other '
+                              'countries. None of those three raises the level by itself. It goes to L4 when unrest '
                               'kills 50 or more people in a week, or when attacks drive out 10,000 or more people within a week. It goes to L5 when the government is forced out unlawfully, or when a province '
                               'breaks away with armed backing. It goes down to L1 after the dispute with the US eases and 30 days pass with none of these. The number of stories never moves the level.'},
         'spokes': {k: {'level': A[k]['level'], 'node_class': ((hubs or {}).get(k) or {}).get('node_class', '')} for k in HUB_LINES},
