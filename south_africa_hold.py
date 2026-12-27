@@ -172,12 +172,37 @@ def early(t):
 # ── US asset freezes on named officials ─────────────────────────────────
 _USA = r"(?:\bus\b|\bu\.s\.|\busa\b|\bunited states\b|\bamerican?\b|\bwashington\b|\btrump\b|\brubio\b|\bbessent\b|\btreasury\b|\bofac\b|\bwhite house\b|\bstate department\b)"
 _FREEZE = _c(r"\b(?:freez\w+|froze|frozen|blocks?|blocked|seiz\w+)\b.{0,30}\bassets?\b|\bassets?\b.{0,20}\b(?:freez\w*|froze|frozen|blocked|seized)\b|\bmagnitsky\b|\bofac\b|\btreasury\b.{0,40}\b(?:sanction\w*|designat\w+|blacklist\w*)\b|\bspecially designated\b|\bsdn list\b")
-_OFFICIALS = _c(r"\b(?:officials?|ministers?|deputy president|president|ramaphosa|mashatile|mantashe|lamola|motshekga|mchunu|malema|zuma|mbalula|pandor|politicians?|leaders?|judges?|generals?|anc|eff|mps?)\b")
-_NOT_THEM = _c(r"\b(?:compan\w+|firms?|bank|tanker|vessels?|ships?|iranian|russian|chinese|rwanda\w*|zimbabwe\w*|sudan\w*|congo\w*|hamas|hezbollah|hizballah|isis|islamic state|terror\w*|traffick\w*|cartels?|gold smuggl\w*)\b")
+_OFFICIALS = _c(r"\b(?:officials?|ministers?|deputy president|president|ramaphosa|mashatile|mantashe|lamola|motshekga|mchunu|malema|zuma|mbalula|pandor|ntshavheni|politicians?|leaders?|judges?|generals?|cabinet|ambassador|envoys?|diplomats?|anc|eff|mps?)\b")
+_NOT_THEM = _c(r"\b(?:compan\w+|firms?|bank|tanker|vessels?|ships?|gangs?|gangsters?|kingpins?|syndicates?|crime (?:boss\w*|groups?|famil\w+)|icc|international criminal court|icj judges?|rapporteur|iranian|russian|chinese|cuban?|venezuel\w*|palestin\w*|brazil\w*|colombia\w*|"
+               r"rwanda\w*|uganda\w*|kenya\w*|tanzania\w*|ethiopia\w*|mozambi\w*|nigeria\w*|zimbabwe\w*|sudan\w*|congo\w*|hamas|hezbollah|hizballah|isis|islamic state|terror\w*|traffick\w*|cartels?|gold smuggl\w*)\b")
+# The reason for a sanction is not its target: "over Iranian oil" does not make a South African minister Iranian.
+_REASON = _c(r"\b(?:over|due to|because of|for (?:alleged |suspected |their |his |her )?(?:ties|links|helping|backing|supporting|aiding|corruption|role))\b.*")
+_BY_LAW = _c(r"\b(?:bill|draft|legislation|lawmakers?|republicans?|senators?|congress|house committee|lobby\w*|asks?|asked|afriforum)\b")
+
+# Most headlines say only "US sanctions X". Treasury sanctions on a person freeze that person's assets, so they count,
+# unless the headline speaks of visas or travel, or of something that has not happened.
+_WHO = r"\b(?:us|u\.s\.|usa|united states|america|washington|trump(?: administration)?|rubio|bessent|treasury|ofac|white house|state department)"
+_STEP = r"(?: (?!(?:on|against|over|for|after|as|to|by|in|and|will|is|are|has|have|says?|hit|hits|hurt|bite|row|list|regime|fight|debate|deadline)\b)[\w'\u2019-]+){0,6}? "
+_TITLE = _OFFICIALS.pattern
+_SANCTIONS = [_c(_WHO + r"(?: (?:formally|officially|now|also|finally|has|have|just))* (?:(?:orders|signs|signed) (?:order )?sanctioning|sanctions|sanctioned|blacklists|blacklisted)" + _STEP + _TITLE),
+              _c(_WHO + r"\b.{0,40}\b(?:impos(?:es|ed)|slaps?|slapped|announces?|announced|issues?|issued|hits?|places?|placed|levies|levied|puts?|orders?|ordered|unveils?|unveiled)\b.{0,30}\bsanctions?\b.{0,20}\b(?:on|against)\b.{0,40}" + _TITLE),
+              _c(_WHO + r"\b.{0,20}\b(?:hits?|slaps?|slapped|targets?|targeted)\b.{0,40}" + _TITLE + r".{0,30}\bwith (?:\w+ )?sanctions\b"),
+              _c(_WHO + r"\b.{0,20}\b(?:adds?|added|puts?|places?|placed)\b.{0,40}" + _TITLE + r".{0,30}\b(?:to|on)\b.{0,15}\b(?:sanctions list|blacklist)\b"),
+              _c(_TITLE + r".{0,40}\b(?:sanctioned by|(?:hit|slapped) (?:with|by)|placed under|added to|put under)\b (?:the |new )*(?:us|u\.s\.|united states|american|washington|trump|treasury)\b(?:.{0,15}\bsanctions\b)?"),
+              _c(r"\b(?:condemn\w*|denounc\w+|slams?|slammed|blasts?|blasted|summon\w*)\b.{0,40}\bsanctions (?:on|against)\b.{0,30}" + _TITLE)]
+_NOT_MONEY = _c(r"\bvisas?\b|\btravel\b|\bentry ban\w*|\bban\w* from entering\b|\bbarr?(?:ed|s)\b|\bbars\b|\btariffs?\b")
+_NOT_YET = _c(r"\bloom\w*|\bset to\b|\babout to\b|\beye(?:s|ing)\b|\bfloat\w*|\bon the table\b|\bmov(?:es|ed|ing) to\b|\bpledg\w*|\blift\w*|\beas(?:es|ed|ing)\b|\bremov\w*|\bwaiv\w*|\bdelay\w*|\bdrop(?:s|ped)?\b|\bspared?\b|\bescap\w*|\bexempt\w*|\bpaus\w*|\bsuspend\w*|\bstave\w*|\bcalls?\b")
+
+
+def _sanctioned(t):
+    return not _NOT_MONEY.search(t) and not _NOT_YET.search(t) and any(rx.search(t) for rx in _SANCTIONS)
 
 
 def assets(t):
-    return here(t) and bool(re.search(_USA, t)) and bool(_FREEZE.search(t)) and bool(_OFFICIALS.search(t)) and not _NOT_THEM.search(t) and not re.search(r"\b(?:bill|senators?|congress|house committee|lobby\w*|asks?|asked|afriforum)\b", t) and not _off(t)
+    target = _REASON.sub('', t)
+    if not (here(t) and re.search(_USA, t)) or _NOT_THEM.search(target) or _BY_LAW.search(t) or _off(t):
+        return False
+    return bool(_FREEZE.search(t) and _OFFICIALS.search(t)) or _sanctioned(target) or bool(_SANCTIONS[-1].search(t) and _sanctioned(t))
 
 
 # Visa limits or a bill: named on the page, never a level.

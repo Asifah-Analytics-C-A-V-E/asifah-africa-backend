@@ -68,6 +68,50 @@ ONE = [
     ('assets', 'US Lawmakers Advance Bill That Could Sanction South Africa Over Its Foreign Policy', False),  # real
     ('assets', 'US Treasury sanctions South African company over Iranian oil', False),
     ('assets', 'Kennedy introduces bill to freeze assets of ANC officials', False),
+    ('assets', "US sanctions South Africa's deputy president Mashatile", True),
+    ('assets', 'US sanctions South African ministers over Iran ties', True),
+    ('assets', 'US sanctions South African minister over Iranian oil', True),
+    ('assets', 'US sanctions top ANC officials', True),
+    ('assets', 'Trump sanctions South African leaders over land law', True),
+    ('assets', 'Washington slaps sanctions on Mashatile', True),
+    ('assets', 'US imposes sanctions on three South African officials', True),
+    ('assets', 'White House announces sanctions against ANC leaders for ties to Hamas', True),
+    ('assets', 'Mashatile sanctioned by US', True),
+    ('assets', 'South African ministers hit with US sanctions', True),
+    ('assets', 'US hits South African ministers with sanctions', True),
+    ('assets', 'Trump signs order sanctioning South African officials', True),
+    ('assets', 'US adds South African minister to sanctions list', True),
+    ('assets', 'South Africa condemns US sanctions on deputy president Mashatile', True),
+    ('assets', 'Pretoria summons US ambassador over sanctions on South African ministers', True),
+    ('assets', 'Rand slides after US sanctions South African deputy president', True),
+    ('assets', 'US sanctions South African officials with visa bans', False),
+    ('assets', 'US sanctions South African ministers, bars them from travel', False),
+    ('assets', 'US may sanction South African ministers', False),
+    ('assets', 'US could sanction ANC leaders over Iran ties', False),
+    ('assets', 'South African ministers could face US sanctions', False),
+    ('assets', 'Senator urges US sanctions on ANC leaders', False),
+    ('assets', 'AfriForum calls for US sanctions on ANC ministers', False),
+    ('assets', 'US threatens sanctions on South African ministers', False),
+    ('assets', 'US plans sanctions on South African officials', False),
+    ('assets', 'US House passes bill to sanction South African officials', False),
+    ('assets', 'US lawmakers push sanctions on South African leaders', False),
+    ('assets', 'US to sanction South African officials', False),
+    ('assets', 'US sanctions loom for ANC leaders', False),
+    ('assets', 'US sanctions on ANC leaders would hurt South Africa, minister says', False),
+    ('assets', 'US sanctions South African arms company Armscor', False),
+    ('assets', 'US sanctions South African firm led by former minister', False),
+    ('assets', 'US sanctions Johannesburg gang leaders', False),
+    ('assets', 'US sanctions ICC judges, South Africa condemns move', False),
+    ('assets', 'South Africa condemns US sanctions on ICC judges', False),
+    ('assets', 'US sanctions Zimbabwean officials, South Africa responds', False),
+    ('assets', 'US sanctions: Ramaphosa meets ministers', False),
+    ('assets', 'US sanctions South Africa, minister says economy is strong', False),
+    ('assets', 'US lifts sanctions on South African minister', False),
+    ('assets', 'Lamola says US sanctions will not work on South Africa', False),
+    ('assets', 'South Africa sanctions minister for breach of ethics as US watches', False),
+    ('assets', "Ramaphosa sanctions deputy president's US trip", False),
+    ('assets', 'Trump imposes tariffs as sanctions on South Africa anger ANC leaders', False),
+    ('assets', 'Why the US sanctions South African leaders fear matter', False),
     ('removed', 'Parliament votes to remove Ramaphosa', True),
     ('removed', 'Ramaphosa ousted in no-confidence vote', True),
     ('removed', 'National Assembly impeaches Ramaphosa over Phala Phala', True),
@@ -311,6 +355,10 @@ check('coalition breaks: red row crossed', next(r for r in X['red_line_rows'] if
 check('coalition breaks: sentence', 'because the national coalition broke' in X['executive_summary'], X['executive_summary'])
 X = one(art('US Treasury sanctions three South African officials, freezes assets', 'Reuters', .2), art('US freezes assets of ANC leaders under Magnitsky Act', 'BBC', .1))
 check('asset freeze: L3, on the US line and the US wheel', X['theatre_level'] == 3 and X['spokes']['us']['level'] == 3, X['spokes'])
+X = one(art("US sanctions South Africa's deputy president Mashatile", 'Reuters', .2), art('US sanctions South African ministers over Iran ties', 'BBC', .1))
+check('plain "US sanctions" headlines on two outlets: L3', X['theatre_level'] == 3 and X['spokes']['us']['level'] == 3, X['spokes'])
+X = one(art("US sanctions South Africa's deputy president Mashatile", 'Reuters', .2), art('US could sanction ANC leaders', 'BBC', .1))
+check('one outlet, and one that says "could": L2', X['theatre_level'] == 2, X['spokes'])
 X = one(art('US imposes visa restrictions on South African officials', 'Reuters', .2), art('Rubio announces visa restrictions on South African officials', 'BBC', .1), art('US threatens South Africa with sanctions', 'AP', .1), art('Trump warns South Africa over tariffs', 'CNN', .1), art('US raises tariffs on South Africa', 'FT', .1))
 check('visa limits, tariffs and threats: L2, the US line stays at L2', X['theatre_level'] == 2 and X['spokes']['us']['level'] == 2, (X['theatre_level'], X['spokes']))
 check('visa limits: shown as an early warning', next(w for w in X['early_warnings'] if w['id'] == 'us_short_of')['status'] == 'ACTIVE', X['early_warnings'])
