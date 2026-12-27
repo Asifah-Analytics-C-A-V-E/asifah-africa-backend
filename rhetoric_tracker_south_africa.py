@@ -482,7 +482,7 @@ RED = [
     ('early', 'An early national election is called', 'It has not happened since 1994. The constitution allows parliament to dissolve itself from June 2027.'),
     ('vote', 'A province sets an official vote on independence', 'Talk and polls are not this. The constitution gives a province no right to leave.'),
     ('assets', 'The US freezes the assets of named officials', 'It would move a trade dispute to the leaders themselves. The visa limits of September 2026 name nobody.'),
-    ('unrest', 'Riots or attacks on migrants hit several towns', 'Violence in one town is a police matter. In several towns at once, the police run out of people.'),
+    ('unrest', 'Riots or attacks on migrants hit several towns', 'The police can reach one town. In several towns at once, they run out of people.'),
 ]
 WARNINGS = [
     ('deadline', 'A group sets a date for foreigners to leave', 'In 2026 the mass flight came around such a date. This is an early warning, and it does not move the level.'),
