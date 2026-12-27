@@ -1090,7 +1090,7 @@ def _score_actor(articles):
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
             if not tracker_discipline.not_an_attack(a):
-                tw_seen.setdefault((tw_id, sev), set()).add(str(a.get('source', '?')).lower())
+                tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     scored = [a for a in articles if not _is_voice_of(a)]
     ranked = sorted(scored, key=lambda a: (a.get('voice') != 'abidjan_aligned', a.get('feed_weight', 1.0)),
                     reverse=True)
@@ -1368,7 +1368,7 @@ def _prose(theatre_level, fronts, shield, succ, debt, actor_summaries, tripwires
         sigs.append(_sig(lv, 10, 'tripwire', TRIPWIRE_AXIS.get(tid, 'diplomatic'), '\U0001F6A8',
                          "Côte d'Ivoire red line: %s" % tid.replace('_', ' '),
                          t.get('note') or (TRIPWIRES.get(tid) or {}).get('note', ''), type='tripwire',
-                         severity=t.get('severity')))
+                         severity=t.get('severity'), news=t.get('news')))
     if shield['state'] in ('shield_tested', 'shield_breached'):
         lv = shield['north_level']
         sigs.append(_sig(lv, 11, 'kinetic_front', 'kinetic', '\U0001F4A5',

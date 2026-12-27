@@ -1328,7 +1328,7 @@ def _score_actor(articles):
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
             if not tracker_discipline.not_an_attack(a):
-                tw_seen.setdefault((tw_id, sev), set()).add(str(a.get('source', '?')).lower())
+                tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     scored = [a for a in articles if a.get('voice') != 'voice_of_russia']
     ranked = sorted(scored, key=lambda a: (a.get('voice') != 'maputo_aligned', a.get('feed_weight', 1.0)),
                     reverse=True)
@@ -1550,7 +1550,7 @@ def _prose(theatre_level, fronts, axis, fid, actor_summaries, tripwires, spread,
                      'category': 'tripwire', 'pressure_type': TRIPWIRE_AXIS.get(tid, 'diplomatic'),
                      'theatre': 'mozambique', 'icon': '🚨', 'color': SIG_COLOR[lv],
                      'short_text': '%s Mozambique red line: %s' % (FLAG, tid.replace('_', ' ')),
-                     'long_text': (TRIPWIRES.get(tid) or {}).get('note', '')})
+                     'long_text': (TRIPWIRES.get(tid) or {}).get('note', ''), 'news': t.get('news')})
     for fid_name, f in fronts.items():
         if f['level'] >= 3:
             sigs.append({'level': f['level'], 'type': 'front', 'priority': 9, 'category': 'kinetic_front',

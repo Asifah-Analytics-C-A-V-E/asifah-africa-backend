@@ -72,6 +72,8 @@ from datetime import datetime, timezone
 
 import requests
 
+import signal_line   # Dec 27 2026: one text per signal that says what happened
+
 # ── Shared spoke-and-wheel reader (v1.0.1, Jul 24 2026) ──────────────
 # Byte-identical across ALL backends -- gdelt_gateway.py pattern. Reads the
 # spoke/wheel keyspace straight from shared Redis; no cross-backend HTTP.
@@ -1159,7 +1161,7 @@ def _build_signals(posture, trackers):
             already = (disp.upper() in st.upper()) or (flag and st.lstrip().startswith(flag))
             if not already:
                 s['short_text'] = '%s %s: %s' % (flag, disp, st)
-            all_signals.append(s)
+            all_signals.append(signal_line.add(s))
 
     # 2) Junction convergence -- Africa's marquee regional signal
     if posture.get('wheel_converged'):

@@ -1154,7 +1154,7 @@ def _score_actor(articles):
         srcs[a.get('source', '?')] = srcs.get(a.get('source', '?'), 0) + 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
             if not tracker_discipline.not_an_attack(a):
-                tw_seen.setdefault((tw_id, sev), set()).add(str(a.get('source', '?')).lower())
+                tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     ranked = sorted(articles, key=lambda a: (ladder_rung('%s %s' % (a.get('title', ''), a.get('description', ''))),
                                              a.get('feed_weight', 1.0)), reverse=True)
     return {
@@ -1305,7 +1305,7 @@ def _prose(theatre_level, fronts, actor_summaries, vector_levels, tripwires, res
                      'category': 'tripwire', 'pressure_type': TRIPWIRE_AXIS.get(tid, 'kinetic'),
                      'theatre': 'niger', 'icon': '🚨', 'color': SIG_COLOR[lv],
                      'short_text': '🇳🇪 NIGER red line: %s' % tid.replace('_', ' '),
-                     'long_text': (TRIPWIRES.get(tid) or {}).get('note', '')})
+                     'long_text': (TRIPWIRES.get(tid) or {}).get('note', ''), 'news': t.get('news')})
     for fid, f in fronts.items():
         if f['level'] >= 3:
             sigs.append({'level': f['level'], 'type': 'front', 'priority': 9,
