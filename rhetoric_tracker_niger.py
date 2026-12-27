@@ -460,9 +460,10 @@ ACTORS = {
         'role': 'CNPC / WAPCO / SORAZ -- the pipeline economy and its quarrels',
         'description': (
             'Agadem crude, the China-built pipeline to Sèmè (Benin), and a '
-            'running fight over revenue: concessions won in May-June 2026, then '
-            'a 45-day ultimatum on 16 October 2026 to repatriate ~3,000bn CFA '
-            '(~$5bn) of export revenue. China\'s spoke in Niger runs almost '
+            'running fight over revenue: concessions won in May-June 2026, a '
+            '45-day deadline set on 13 October to bring home more than $5bn of '
+            'export revenue, and sanctions on 28 November when it ran out. Niger '
+            'took back the undeveloped Agadem fields. China\'s spoke in Niger runs almost '
             'entirely through this actor.'),
         'vector': 'resource_leverage', 'axis_side': 'capture', 'wheel': 'china',
         'keywords': [
@@ -471,6 +472,7 @@ ACTORS = {
             'petrolier', 'pétrolières', 'crude', 'sèmè', 'seme', 'ultimatum',
         ],
         'source_headlines': [
+            '2026-11-30 Niger blocks operations of Chinese oil giant subsidiaries (Africanews)',
             '2026-10-16 Niger-Chine : Ultimatum de 45 jours aux entreprises pétrolières',
             "2026-06-01 Niger Secures Concessions From China's CNPC As Oil Output Stabilizes",
             '2026-05-20 Niger: La fin du bras de fer actée avec les sociétés pétrolières chinoises',
@@ -529,7 +531,7 @@ SPOKES = {
     'russia': {'actor': 'russia_axis_ne', 'node_class': 'expeditionary_client',
                'why': 'Africa Corps at Air Base 101; helped repel the airport attack and end the August 2026 mutiny.'},
     'china':  {'actor': 'oil_china', 'node_class': 'resource_client',
-               'why': 'CNPC oil and the Benin pipeline; under a 45-day revenue ultimatum from 16 Oct 2026.'},
+               'why': 'CNPC oil and the Benin pipeline. Niger sanctioned CNPC on 28 Nov 2026 and took back the undeveloped Agadem fields.'},
     'us':     {'actor': 'us_axis', 'node_class': 're_engaging',
                'why': 'US DFC up to $414M for Dasa uranium (Sep 2026) and ~$23M of equipment (May 2026).'},
     'turkey': {'actor': 'turkey_axis', 'node_class': 'arms_client',
@@ -622,8 +624,8 @@ TRIPWIRES = {
         'patterns': ['ultimatum', 'expels cnpc', 'suspends cnpc', 'cnpc expelled', 'chinese executives expelled',
                      'revokes licence', 'revokes license'],
         'severity': 'high',
-        'note': ('16 Oct 2026: a 45-day ultimatum to CNPC, WAPCO and SORAZ to repatriate ~$5bn of '
-                 'export revenue, due around 30 Nov 2026.'),
+        'note': ('On 28 Nov 2026 Niger sanctioned China\'s CNPC and its partners after a 45-day deadline ran out. '
+                 'It wants more than $5bn of export revenue back, and it took back the undeveloped Agadem fields.'),
     },
     'foreign_force_deployment': {
         'patterns': ['troop deployment to', 'deploys troops', 'send troops to niger', 'algerian troops',
@@ -1266,7 +1268,7 @@ def _resource_axis(actor_summaries, tripwires):
     return {'id': 'resource_axis_niger', 'state': state, 'refusal_score': refusal,
             'capture_score': capture, 'both_hot': refusal >= 2 and capture >= 2, 'reading': reading,
             'states_defined': ['capture', 'refusal', 'unread'],
-            'watch': ['Expiry of the CNPC 45-day ultimatum (~30 Nov 2026) and what Niamey does next',
+            'watch': ['What follows the 28 Nov 2026 sanctions on CNPC: talks, oil exports through Benin, or more expulsions',
                       'Any confirmed buyer or shipment of SOMAÏR uranium',
                       'Dasa construction and offtake under the US DFC loan',
                       'Orano arbitration rulings']}
@@ -1356,13 +1358,10 @@ def _prose(theatre_level, fronts, actor_summaries, vector_levels, tripwires, res
             'Niamey again, or the northern rebels hitting the pipeline.')})
     if 'china_oil_rupture' in {t.get('id') for t in tripwires} or \
             (actor_summaries.get('oil_china') or {}).get('level') in ('high', 'surge'):
-        _exp = datetime(2026, 11, 30, tzinfo=timezone.utc)
-        _when = ('expires around 30 November' if datetime.now(timezone.utc) < _exp
-                 else 'passed its deadline around 30 November')
         so_what.append({'weight': 0.95, 'bullet': (
-            'The CNPC ultimatum (16 Oct, 45 days, ~$5bn of export revenue) %s. '
-            'Oil is the revenue the junta depends on and China\'s main stake in Niger: watch whether '
-            'Niamey escalates (suspensions, expulsions) or quietly extends.' % _when)})
+            'Niger sanctioned China\'s CNPC on 28 Nov 2026, after a 45-day deadline over more than $5bn of export '
+            'revenue. Oil is the revenue the junta depends on and China\'s main stake in Niger. Niamey said that it '
+            'was still ready to talk: watch for a deal, more expulsions, or a stop to exports through Benin.')})
     if (actor_summaries.get('algeria_axis') or {}).get('level') in ('elevated', 'high', 'surge'):
         so_what.append({'weight': 0.85, 'bullet': (
             'Algeria is now a security patron alongside Russia: aircraft after the August mutiny and '

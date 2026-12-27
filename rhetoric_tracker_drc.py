@@ -322,7 +322,7 @@ ACTORS = {
         'name': 'MONUSCO (UN)', 'flag': '\U0001F1FA\U0001F1F3', 'icon': '\U0001FA96', 'color': '#38bdf8',
         'role': 'The UN mission -- mandate to 20 Dec 2027, ceasefire verification, Ituri protection',
         'description': ('Renewed on 18 Dec 2026 to 20 Dec 2027 by Resolution 2845 (unanimous): up to 11,500 soldiers, '
-                        'and a small base in South Kivu to support ceasefire verification. The FRN opposes renewal; '
+                        'and it can open a small base in South Kivu, if conditions allow, to support ceasefire verification. The FRN opposes renewal; '
                         'Kinshasa has long wanted the mission gone but relies on it in Ituri.'),
         'vector': 'peace_tracks',
         'keywords': ['monusco', 'casques bleus', 'peacekeepers', 'peacekeeping mission', 'mission de l\'onu',
@@ -676,7 +676,7 @@ RIPPLES = {
         'region': 'A drawdown shifts protection to the army, Uganda and Burundi.',
         'continent': 'A test of UN peacekeeping under the UN\'s cash crisis (as in CAR).',
         'globe': 'Each yearly renewal is a Security Council vote where the US, China and Russia all have stakes.',
-        'questions': ['Does the small UN base planned in South Kivu open, and is there a ceasefire for it to check?'],
+        'questions': ['Do conditions let the UN open a small base in South Kivu, and is there a ceasefire for it to check?'],
     },
     'washington_track': {
         'country': 'The state-to-state track; it cannot end the war without Doha.',
@@ -1512,7 +1512,7 @@ def _deal_axis(track_articles, fronts):
             'states_defined': ['holding', 'paper_only', 'stalled', 'fraying', 'collapsing', 'thin', 'unread'],
             'watch': ['An agreed standard for FDLR neutralisation and Rwanda\'s "defensive measures"',
                       'Whether the FRN keeps AFC/M23\'s Doha commitments while fighting in Kalehe',
-                      'Whether the UN opens its small base in South Kivu (Resolution 2845; mandate to 20 Dec 2027)',
+                      'Whether conditions let the UN open a small base in South Kivu (Resolution 2845; mandate to 20 Dec 2027)',
                       'US enforcement: more sanctions on Kigali, or on Kinshasa\'s side for the FDLR']}
 
 

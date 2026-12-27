@@ -104,9 +104,9 @@ SEASONAL_CALENDAR = [
         'label': 'Lean season',
         'months': [4, 5, 6, 7, 8],
         'window': 'April - August',
-        'note': ('IPC projects 2.29 million people (35%) in crisis or worse in April-August 2026, '
-                 'against 1.92 million in the September-March period.'),
-        'source': 'IPC CAR, Sep 2025 - Aug 2026',
+        'note': ('IPC projects nearly 2.2 million people (32%) in crisis or worse in April-August 2027, '
+                 'against 1.9 million in the September 2026-March 2027 period.'),
+        'source': 'IPC CAR, Sep 2026 - Aug 2027 (8 Dec 2026)',
     },
     {
         'id': 'malaria_peak',
@@ -180,12 +180,11 @@ STATIC_BASELINE = {
                   'Mbomou and Haut-Mbomou. About 6,900 Central Africans who had been refugees in '
                   'Darfur came home the same way by December 2025. (UNHCR, 8 Dec 2025 and '
                   '10 Nov 2026)'),
-    'food_note': ('1.92 million people (29%) were in crisis-level food insecurity or worse '
-                  '(IPC 3+) in September 2025 - March 2026, 269,000 of them in emergency (IPC 4). '
-                  'The lean-season projection for April - August 2026 was 2.29 million (35%), '
-                  'with 400,000 in emergency. Drivers named: armed conflict in the north and '
-                  'south, displacement, low harvests and stocks, high imported food and fuel '
-                  'prices, and falling food aid. (IPC CAR)'),
+    'food_note': ('1.9 million people (27% of those analysed) are in crisis-level food insecurity or worse '
+                  '(IPC 3+) in September 2026 - March 2027, 224,000 of them in emergency (IPC 4). '
+                  'The lean-season projection for April - August 2027 is nearly 2.2 million (32%), '
+                  'with 319,000 in emergency. Drivers named: civil insecurity, economic shocks and '
+                  'poor harvests. (IPC CAR, 8 Dec 2026)'),
     'access_note': ('CAR imports almost everything, fuel included, up one road from Douala. In '
                     'July 2026 Bangui ran about ten days of fuel queues (street price 1,500 FCFA a '
                     'litre against 1,100 official); in October 2026 more than 100 trucks sat at '
@@ -204,7 +203,7 @@ STATIC_BASELINE = {
         {'name': 'OCHA CAR HRP 2026', 'url': 'https://reliefweb.int/report/central-african-republic/car-humanitarian-community-calls-urgent-support-assist-13-million-people-2026'},
         {'name': 'UNHCR CAR Global Appeal 2026', 'url': 'https://www.unhcr.org/sites/default/files/2025-12/Central%20Africa%20Republic%20situation%20overview%20-%20Global%20Appeal%202026.pdf'},
         {'name': 'UNHCR CAR Sudan situation (Dec 2025)', 'url': 'https://www.unhcr.org/sites/default/files/2025-12/Central%20African%20Republic%20Sudan%20Situation%20Update%20-%208%20December%202025.pdf'},
-        {'name': 'IPC CAR Sep 2025 - Aug 2026', 'url': 'https://www.foodsecurityportal.org/sites/default/files/2025-11/IPC_CAR_Acute_Food_Insecurity_Sep2025_Aug2026_Snapshot_English.pdf'},
+        {'name': 'IPC CAR Sep 2026 - Aug 2027', 'url': 'https://www.ipcinfo.org/ipc-country-analysis/details-map/en/c/1165476/?iso3=CAF'},
         {'name': 'ReliefWeb CAR', 'url': 'https://reliefweb.int/country/caf'},
         {'name': 'HRW World Report 2026: CAR', 'url': 'https://www.hrw.org/world-report/2026/country-chapters/central-african-republic'},
     ],
