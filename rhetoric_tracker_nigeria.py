@@ -541,6 +541,8 @@ def red_rows(articles, H, now):
             old = [r for r in alone if rid in ('mass', 'base', 'hub') and hold._known(hold.SEEN_BEFORE, rid, r[0], [r[1]] if r[1] else [], r[3], r[2])]
             alone = [r for r in alone if r not in old]
             status, items = ('APPROACHING', _items(alone, 2)) if alone else ('WATCHING', [])
+            if alone and info.get('trigger') and rid not in hold.FIVE and hold._confirmed(alone):
+                status = 'BREACHED'              # the bigger event sets the level, and this one happened too
         rows.append({'id': rid, 'level': lv, 'label': label, 'why': why, 'status': status, 'items': items})
     return rows
 

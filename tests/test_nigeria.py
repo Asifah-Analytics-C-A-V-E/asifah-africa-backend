@@ -719,6 +719,7 @@ for title, trigger, line in [('Soldiers seize power in Nigeria', 'coup', 'army')
     P, _ = N.build_result(N.score_articles([art(title, 'Reuters', .2), art(title, 'BBC', .1)], now=NOW), [], {}, {}, None, None, 7, 0)
     row = next(x for x in P['red_line_rows'] if x['id'] == trigger)
     check('page at L5: %s' % trigger, P['theatre_level'] == 5 and row['status'] == 'BREACHED' and P['actor_summaries'][line]['level'] == 5 and P['l5_gate']['fired'] == [trigger] and P['level_act']['at'] == 5, (P['theatre_level'], P['actor_summaries'][line]['level']))
+    check('no red line says one outlet when two report it: %s' % trigger, not any(x['status'] == 'APPROACHING' and len(x['items']) > 1 for x in P['red_line_rows']), [(x['id'], x['status']) for x in P['red_line_rows']])
     check('the election line agrees: %s' % trigger, (P['election']['level'] == 5) == (trigger != 'capital'), P['election']['level'])
 memo = {H.KEY: {'final': (SEP - timedelta(days=50)).isoformat(), 'quiet_since': (SEP - timedelta(days=40)).isoformat(), 'last_good': (SEP - timedelta(hours=12)).isoformat()}}
 P, _ = N.build_result(N.score_articles(calm(SEP), now=SEP, redis_get=memo.get), [], {}, {}, None, None, 7, 0)
