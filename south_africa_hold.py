@@ -1,6 +1,6 @@
 """
 south_africa_hold.py -- Asifah Analytics -- Africa backend
-v1.0.0 -- 27 December 2026
+v1.1.0 -- 27 December 2026
 
 SOUTH AFRICA'S LEVEL RULES (agreed Dec 27 2026)
 
@@ -10,7 +10,8 @@ SOUTH AFRICA'S LEVEL RULES (agreed Dec 27 2026)
     coalition  the coalition breaks: the DA leaves the national government, or is put out
     early      an early election is called, or parliament votes to dissolve itself
     assets     the US freezes the assets of named officials. Visa limits alone stay at L2.
-    removed    parliament removes the president
+    spill      the president left office, and the effects reached other countries: a border with a
+               neighbor closed, trade or power to a neighbor cut, or people fleeing across a border
     vote       a province sets an official vote on independence
     unrest     riots or attacks on migrants in several towns
   UP TO L4, when 2 or more outlets report one of these in the last 7 days:
@@ -20,6 +21,10 @@ SOUTH AFRICA'S LEVEL RULES (agreed Dec 27 2026)
     ousted     the government is forced out unlawfully
     breakaway  a province breaks away with armed backing
   A level stays for 7 days after the newest such report.
+  THE PRESIDENT LEAVES (v1.1.0): when he resigns, or parliament or the ANC removes him, the level
+  stays at L2 and the page shows an early warning. The ripple sets the level, not the act: any
+  event above, or "spill", takes it to L3. "spill" is read only for 30 days after two outlets
+  report that he left, so an ordinary border, trade or power story never counts.
   DOWN TO L1, when both of these are true:
     eased      2 or more outlets report that the US ends its measures or signs a trade deal
     quiet      then 30 days pass with none of the events above
@@ -53,19 +58,20 @@ from datetime import datetime, timedelta, timezone
 import banner_gate
 from nigeria_hold import _DEAD, _TOLL_RX, _n, _ts, fold, paper_name
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 KEY = 'south_africa:hold_state'
 RESTING_LEVEL = 2
 WINDOW_DAYS = 7
 KEEP_DAYS = 7
 QUIET_DAYS = 30
+EXIT_DAYS = 30                     # how long after the president leaves the effects abroad are read
 TOWNS = 3
 DEATHS, FLIGHT = 50, 10000
 LOG_DAYS = 120
 RECORD_TTL_HOURS = 24 * 400
 
-LEVEL_OF = {'ousted': 5, 'breakaway': 5, 'deaths': 4, 'flight': 4, 'removed': 3, 'coalition': 3, 'early': 3, 'vote': 3, 'assets': 3, 'unrest': 3}
+LEVEL_OF = {'ousted': 5, 'breakaway': 5, 'deaths': 4, 'flight': 4, 'spill': 3, 'coalition': 3, 'early': 3, 'vote': 3, 'assets': 3, 'unrest': 3}
 KINDS = tuple(LEVEL_OF)            # the gravest first
 REST = 'the trade dispute with the United States goes on and the coalition is strained, but there is no confrontation at home'
 
@@ -221,6 +227,43 @@ _REMOVED = [_c(r"\b(?:" + _ASSEMBLY[3:-1] + r")\b.{0,30}\b(?:votes? (?:to )?(?:r
 
 def removed(t):
     return here(t) and not re.search(r"\b(?:committee|inquiry|enquiry|panel|premier|mayor|speaker|former president|ex-president|minister|judge|protector|hearing|court|concourt)\b", t) and not _off(re.sub(r"\bno-?\s?confidence\b", 'confidence', t)) and any(rx.search(t) for rx in _REMOVED)
+
+
+# He leaves in any lawful way: he resigns, or his party or parliament removes him. An early warning, never a level.
+_PRESIDENT = r"(?:(?:president )?(?:cyril )?ramaphosa|(?:south african?|south africa's) president(?: cyril)?(?: ramaphosa)?)"
+_NOW = r"(?: (?:has|have|formally|finally|suddenly|officially|just|abruptly|dramatically))*"
+_NOT_PARTY = r"(?! (?:as|from) (?!(?:the )?(?:south african? |south africa's |state |country's )?(?:president|presidency|office|power)\b))"
+_LEFT = [_c(r"\b" + _PRESIDENT + _NOW + r" (?:resigns?|resigned|steps down|stepped down|bows out|leaves office|left office|has quit|quits(?= (?:as (?:south african? |state )?president|office|after|over|amid)|$))\b" + _NOT_PARTY),
+         _c(r"\b" + _PRESIDENT + _NOW + r" (?:announces?|announced|tenders?|tendered|submits?|submitted|hands? in|handed in) (?:his )?(?:immediate )?resignation\b" + _NOT_PARTY),
+         _c(r"\b(?:anc|nec)(?:'s nec)?" + _NOW + r" (?:recalls|recalled|forces out|forced out|removes|removed|ousts|ousted) " + _PRESIDENT + r"\b" + _NOT_PARTY),
+         _c(r"\b" + _PRESIDENT + r"(?: (?:is|was|has been))? (?:recalled|forced out|ousted|removed) by (?:the |his )?(?:anc|nec|party)\b"),
+         _c(r"\b(?:sworn in|takes over|inaugurated)\b.{0,60}\bafter ramaphosa(?:'s)? (?:resign\w*|exit|removal|departure|steps down|stepped down)\b")]
+
+
+def left(t):
+    calm = re.sub(r"\b(anc|nec) recall(?:s|ed)\b|\brecalled by\b", r"\1 removed", t)      # "recall" is the ANC's word for it, not a look back
+    return removed(t) or here(t) and not _off(calm) and any(rx.search(t) for rx in _LEFT)
+
+
+# The effects reach other countries. On its own this is an ordinary border, trade or power story,
+# so state() reads it only after the president left.
+_NEAR = r"(?:zimbabwe\w*|mozambi\w*|lesotho|basotho|botswana|namibia\w*|eswatini|swaziland|malawi\w*|zambia\w*|neighbou?r(?:s|ing (?:countries|states))?|southern africa|sadc|maputo|harare)"
+_POSTS = r"(?:borders?|border (?:posts?|crossings?|gates?)|beitbridge|lebombo|komatipoort|ressano garcia|maseru bridge|ficksburg|kopfontein|vioolsdrift|oshoek)"
+_SHUTS = r"(?:clos(?:es|ed|ing)|shuts?|shut down|seal(?:s|ed))"
+_GOODS = r"(?:power|electricity|exports?|supplies|supply|fuel|trade|freight|goods|trains|rail|shipments?|trucks?|imports?)"
+_SPILL = [_c(r"\b" + _SHUTS + r"\b.{0,30}\b" + _POSTS + r"\b"), _c(r"\b" + _POSTS + r"\b.{0,30}\b" + _SHUTS + r"\b"),
+          _c(r"\b(?:cuts?|cut off|halts?|halted|suspends?|suspended|stops?|stopped|blocks?|blocked|severs?|severed)\b.{0,25}\b" + _GOODS + r"\b.{0,40}\b" + _NEAR + r"\b"),
+          _c(r"\b" + _GOODS + r"\b.{0,25}\b(?:to|for|with|into)\b.{0,20}\b" + _NEAR + r"\b.{0,25}\b(?:cut|cut off|halted|suspended|stopped|blocked|severed)\b"),
+          _c(r"\b" + _NEAR + r"\b.{0,25}\b(?:cut off|loses? (?:power|electricity)|runs? (?:out of|short of) (?:fuel|food|power))\b"),
+          _c(r"\b(?:flee|flees|fled|fleeing|pour|poured|pouring|stream|streaming|rush|rushing|exodus)\b.{0,60}\b(?:into|to|across|over|towards?)\b.{0,25}\b(?:" + _NEAR + r"|" + _POSTS + r")\b")]
+# Another cause: disease, weather, holidays, debt, crime, or trouble that starts in the neighbor's own country.
+_OWN_CAUSE = _c(r"\bfoot[ -]and[ -]mouth\b|\bfmd\b|\blivestock\b|\bcattle\b|\bdisease\b|\boutbreak\b|\bcholera\b|\bebola\b|\bmpox\b|\bcovid\b|\bvirus\b|\bfloods?\b|\bflooding\b|\bcyclone\b|\bstorms?\b|\bfire\b|\bmaintenance\b|\bupgrades?\b|\brepairs?\b|\bglitch\w*|\bsystem (?:failure|down|crash)\b|"
+                r"\bfestive\b|\bholiday\w*|\bchristmas\b|\bnew year\b|\bqueues?\b|\bdebts?\b|\barrears\b|\bunpaid\b|\bunderpa\w+|\bsmuggl\w*|\bpoach\w*|\bcontraband\b|\bcable theft\b|\bwage\b|\btariffs?\b|\breopen\w*|\bhours\b|\bat night\b|"
+                r"\b(?:mozambi\w*|zimbabwe\w*|lesotho|eswatini|botswana|namibia\w*) (?:post-?election |election |anti-government )?(?:protests?|protesters|unrest|riots|elections?|coup|strike)\b|\b(?:in)?to south africa\b|\bfrom (?:zimbabwe|mozambique|malawi|lesotho)\b")
+
+
+def spill(t):
+    return bool(here(t) or re.search(r"\b(?:beitbridge|lebombo|komatipoort|maseru bridge)\b", t)) and not _OWN_CAUSE.search(t) and not _off(t) and any(rx.search(t) for rx in _SPILL)
 
 
 # ── A province sets a vote on independence ──────────────────────────────
@@ -391,7 +434,7 @@ def _clean(articles, now):
     return sorted(out, key=lambda r: r[1])
 
 
-SIMPLE = {'ousted': ousted, 'breakaway': breakaway, 'removed': removed, 'coalition': coalition, 'early': early, 'vote': vote, 'assets': assets, 'eased': eased, 'deadline': deadline, 'us_short_of': us_short_of}
+SIMPLE = {'ousted': ousted, 'breakaway': breakaway, 'left': left, 'spill': spill, 'coalition': coalition, 'early': early, 'vote': vote, 'assets': assets, 'eased': eased, 'deadline': deadline, 'us_short_of': us_short_of}
 
 
 def read(articles, now=None):
@@ -472,7 +515,7 @@ SAY = {
     'breakaway': 'A province declared that it breaks away, with armed backing.',
     'deaths': 'Unrest killed at least {n} people within a week.',
     'flight': 'Attacks drove out at least {n} people within a week.',
-    'removed': 'Parliament removed the president.',
+    'spill': 'The president left office, and the effects reached other countries.',
     'coalition': 'The national coalition broke.',
     'early': 'An early national election was called.',
     'vote': 'A province set an official vote on independence.',
@@ -494,7 +537,7 @@ def _day(d):
 def state(articles, redis_get, redis_set, now=None):
     """{'level', 'reason', 'act', 'info'}: the country's level by the agreed rules."""
     now = now or datetime.now(timezone.utc)
-    info = {'version': __version__, 'resting_level': RESTING_LEVEL, 'floor': RESTING_LEVEL, 'trigger': '', 'since': None, 'until': None, 'events': [], 'towns': [], 'eased': None,
+    info = {'version': __version__, 'exit': None, 'resting_level': RESTING_LEVEL, 'floor': RESTING_LEVEL, 'trigger': '', 'since': None, 'until': None, 'events': [], 'towns': [], 'eased': None,
             'quiet_days': 0, 'quiet_days_needed': QUIET_DAYS, 'line': 'South Africa rests at L2, because %s.' % REST}
     out = {'level': RESTING_LEVEL, 'reason': REST, 'act': None, 'info': info}
     try:
@@ -504,6 +547,15 @@ def state(articles, redis_get, redis_set, now=None):
         log = [e for e in record.get('tolls') or [] if isinstance(e, dict) and _ts(e.get('at')) and now - _ts(e['at']) <= timedelta(days=LOG_DAYS)]
         where = towns_hit(got['unrest'])
         info['towns'] = [{'id': k, 'name': TOWN_WORDS[k][1], 'outlets': len(v)} for k, v in sorted(where.items(), key=lambda kv: -len(kv[1]))]
+        # The president left: a record of it, no level. Effects abroad count only from then on, for EXIT_DAYS.
+        gone, hit = record.get('exit') if isinstance(record.get('exit'), dict) else None, _backed(got['left'])
+        if gone and (_ts(gone.get('last')) is None or now - _ts(gone['last']) > timedelta(days=EXIT_DAYS)):
+            gone = None
+        if hit:
+            gone = {'since': (gone or {}).get('since') or min(r[1] for r in got['left']).isoformat(), 'last': max([hit['last']] + ([_ts(gone['last'])] if gone else [])).isoformat(),
+                    'item': hit['item'], 'outlets': hit['outlets']}
+        info['exit'] = gone
+        got['spill'] = [r for r in got['spill'] if gone and r[1] >= _ts(gone['since'])]
         fresh = {k: _backed(got[k]) for k in KINDS if k in SIMPLE or k == 'flight'}
         fresh['unrest'] = _unrest(got['unrest'])
         fresh['deaths'] = _deaths(got['toll'], log, now)
@@ -533,9 +585,13 @@ def state(articles, redis_get, redis_set, now=None):
         if last_scan and now - last_scan > timedelta(hours=72):
             gap = now                                     # no reading is not quiet
         new = {'events': live, 'tolls': log[-60:], 'last_scan': now.isoformat(), 'version': __version__}
+        if gone:
+            new['exit'] = gone
         new.update({k: v.isoformat() for k, v in (('eased', eased_at), ('last_event', last_event), ('gap', gap)) if v})
         saved = redis_set(KEY, new, RECORD_TTL_HOURS)
 
+        if gone and not live:
+            info['line'] = 'The president left office on or about %s. That alone keeps the level at L2. It goes to L3 if two outlets report that the effects spread.' % _day(_ts(gone['since']))
         if live:
             k = next(x for x in KINDS if x in live)
             row, level, say = live[k], LEVEL_OF[k], _say(k, live[k])
