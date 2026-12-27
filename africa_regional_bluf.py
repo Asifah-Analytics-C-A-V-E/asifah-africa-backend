@@ -139,7 +139,7 @@ TRACKER_KEYS = {
                                             # gold-cedi axis, China deal-compliance watch, AES bridge.
     # 'ethiopia':     'rhetoric:ethiopia:latest',
     'nigeria':      'rhetoric:nigeria:latest',  # v1.0 Dec 26 2026 -- rests at L3; L4 only for five confirmed
-                                            # events (nigeria_hold.py). Boko Haram and ISWAP are separate
+                                            # events, L5 for three (nigeria_hold.py). Boko Haram and ISWAP are separate
                                             # lines. Writes spokes on the Islamic State, US and China wheels.
 }
 

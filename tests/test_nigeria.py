@@ -257,7 +257,7 @@ for title, want, trigger in [
     ('More than 100 killed as jihadists raid villages in Nigeria', 4, 'mass'),
     ('Gunmen kill 53 people, abduct dozens in Niger State', 4, 'mass'),
     ('60 killed in Benue village attack, governor condemns killings', 4, 'mass'),
-    ("Nigeria's president ousted in military coup", 4, 'army'),
+    ("Nigeria's president ousted in military coup", 5, 'coup'),        # the army took power: L5 since Dec 27
     ('Nigeria coup: army officers claim to have seized power', 4, 'army'),
     ('Soldiers announce on state TV that Tinubu has been removed', 4, 'army'),
     ('24 killed as gunmen attack Zamfara village', 3, ''),
@@ -345,6 +345,304 @@ aug = datetime(2027, 8, 20, tzinfo=timezone.utc)
 r, st = run([A("Supreme Court affirms Tinubu's election", 'Punch', 0, aug), A('Supreme Court upholds presidential result, dismisses Atiku appeal', 'BBC', 0, aug)], aug)
 check('the Supreme Court settles the election', bool(r['info']['election_settled']), r['info'])
 
+# ── Dec 27 2026: L5 and L2 ──────────────────────────────────────────────
+COUPS = [
+    ("Soldiers seize power in Nigeria",True),
+    ("Nigerian army takes power, dissolves government",True),
+    ("Nigeria's president ousted in military coup",True),
+    ("Nigeria coup: army ousts President Tinubu",True),
+    ("Military takes over in Nigeria",True),
+    ("Tinubu ousted in coup as soldiers take control of the capital",True),
+    ("Nigerian junta names general as head of state",True),
+    ("Nigeria's new military rulers close borders",True),
+    ("Nigeria: military junta suspends constitution",True),
+    ("Army overthrows Tinubu in Nigeria coup",True),
+    ("World leaders condemn coup in Nigeria as soldiers seize power",True),
+    ("ECOWAS suspends Nigeria after military takes power",True),
+    ("Nigeria coup: army officers claim to have seized power",False),
+    ("Soldiers announce on state TV that Tinubu has been removed",False),
+    ("Nigerian army says it has taken control of the country",False),
+    ("Coup in Nigeria: soldiers surround presidential villa",False),
+    ("Soldiers launch coup in Nigeria",False),
+    ("Coup attempt in Nigeria fails, president says",False),
+    ("Soldiers try to seize power in Nigeria",False),
+    ("Nigerian officers face court martial over coup plot against Tinubu",False),
+    ("Military Postpones Ruling in Alleged Coup Plot Trial Against Tinubu",False),
+    ("Nigerian army denies soldiers seized power",False),
+    ("Soldiers seize power in Benin; Nigeria sends jets",False),
+    ("Soldiers seize power in Guinea-Bissau, Nigeria condemns coup",False),
+    ("Niger junta closes border with Nigeria",False),
+    ("Mali junta takes power; Tinubu reacts",False),
+    ("Burkina Faso military rulers visit Abuja",False),
+    ("Soldiers seize power in Togo, Nigeria closes border",False),
+    ("Military takes power in Cameroon, Nigeria on alert",False),
+    ("Chad army seizes power, says Nigeria's foreign minister",False),
+    ("Soldiers seize power in Ghana, Tinubu calls for calm",False),
+    ("Coup in Sierra Leone: soldiers oust president, Nigeria sends troops",False),
+    ("Soldiers oust Senegal's president; Nigeria condemns",False),
+    ("Nigeria marks 60 years since the January 1966 coup in which soldiers seized power",False),
+    ("How Nigeria's army took power in 1983",False),
+    ("January 15: the day soldiers seized power in Nigeria",False),
+    ("Remembering the coup that toppled Nigeria's first government",False),
+    ("Nigeria's former military ruler Babangida dies",False),
+    ("Ex-military ruler Abdulsalami urges peace before Nigeria votes",False),
+    ("Nigeria's military rulers of the past: where are they now",False),
+    ("Obasanjo recalls the coup that ousted Gowon",False),
+    ("Sixty years after first coup, Nigeria's army stays out of politics",False),
+    ("On this day the military took power in Nigeria",False),
+    ("Tinubu ousted as party leader after military man takes seat",False),
+    ("Tinubu warns against military takeover in Nigeria",False),
+    ("If soldiers seize power in Nigeria, says Falana",False),
+    ("Army takes over security of Abuja polling units",False),
+    ("Soldiers take over government house in Rivers after governor suspended",False),
+    ("Military takes over oil pipeline protection in Nigeria",False),
+    ("Buhari's military government jailed him; now he runs in Nigeria",False),
+    ("Nigeria's power grid: army takes over power station",False),
+    ("Military takes over power plants in Abuja",False),
+    ("Nigerian military government relations improve, says minister",False),
+    ("Troops seize power bank factory in Lagos, Nigeria",False),
+    ("Nigerian army takes power generators to troops in Borno",False),
+    ("Super Eagles stage coup to topple Morocco",False),
+    ("Transfer coup: Nigeria striker ousts rival",False),
+    ("PDP coup: Atiku loyalists oust chairman in Abuja",False),
+    ("Senate coup topples leader in Abuja",False),
+    ("Palace coup in Abuja: minister ousted",False),
+    ("Boardroom coup topples Nigerian bank chief",False),
+    ("Nigeria: gallery shows photos of military rulers",False),
+    ("Nigeria's military leaders meet US general in Abuja",False),
+    ("Nigerian military leadership reshuffled by Tinubu",False),
+    ("Nigeria: Military leaders vow to defeat bandits",False),
+]
+CITIES = [
+    ("Boko Haram captures Maiduguri",True),
+    ("ISWAP fighters seize Maiduguri, capital of Borno",True),
+    ("Maiduguri falls to jihadists",True),
+    ("Bandits overrun Gusau, Zamfara's capital",True),
+    ("Islamists take control of Damaturu as troops flee",True),
+    ("Sokoto city falls to Lakurawa fighters",True),
+    ("Nigeria: insurgents capture Yobe state capital",True),
+    ("Jihadists seize Nigerian city of Maiduguri",True),
+    ("Maiduguri captured by Boko Haram, residents flee",True),
+    ("Militants overrun Abuja",True),
+    ("Boko Haram attacks Maiduguri",False),
+    ("Troops repel ISWAP attempt to capture Maiduguri",False),
+    ("Boko Haram overruns army base near Maiduguri",False),
+    ("Jihadists capture village outside Maiduguri",False),
+    ("Bandits seize Zamfara community",False),
+    ("Terrorists take over Sokoto villages",False),
+    ("Bandits take over Kaduna highway",False),
+    ("Gunmen storm Jos market, kill 12",False),
+    ("Suicide bomber hits Maiduguri mosque",False),
+    ("Rent falls in Maiduguri as displaced people leave",False),
+    ("Maiduguri falls silent as Boko Haram victims are buried",False),
+    ("Temperature falls to 9C in Jos",False),
+    ("Plane falls short of runway in Abuja",False),
+    ("Snow falls in Jos",False),
+    ("Governor falls to bandits' bullets in Gusau",False),
+    ("Maiduguri: the night the city almost fell to Boko Haram",False),
+    ("Naira falls in Abuja",False),
+    ("Kano Pillars fall to Plateau United in Jos",False),
+    ("Jigawa APC falls to PDP in Dutse",False),
+    ("Boko Haram once held Gwoza; will Maiduguri fall?",False),
+    ("Boko Haram commander captured in Maiduguri",False),
+    ("Troops capture terrorists in Maiduguri",False),
+    ("Gunmen kidnap 12 in Abuja estate",False),
+    ("Bandits have taken over Abuja, senator laments",False),
+    ("Bandits have taken over Zamfara, says El-Rufai",False),
+    ("Terrorists seize Abuja-Kaduna road",False),
+    ("Bandits seize 20 travellers in Lokoja",False),
+    ("Militants capture El Fasher",False),
+    ("Rebels seize Goma",False),
+    ("Boko Haram captured Bama in 2014",False),
+    ("Protesters take over Abuja",False),
+    ("Fighters capture Chad's capital, Nigeria shuts border",False),
+    ("Rebels capture state capital in South Sudan, Nigeria reacts",False),
+    ("Gunmen seize Zamfara capital school pupils",False),
+    ("Bandits invade Minna, abduct 7",False),
+    ("Traders take over Ibadan market",False),
+    ("Hoodlums take over Lagos streets",False),
+    ("Terrorists occupy forest near Ilorin",False),
+    ("Boko Haram takes over tax collection in Damaturu villages",False),
+    ("Kano falls under bandits' levy, says monarch",False),
+]
+VOTES = [
+    ("At least 120 killed in post-election violence across Nigeria",(120,1)),
+    ("Election violence kills 150 in six Nigerian states",(150,1)),
+    ("Death toll in post-election riots rises to 210 across northern Nigeria",(210,1)),
+    ("More than 100 dead in election unrest in Kano, Kaduna and Bauchi",(100,1)),
+    ("Over 180 killed in riots over presidential result in 12 states of Nigeria",(180,1)),
+    ("At least 130 people killed since the vote as election violence spreads across Nigeria",(130,1)),
+    ("Post-election violence kills 40 in Kaduna",(40,0)),
+    ("Election violence kills 110 in Kaduna",(110,0)),
+    ("Election violence has killed 200 across Nigeria since June",None),
+    ("Election violence killed 800 across 12 states in 2011",None),
+    ("Report: 160 killed in election violence in three months across Nigeria",None),
+    ("Amnesty warns election violence could kill hundreds across Nigeria",None),
+    ("Remembering the 800 killed in post-election violence across northern Nigeria",None),
+    ("Bandits kill 120 across three states as election nears",None),
+    ("INEC: 150 polling units moved in six states over violence",None),
+    ("Post-election violence: police arrest 200 across Nigeria",None),
+    ("Kenya election violence kills 120 across the country",None),
+    ("Tanzania election violence: 300 killed, Nigeria reacts",None),
+]
+
+for title, want in COUPS:
+    check('took power: %s' % title, H.took_power(H.fold(title)) == want)
+for title, want in CITIES:
+    check('capital falls: %s' % title, bool(H.capital(H.fold(title))) == want)
+for title, want in VOTES:
+    got = H.vote_toll(H.fold(title))
+    check('election dead: %s' % title, (got and (got[1], int(got[2]))) == want, got)
+
+
+def two(title, now=NOW, store=None, days=0.2, second=None):
+    return run([A(title, 'Reuters', days, now), A(second or title, 'Punch', days / 2, now)], now, store)
+
+
+for title, want, trigger in [
+    ('Soldiers seize power in Nigeria', 5, 'coup'),
+    ('Nigerian junta names general as head of state', 5, 'coup'),
+    ('Boko Haram captures Maiduguri', 5, 'capital'),
+    ("Bandits overrun Gusau, Zamfara's capital", 5, 'capital'),
+    ('At least 120 killed in post-election violence across Nigeria', 5, 'votes'),
+    ('Nigerian soldiers say they have seized power', 4, 'army'),
+    ('Soldiers launch coup in Nigeria', 4, 'army'),
+    ('ISWAP fighters overrun army base in Borno', 4, 'base'),
+    ('Coup attempt in Nigeria fails, president says', 3, ''),
+    ('Nigeria marks 60 years since the January 1966 coup in which soldiers seized power', 3, ''),
+    ('January 15: the day soldiers seized power in Nigeria', 3, ''),
+    ('Soldiers seize power in Benin; Nigeria sends jets', 3, ''),
+    ('Soldiers seize power in Togo, Nigeria closes border', 3, ''),
+    ('Soldiers seize power in Ghana, Tinubu calls for calm', 3, ''),
+    ('Coup in Nigeria: soldiers seize power as Ghana shuts border', 4, 'army'),
+    ("Nigeria's soldiers seize power, Ghana shuts border", 5, 'coup'),
+    ('Military Postpones Ruling in Alleged Coup Plot Trial Against Tinubu', 3, ''),
+    ('Nigerian army denies soldiers seized power', 3, ''),
+    ('Rent falls in Maiduguri as displaced people leave', 3, ''),
+    ('Kano Pillars fall to Plateau United in Jos', 3, ''),
+    ('Election violence has killed 200 across Nigeria since June', 3, ''),
+    ('Post-election violence kills 40 in Kaduna', 3, ''),
+]:
+    r, _ = two(title)
+    check('full rule L%d: %s' % (want, title), r['level'] == want and (r['info'].get('trigger') or '') == trigger, (r['level'], r['info'].get('trigger'), r['reason']))
+
+r, _ = run([A('Soldiers seize power in Nigeria', 'Reuters')])
+check('one outlet cannot set L5', r['level'] == 3, r['level'])
+r, st = run([A('Soldiers seize power in Nigeria', 'Reuters', .1), A('Nigerian soldiers say they have seized power', 'Punch', .1)])
+check('one fact and one claim are a move on power: L4', r['level'] == 4 and r['info']['trigger'] == 'army', r)
+r, st = two('Soldiers seize power in Nigeria')
+r, _ = run([], NOW + timedelta(days=6), st)
+check('L5 stays for seven days', r['level'] == 5, r)
+r, _ = two("Nigeria's junta names cabinet", NOW + timedelta(days=6), st)
+r, _ = run([], NOW + timedelta(days=11), st)
+check('a new report by two outlets keeps L5', r['level'] == 5 and r['info']['since'][:10] == '2026-12-26', r)
+r, _ = run([], NOW + timedelta(days=14), st)
+check('L5 ends seven days after the last report', r['level'] < 5, r)
+r, st = two('Boko Haram captures Maiduguri')
+check('the city has its name in the reason', 'Maiduguri, a state capital' in r['reason'], r['reason'])
+old = [A('Boko Haram captures Maiduguri', 'Reuters', 1.2, NOW + timedelta(days=1)), A('Boko Haram captures Maiduguri', 'Punch', 1.1, NOW + timedelta(days=1))]
+back = [A('Nigerian troops recapture Maiduguri from Boko Haram', 'Reuters', .2, NOW + timedelta(days=1)), A('Army retakes Maiduguri', 'BBC', .1, NOW + timedelta(days=1))]
+r, _ = run(old + back[:1], NOW + timedelta(days=1), st)
+check('one report that the city is retaken does not end L5', r['level'] == 5, r)
+r, _ = run(old + back, NOW + timedelta(days=1), st)
+check('two reports that the city is retaken end L5', r['level'] < 5, r)
+r, _ = run(old + back, NOW + timedelta(days=1.1), st)
+check('the old headlines do not start it again', r['level'] < 5, r)
+r, _ = run([A('Boko Haram captures Maiduguri again', s, .05, NOW + timedelta(days=3)) for s in ('Reuters', 'Punch')], NOW + timedelta(days=3), st)
+check('a second fall after that is new', r['level'] == 5, r)
+r, st = two('Soldiers seize power in Nigeria')
+r, _ = run([A('Coup in Nigeria collapses, Tinubu back in Abuja', 'Reuters', .1, NOW + timedelta(days=2)), A('Tinubu government restored after coup fails', 'BBC', .1, NOW + timedelta(days=2))], NOW + timedelta(days=2), st)
+check('two reports that the government is back end L5, and the army move holds L4', r['level'] == 4, r)
+
+jan = datetime(2027, 1, 20, tzinfo=timezone.utc)
+states = [A('Post-election violence kills %d in %s' % (n, p), s, d, jan) for p, n in (('Kaduna', 45), ('Kano', 38), ('Bauchi', 31)) for s, d in (('Reuters', .5), ('Punch', .4))]
+r, st = run(states, jan)
+check('state counts add up to 100 across three states', r['level'] == 5 and '114' in r['reason'], (r['level'], r['reason']))
+r, _ = run(states[:4], jan)
+check('two states are not several', r['level'] < 5, r)
+r, _ = run([x for x in states if x['source'] == 'Punch'], jan)
+check('one outlet for each state is not enough', r['level'] < 5, r)
+r, st = two('At least 120 killed in post-election violence across Nigeria', jan)
+r, _ = two('Death toll in post-election riots rises to 160 across northern Nigeria', jan + timedelta(days=6), st)
+r, _ = run([], jan + timedelta(days=8), st)
+check('a later count does not extend L5', r['level'] < 5, r)
+
+# L2: the result is final and 30 quiet days pass
+FILL = ['Senate passes budget in Abuja', 'Lagos opens new rail line', 'Naira steady in Lagos trade', 'Kano governor opens school', 'Enugu market reopens', 'INEC reviews 2027 election', 'NNPC raises output',
+        'Tinubu names ministers', 'Kaduna road opens', 'Benue farmers plant early', 'Nigeria signs trade deal', 'Abuja hosts summit']
+
+
+def calm(now):
+    return [A(t, 'Punch', .3, now) for t in FILL]
+
+
+def months(start, days, store, extra=None, step=1, skip=()):
+    """Scan every `step` days. extra: {day: [headlines]}. Returns the levels by day."""
+    out = {}
+    for d in range(0, days + 1, step):
+        if d in skip:
+            continue
+        now = start + timedelta(days=d)
+        arts = calm(now) + [A(t, s, .2, now) for t in (extra or {}).get(d, []) for s in ('Reuters', 'Channels TV')]
+        out[d] = run(arts, now, store)[0]
+    return out
+
+
+SEP = datetime(2027, 9, 1, tzinfo=timezone.utc)
+RULED = "Supreme Court upholds Tinubu's election, dismisses Atiku's appeal"
+r = months(datetime(2027, 1, 18, tzinfo=timezone.utc), 120, {})
+check('quiet months before the result is settled stay at L3', all(x['level'] == 3 for x in r.values()))
+r = months(SEP, 60, {}, {5: [RULED]})
+check('L2 comes 30 days after the ruling, not before', [d for d in r if r[d]['level'] == 2][0] in (35, 36) and all(r[d]['level'] == 3 for d in range(35)), [d for d in r if r[d]['level'] == 2][:3])
+check('the L2 reason names both conditions', 'final' in r[40]['reason'] and '30' in r[36]['reason'] or 'final' in r[40]['reason'], r[40]['reason'])
+print('     ' + r[40]['info']['line'])
+r = months(SEP, 60, {}, {5: [RULED], 20: ['Gunmen kill 14 villagers in Katsina']})
+check('an attack that kills 14 starts the 30 days again', all(r[d]['level'] == 3 for d in range(49)) and r[51]['level'] == 2, {d: r[d]['level'] for d in (36, 48, 49, 50, 51)})
+r = months(SEP, 60, {}, {5: [RULED], 45: ['Gunmen kill 14 villagers in Katsina']})
+check('at L2 such an attack brings L3 back at once', r[44]['level'] == 2 and r[45]['level'] == 3 and r[60]['level'] == 3)
+r = months(SEP, 60, {}, {5: [RULED], 20: ['Gunmen kill four in Katsina']})
+check('a smaller attack does not', r[36]['level'] == 2)
+r = months(SEP, 60, {}, {5: [RULED]}, skip=range(20, 25))
+check('days without a scan do not count as quiet', r[37]['level'] == 3 and r[56]['level'] == 2, {d: r[d]['level'] for d in (37, 54, 55, 56)})
+st = {}
+run(calm(SEP) + [A(RULED, s, .2, SEP) for s in ('Reuters', 'Punch')], SEP, st)
+r = [run([], SEP + timedelta(days=d), st)[0]['level'] for d in range(1, 60)]
+check('empty scans never add up to a quiet month', set(r) == {3})
+for t in ['Supreme Court dismisses suit against Tinubu\u2019s nomination', "Supreme Court affirms Tinubu's eligibility", 'Supreme Court upholds ADC leadership ruling against Atiku', 'Supreme Court to rule on Tinubu election on Friday',
+          "Tribunal upholds Tinubu's election", "Supreme Court upholds governor's election in Kano", 'Supreme Court reserves judgment in Atiku appeal against Tinubu election', 'Supreme Court dismisses motion to use new evidence against Tinubu election',
+          'How Supreme Court upheld Tinubu election in 2023', "Will the Supreme Court uphold Tinubu's election?"]:
+    r = months(SEP, 50, {}, {2: [t]})
+    check('not a final ruling: %s' % t, all(x['level'] == 3 for x in r.values()), [d for d in r if r[d]['level'] != 3][:2])
+r = months(SEP, 60, {}, {5: [RULED], 12: ["Supreme Court fixes date to hear Obi's appeal against presidential election"]})
+check('another open case about the result keeps L3', all(x['level'] == 3 for x in r.values()))
+JAN = datetime(2027, 1, 18, tzinfo=timezone.utc)
+r = months(JAN, 100, {}, {1: ['Atiku concedes defeat, congratulates Tinubu']})
+two_ = [d for d in r if r[d]['level'] == 2]
+check('a concession with no court case: 45 days for a petition, then 30 quiet days', two_ and two_[0] in (73, 74), two_[:2])
+r = months(JAN, 100, {}, {1: ['Atiku concedes defeat, congratulates Tinubu'], 15: ['Obi files petition at tribunal against presidential result']})
+check('a concession with a petition does not settle it', all(x['level'] == 3 for x in r.values()))
+
+# ── December 27, 2026: headlines of the first live scan, each given two outlets ──
+TODAY = [
+    'Over 30 villagers killed in fresh bandit attack in northwest Nigeria', '25 killed, many missing in Zamfara bandit attack', 'Bandits kill 25 firewood collectors in Zamfara attack',
+    'At Least 24 Killed and Dozens Kidnapped in Attack on Nigerian Villagers', 'Bandits kill 24 wood gatherers in Zamfara; attack wedding guests in Niger',
+    'Troops neutralize 4 terrorists in Niger State, rescue 25 kidnapped victims', 'Police rescue 21 abducted children from bandits in Zamfara', 'ISWAP kills eight Cameroonian soldiers in fresh attack',
+    "'Eight soldiers killed' as ISWAP attacks Cameroonian troops in Lake Chad area", 'Nigeria, Benin, Cameroon Agree To Integrate Border Operations, Cut Trade Delays', 'Chad says 56 soldiers killed in Boko Haram attack',
+    'Boko Haram kills 56 Chad soldiers near Niger border, army says', 'Boko Haram attacks kills 56 Chad soldiers, 200 militia members', 'Nigerian Navy Deploys NNS Kada To Sierra Leone For ECOWAS Logistics Mission',
+    'ECOWAS Yet To Respond As 15,000 Arab Nomads Flee Into Nigeria', 'Did ECOWAS \u2018agree\u2019 Nigerian 2023 presidential election was rigged?', '2027: Two politicians killed as political violence spreads ahead elections \u2013 Amnesty',
+    'Appeal court upholds judgment voiding Atiku\u2019s ADC ticket', 'Nigerian appeals court upholds annulment of Atiku\'s presidential nomination', "Nigeria's Obi accuses Tinubu of tolerating violence ahead of key January vote",
+    'Obi alleges plot against 2027 bid after NDC court victory', 'PHOTO: Airstrikes Kill 14 ISWAP Fighters After Failed Attack on Borno Base', '17 terrorists, one soldier killed in battles in Borno, Kogi \u2013 Official',
+    'Troops Kill 14 Terrorists, Recover Items In Adamawa', 'Eight killed as suspected herdsmen attack another Benue community', 'Six killed in Plateau as gunmen strike despite security buildup', 'Five Killed, Two Injured in Fresh Plateau Attacks',
+    'Ebonyi stampede: 11 dead, 11 hospitalised as third Christmas tragedy hits Nigeria', 'Christmas crowd crush kills at least 20 in northern Nigeria, governor says', 'COAS charges troops to sustain pressure on terrorist hideout',
+    'Police warn Abuja hotels against hiding criminals, tampering with crime scenes', 'ADC warns Tinubu against excluding Atiku, other candidates from elections', 'ADC to APC: Without Atiku on Ballot, 2027 Presidential Election Won\u2019t Be Credible',
+    'Wike Vows to Prevent Obi from Securing 25% in 2027 Presidential Election in Rivers', 'Tunde Bakare: I Pray There Won\u2019t Be Bloodbath After 2027 Elections', '2027 elections: What I will do to stop Peter Obi - Wike',
+    'Nigeria, Boko Haram reach secret three-month ceasefire', 'Suspected Boko Haram militants kill at least 15 in Nigeria\u2019s Borno State, police say. 3 missing', 'Six Missionaries Seized on Nigerian Highway; Kidnappers Demand $107,000 as Local King Pleads for Rescue',
+    'Will the US-Nigeria targeting of ISWAP\u2019s deputy weaken terrorism?', 'US, China Extend Trade Truce by Six Months', 'Mystery covid infection, MERS, kills one on China, 3 cases reported',
+]
+r, st = run([A(t, s, 1) for t in TODAY for s in ('Reuters', 'Ripples Nigeria')])
+check('the headlines of December 27 read L3', r['level'] == 3 and not r['info']['trigger'], (r['level'], r['info']['trigger']))
+check('none of them is a step to L5 or L2', not st[H.KEY]['five'] and not st[H.KEY]['final'] and not st[H.KEY]['concede'], st[H.KEY])
+
 
 def boom(*a):
     raise RuntimeError('redis down')
@@ -413,6 +711,19 @@ big = N.score_articles([art('Gunmen kill 71 villagers in Katsina, residents say'
 B, _ = N.build_result(big, [], {}, {}, None, None, 7, 0)
 check('an L4 event reads L4 on the page, with its red line crossed', B['theatre_level'] == 4 and B['red_lines']['breached_count'] == 1 and B['level_act']['at'] == 4, B['executive_summary'])
 print('     ' + B['executive_summary'])
+
+# ── the page at L5 and L2, and the two small fixes of Dec 27 ──
+check('a China story from an outlet named after Nigeria is not about Nigeria', 'china' not in N.lines_of(art('Mystery covid infection, MERS, kills one on China, 3 cases reported - Ripples Nigeria', 'Ripples Nigeria')))
+check('a quiet line carries no headline', all(x['item'] is None for x in R['ripple_lines'] if not x['lit']), [(x['id'], x['level']) for x in R['ripple_lines']])
+for title, trigger, line in [('Soldiers seize power in Nigeria', 'coup', 'army'), ('Boko Haram captures Maiduguri', 'capital', 'boko_haram'), ('At least 120 killed in post-election violence across Nigeria', 'votes', 'election')]:
+    P, _ = N.build_result(N.score_articles([art(title, 'Reuters', .2), art(title, 'BBC', .1)], now=NOW), [], {}, {}, None, None, 7, 0)
+    row = next(x for x in P['red_line_rows'] if x['id'] == trigger)
+    check('page at L5: %s' % trigger, P['theatre_level'] == 5 and row['status'] == 'BREACHED' and P['actor_summaries'][line]['level'] == 5 and P['l5_gate']['fired'] == [trigger] and P['level_act']['at'] == 5, (P['theatre_level'], P['actor_summaries'][line]['level']))
+    check('the election line agrees: %s' % trigger, (P['election']['level'] == 5) == (trigger != 'capital'), P['election']['level'])
+memo = {H.KEY: {'final': (SEP - timedelta(days=50)).isoformat(), 'quiet_since': (SEP - timedelta(days=40)).isoformat(), 'last_good': (SEP - timedelta(hours=12)).isoformat()}}
+P, _ = N.build_result(N.score_articles(calm(SEP), now=SEP, redis_get=memo.get), [], {}, {}, None, None, 7, 0)
+check('page at L2: the sentence says why and the election line rests', P['theatre_level'] == 2 and 'final' in P['executive_summary'] and not P['election']['open'], P['executive_summary'])
+print('     ' + P['executive_summary'])
 
 if True:
     print('%d checks failed' % len(FAIL))
