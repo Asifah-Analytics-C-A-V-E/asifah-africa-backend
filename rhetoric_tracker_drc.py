@@ -320,14 +320,16 @@ ACTORS = {
     },
     'monusco': {
         'name': 'MONUSCO (UN)', 'flag': '\U0001F1FA\U0001F1F3', 'icon': '\U0001FA96', 'color': '#38bdf8',
-        'role': 'The UN mission -- mandate to 20 Dec 2026, ceasefire verification, Ituri protection',
-        'description': ('Renewed to 20 Dec 2026 by Resolution 2808 (unanimous), with a role supporting Doha '
-                        'ceasefire verification. The FRN opposes renewal; Kinshasa has long wanted it gone but '
-                        'relies on it in Ituri. The December renewal is the next decision point.'),
+        'role': 'The UN mission -- mandate to 20 Dec 2027, ceasefire verification, Ituri protection',
+        'description': ('Renewed on 18 Dec 2026 to 20 Dec 2027 by Resolution 2845 (unanimous): up to 11,500 soldiers, '
+                        'and a small base in South Kivu to support ceasefire verification. The FRN opposes renewal; '
+                        'Kinshasa has long wanted the mission gone but relies on it in Ituri.'),
         'vector': 'peace_tracks',
         'keywords': ['monusco', 'casques bleus', 'peacekeepers', 'peacekeeping mission', 'mission de l\'onu',
                      'un mission', 'mandat de la monusco'],
         'source_headlines': [
+            '2026-12-19 UN extends peacekeeping mission in DR Congo for a year (Al Jazeera)',
+            '2026-12-19 UN renews Congo peacekeeping mission, adds ceasefire support base (The Defense Post)',
             '2025-12-19 Security Council Renews DR Congo Peacekeeping Mission Amid Renewed M23 Offensives in the East (allAfrica)',
             'UN urges Rwanda to leave eastern Congo and extends peacekeeping mission for a year (Ahram Online)',
             'Ituri: MONUSCO force prevents CODECO attack on displaced persons site in Rhoe (MONUSCO)',
@@ -673,8 +675,8 @@ RIPPLES = {
         'country': 'MONUSCO protects displacement sites in Ituri and verifies the Doha ceasefire.',
         'region': 'A drawdown shifts protection to the army, Uganda and Burundi.',
         'continent': 'A test of UN peacekeeping under the UN\'s cash crisis (as in CAR).',
-        'globe': 'The December renewal is a Security Council vote where the US, China and Russia all have stakes.',
-        'questions': ['Is the mandate renewed on 20 Dec 2026, and with what ceiling and tasks?'],
+        'globe': 'Each yearly renewal is a Security Council vote where the US, China and Russia all have stakes.',
+        'questions': ['Does the small UN base planned in South Kivu open, and is there a ceasefire for it to check?'],
     },
     'washington_track': {
         'country': 'The state-to-state track; it cannot end the war without Doha.',
@@ -839,7 +841,7 @@ TRIPWIRES = {
         'patterns': ['monusco mandate', 'mandat de la monusco', 'retrait de la monusco', 'monusco withdrawal',
                      'monusco drawdown', 'renouvellement du mandat', 'mandate renewal'],
         'severity': 'elevated',
-        'note': 'Mandate ends 20 Dec 2026; the FRN opposes renewal.',
+        'note': 'On 18 Dec 2026 the Security Council renewed the UN mission to 20 Dec 2027 (Resolution 2845). The FRN opposes renewal.',
     },
     'rwanda_sanctions': {
         'patterns': ['sanctions on rwanda', 'sanctions rwanda', 'sanctionne le rwanda', 'rwandan defence ministry',
@@ -1510,7 +1512,7 @@ def _deal_axis(track_articles, fronts):
             'states_defined': ['holding', 'paper_only', 'stalled', 'fraying', 'collapsing', 'thin', 'unread'],
             'watch': ['An agreed standard for FDLR neutralisation and Rwanda\'s "defensive measures"',
                       'Whether the FRN keeps AFC/M23\'s Doha commitments while fighting in Kalehe',
-                      'The MONUSCO renewal vote (mandate ends 20 Dec 2026)',
+                      'Whether the UN opens its small base in South Kivu (Resolution 2845; mandate to 20 Dec 2027)',
                       'US enforcement: more sanctions on Kigali, or on Kinshasa\'s side for the FDLR']}
 
 
@@ -1642,7 +1644,7 @@ def _prose(theatre_level, fronts, actor_summaries, tripwires, deal):
             'battlefield.')})
     if lvl('monusco') in _LIT or 'monusco_mandate' in tw_ids:
         so_what.append({'weight': 0.75, 'actor': 'monusco', 'bullet': (
-            'MONUSCO is in the news ahead of its 20 Dec 2026 mandate expiry. The FRN opposes renewal; the mission '
+            'MONUSCO is in the news. The Security Council renewed it on 18 Dec 2026, to 20 Dec 2027. The FRN opposes renewal; the mission '
             'protects displacement sites in Ituri and verifies the Doha ceasefire.')})
     if lvl('tshisekedi_govt') in _LIT or tw_ids & {'constitutional_crisis', 'protest_repression'}:
         so_what.append({'weight': 0.7, 'actor': 'tshisekedi_govt', 'bullet': (
