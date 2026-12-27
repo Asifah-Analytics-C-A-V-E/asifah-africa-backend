@@ -274,7 +274,7 @@ COUNTRY_CONFIG = {
     'south_africa': {
         'display_name': 'South Africa',
         'gdelt_terms':  '"South Africa" OR Johannesburg OR Pretoria OR SANDF',
-        'sub_themes':   ['ANC Ramaphosa', 'SAMIDRC withdrawal', 'load shedding', 'BRICS South Africa'],
+        'sub_themes':   ['ANC DA coalition', 'xenophobic attacks migrants', 'AGOA Trump tariff', 'KwaZulu-Natal MK Party'],
         'capital':      'Pretoria',
         'franco':       False,
     },

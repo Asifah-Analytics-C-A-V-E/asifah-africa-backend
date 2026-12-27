@@ -68,7 +68,7 @@ the higher, each capped at its own theatre level.
 import time
 from datetime import datetime, timezone
 
-MATRIX_VERSION = '1.3.0'   # Dec 26 2026: Nigeria (8 pairs)
+MATRIX_VERSION = '1.4.0'   # Dec 27 2026: South Africa (8 pairs). 1.3.0 Dec 26 2026: Nigeria (8 pairs)
 CACHE_KEY = 'actor_matrix:africa:latest'
 PREV_KEY = 'actor_matrix:africa:previous_levels'
 CACHE_SEC = 15 * 60
@@ -82,6 +82,7 @@ SD, SO, ML, BF = '🇸🇩', '🇸🇴', '🇲🇱', '🇧🇫'
 RU, AE, US, TR, TD, SS, LY = '🇷🇺', '🇦🇪', '🇺🇸', '🇹🇷', '🇹🇩', '🇸🇸', '🇱🇾'
 CF, CD, RW, MZ, CI, GH = '🇨🇫', '🇨🇩', '🇷🇼', '🇲🇿', '🇨🇮', '🇬🇭'
 NG, CN = '🇳🇬', '🇨🇳'
+ZA, IL, ZW = '🇿🇦', '🇮🇱', '🇿🇼'
 UG, BI, TZ = '🇺🇬', '🇧🇮', '🇹🇿'
 GROUP = '🏴'
 
@@ -257,6 +258,24 @@ PAIRS = [
        [('summary', 'nigeria', 'chad')], 'nigeria', note='Context: it does not lift Nigeria.'),
     _P('sahel>nigeria', 'spillover', 'The Sahel war (Niger border)', GROUP, 'North-west Nigeria', NG, ['nigeria', 'niger'],
        [('summary', 'nigeria', 'niger')], 'nigeria', note='Context: it does not lift Nigeria.'),
+
+    # ---------------- SOUTH AFRICA ----------------
+    _P('marchgroups>migrants', 'offensive', 'Anti-migrant groups & mobs', GROUP, 'Migrants in South African towns', ZA, ['south_africa'],
+       [('front', 'south_africa', 'migration')], 'south_africa', note='Attacks and marches. Attacks in several towns raise the level.'),
+    _P('unrest>south_africa', 'offensive', 'Gangs, rioters & gunmen', GROUP, 'South African towns & police', ZA, ['south_africa'],
+       [('front', 'south_africa', 'security')], 'south_africa', note='Gang, mine and farm killings are crime. They never raise the level.'),
+    _P('us>south_africa', 'patron', 'United States', US, 'South African government', ZA, ['south_africa'],
+       [('summary', 'south_africa', 'us')], 'south_africa', note='Tariffs, visa limits and refugees: pressure, not support.'),
+    _P('china>south_africa', 'patron', 'China', CN, 'South African exports', ZA, ['south_africa'],
+       [('summary', 'south_africa', 'china')], 'south_africa', note='Zero tariff since May 2026.'),
+    _P('russia>south_africa', 'patron', 'Russia', RU, 'South African government', ZA, ['south_africa'],
+       [('summary', 'south_africa', 'russia')], 'south_africa', note='BRICS partner and joint naval drills.'),
+    _P('south_africa>israel', 'counter', 'South African government', ZA, 'Israel, at the World Court', IL, ['south_africa'],
+       [('summary', 'south_africa', 'israel')], 'south_africa', note='A court case, not force.'),
+    _P('south_africa>zimbabwe', 'spillover', 'Flight from South Africa', ZA, 'Zimbabwe', ZW, ['south_africa', 'zimbabwe'],
+       [('summary', 'south_africa', 'zimbabwe')], 'south_africa', note='Context: it does not lift South Africa.'),
+    _P('south_africa>malawi', 'spillover', 'Flight from South Africa', ZA, 'Malawi', '🇲🇼', ['south_africa', 'malawi'],
+       [('summary', 'south_africa', 'malawi')], 'south_africa', note='Context: it does not lift South Africa.'),
 ]
 
 CARD_ALIASES = {'burkina': 'burkina_faso', 'south-sudan': 'south_sudan', 'central_african_republic': 'car',

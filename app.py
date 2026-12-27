@@ -51,7 +51,7 @@ CONFLICT % BASE SCORES (higher = worse, calibrated May 24 2026):
   rwanda       28   -- ebola response + M23 exposure
   kenya        22   -- ebola border, Somalia spillover, Haiti deployment
   tanzania     16   -- ebola border, otherwise stable
-  south_africa 25   -- diamond/sanctions exposure, energy crisis, ICJ posture
+  south_africa 25   -- coalition strain, US trade dispute, attacks on migrants, crime
 
 COPYRIGHT 2025-2026 Asifah Analytics. All rights reserved.
 Not for operational use.
@@ -394,6 +394,14 @@ try:   # Dec 26 2026: Nigeria tracker (rests at L3; L4 only for five confirmed e
 except ImportError as e:
     NIGERIA_RHETORIC_AVAILABLE = False
     print(f"[Africa] ⚠️ rhetoric_tracker_nigeria not yet available: {e}")
+
+try:   # Dec 27 2026: South Africa tracker (rests at L2; south_africa_hold.py holds the agreed level rules)
+    from rhetoric_tracker_south_africa import register_south_africa_rhetoric_routes
+    SOUTH_AFRICA_RHETORIC_AVAILABLE = True
+    print("[Africa] ✅ rhetoric_tracker_south_africa loaded")
+except ImportError as e:
+    SOUTH_AFRICA_RHETORIC_AVAILABLE = False
+    print(f"[Africa] ⚠️ rhetoric_tracker_south_africa not yet available: {e}")
 
 
 # ============================================================
@@ -987,7 +995,7 @@ _PI_EXTRA_TERMS = {
     'mali': ('malian', 'bamako', 'jnim', 'goita'),
     'niger': ('nigerien', 'niamey', 'tiani'),
     'burkina_faso': ('burkinabe', 'ouagadougou', 'traore'),
-    'south_africa': ('south african', 'pretoria', 'johannesburg', 'cape town', 'ramaphosa'),
+    'south_africa': ('south african', 'pretoria', 'johannesburg', 'cape town', 'ramaphosa', 'durban', 'kwazulu-natal', 'soweto'),
     'car': ('central african', 'bangui', 'touadera'),
     'chad': ('chadian', "n'djamena", 'ndjamena', 'deby'),
     'equatorial_guinea': ('malabo', 'obiang'),
@@ -1545,35 +1553,35 @@ COUNTRY_CONFIG = {
         'name':              'South Africa',
         'flag':              '\U0001f1ff\U0001f1e6',  # 🇿🇦
         'base_conflict_pct': 25,
-        'context': ('Diamond convergence anchor. BRICS+ founding member. ICJ '
-                    'genocide case against Israel posture. ANC-DA coalition '
-                    'stress. Eskom energy crisis. Mining-region violence '
-                    '(platinum, gold).'),
+        'context': ('A coalition of rivals governs, and the DA is weighing its place in it. '
+                    'US trade preferences end on January 1, 2027. More than 160,000 migrants '
+                    'left in two months of 2026 after threats and attacks. South Africa mines '
+                    'about 70% of the world\u2019s platinum.'),
         'labels': {
-            'low':    'Routine coalition stress',
-            'medium': 'Energy / mining shock',
-            'high':   'Coalition collapse / mass unrest',
-            'surge':  'July 2021-style insurrection',
+            'low':    'A strained coalition, no confrontation',
+            'medium': 'Trade or political shock',
+            'high':   'Coalition breaks or unrest spreads',
+            'surge':  'Mass unrest, as in July 2021',
         },
         'gdelt_queries_en': [
-            'south africa ANC DA coalition', 'south africa eskom load shedding',
-            'south africa ICJ israel', 'south africa BRICS+',
-            'south africa diamond mining', 'south africa ramaphosa',
+            'south africa ANC DA coalition', 'south africa xenophobic attacks migrants',
+            'south africa united states tariff AGOA', 'south africa ICJ israel',
+            'south africa platinum mining', 'south africa ramaphosa',
         ],
         'newsapi_queries': [
             'South Africa coalition ANC DA',
-            'South Africa Eskom power',
-            'South Africa ICJ Israel BRICS',
+            'South Africa migrants attacks xenophobic',
+            'South Africa Trump tariff AGOA',
         ],
         'rss_feeds': [
-            'https://news.google.com/rss/search?q=south+africa+OR+pretoria+OR+johannesburg+ANC+OR+eskom&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=%22South+Africa%22+(coalition+OR+Ramaphosa+OR+xenophobic+OR+migrants+OR+riot+OR+AGOA+OR+platinum)+when:7d&hl=en&gl=US&ceid=US:en',
         ],
         'keywords_escalation': [
             'south africa unrest', 'south africa coalition collapse',
-            'eskom blackout extended', 'south africa mass violence',
+            'xenophobic attacks spread', 'south africa mass violence', 'south africa riots looting',
         ],
         'keywords_deescalation': [
-            'south africa power restored', 'south africa coalition stable',
+            'south africa trade deal', 'da stays in unity government', 'south africa coalition stable',
         ],
     },
 
@@ -2944,6 +2952,13 @@ if NIGERIA_RHETORIC_AVAILABLE:
         print('[Africa] ✅ Nigeria rhetoric endpoints registered (12h scheduler ON)')
     except Exception as e:
         print(f'[Africa] ⚠️ Nigeria rhetoric registration failed: {e}')
+
+if SOUTH_AFRICA_RHETORIC_AVAILABLE:
+    try:
+        register_south_africa_rhetoric_routes(app, start_background=True)
+        print('[Africa] ✅ South Africa rhetoric endpoints registered (12h scheduler ON)')
+    except Exception as e:
+        print(f'[Africa] ⚠️ South Africa rhetoric registration failed: {e}')
 
 
 # ============================================================

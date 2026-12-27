@@ -325,6 +325,7 @@ def deadline(t):
 # ── Reading a scan ──────────────────────────────────────────────────────
 _OWNERS = {'independent media': r"^(?:iol|the star|cape times|cape argus|the mercury|daily news|pretoria news|sunday tribune|the independent on saturday|independent on saturday|sunday independent|business report|daily voice|isolezwe|the national|post|dfa|diamond fields advertiser)$|\b(?:iol|thestar|capetimes|capeargus|themercury|dailynews|pretorianews|sundaytribune|businessreport|dailyvoice|thenational)\.co\.za\b",
            'arena': r"^(?:times ?live|sowetan(?: ?live)?|business ?(?:day|live)|sunday times|daily dispatch|dispatch ?live|the herald|herald ?live|financial mail)$|\b(?:timeslive|sowetan(?:live)?|businesslive|businessday|dailydispatch|dispatchlive|theherald|heraldlive)\.co\.za\b"}
+_OWNERS['sabc'] = r"^(?:sabc(?: news)?|channel africa)$|\b(?:sabcnews\.com|channelafrica\.co\.za)\b"
 _OWNERS = {k: _c(v) for k, v in _OWNERS.items()}
 
 
@@ -337,6 +338,14 @@ def outlet(a):
     return re.sub(r"^the |\.(?:com|co\.za|org|net|africa)$|\W+", '', name)
 
 
+def when(a):
+    """The time of a report as a number, for sorting. 0 when it has no date."""
+    try:
+        return banner_gate._item_time(a).timestamp()
+    except Exception:
+        return 0
+
+
 def _clean(articles, now):
     """[(headline, time, outlet key, article)]: dated, fresh, from a news outlet."""
     out, seen = [], set()
@@ -344,16 +353,16 @@ def _clean(articles, now):
         if not isinstance(a, dict) or not a.get('title') or banner_gate.is_social(a):
             continue
         try:
-            when = banner_gate._item_time(a)
+            at = banner_gate._item_time(a)
         except Exception:
-            when = None
+            at = None
         key = outlet(a)
-        if not when or not key or when - now > timedelta(days=1) or now - when > timedelta(days=WINDOW_DAYS):
+        if not at or not key or at - now > timedelta(days=1) or now - at > timedelta(days=WINDOW_DAYS):
             continue
         t = headline(a)
         if t and (key, t) not in seen:
             seen.add((key, t))
-            out.append((t, when, key, a))
+            out.append((t, at, key, a))
     return sorted(out, key=lambda r: r[1])
 
 

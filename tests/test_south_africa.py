@@ -1,4 +1,5 @@
 """Dec 27 2026: South Africa's level rules (south_africa_hold.py) on real headlines and hard cases."""
+import json
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -214,3 +215,120 @@ def boom(*a):
 
 
 check('no Redis: rests at L2', H.state(WEEK, boom, boom, NOW)['level'] == 2)
+
+
+# ── the lines (rhetoric_tracker_south_africa.py) ──
+for name in ('feedparser',):
+    sys.modules.setdefault(name, None)
+import rhetoric_tracker_south_africa as Z  # noqa: E402
+
+# Headlines from the press, December 14 to 27, 2026.
+WEEK = [
+    art("Ramaphosa fires back at DA: ANC won't be 'lame ducks' over GNU threat", 'The Citizen', 4),
+    art("ANC ready to respond to DA's GNU decision, Ramaphosa says", 'SABC News', 4),
+    art('Ramaphosa: ANC will not be held to ransom over GNU', 'eNCA', 4),
+    art('DA confused about its role within GNU: Ramaphosa', 'SABC News', 3),
+    art('IOL Cabinet report card 2026: Ramaphosa fails as GNU gets a D', 'IOL', 5),
+    art("Political instability, coalition uncertainty set to shape South Africa's 2027", 'The Mercury', 2),
+    art("'Near certainty': Geordin Hill-Lewis expects motion to dissolve GNU in June", 'TimesLIVE', 6),
+    art('Phala Phala: impeachment committee waits for the Constitutional Court', 'EWN', 5),
+    art('MK Party asks Constitutional Court to rule on Phala Phala report', 'News24', 5),
+    art("Inside Durban's refugee standoff: How the crisis unfolded and what happens next", 'Daily News', 1),
+    art("Durban refugee office becomes 'no-go' zone for migrants amid anti-immigration encampment", 'Daily Maverick', 6),
+    art('March and March: From Durban streets to national showdown', 'News24', 3),
+    art('BMA intercepts 20 undocumented foreign nationals at Beitbridge border', 'SABC News', 3),
+    art("SA's BMA intercepts 20 undocumented foreign nationals at Beitbridge border", 'Channel Africa', 3),
+    art('Beitbridge festive-season traffic drops 9,3 percent', 'The Herald', 2),
+    art("South Africa's AGOA exit and what it means for the economy", 'explain.co.za', 6),
+    art('What changes on 1 January 2027: Trade, medical aid, fuel', 'Swisher Post', 2),
+    art("Trump ends South Africa's AGOA trade benefits from January 1", 'Reuters', 5),
+    art('US gives South Africa fresh deadline on AGOA trade benefits', 'Business News South Africa', 5),
+    art('North West farm attack sparks US warning over safety of white Afrikaners in SA', 'Briefly', 3),
+    art('US condemns farm attack in South Africa, Pretoria rejects "genocide" claim', 'Reuters', 3),
+    art('South Africa faces backlash over ongoing Israel trade ties despite ICJ genocide case', 'The National', 3),
+    art('South Africa files new evidence against Israel in ICJ genocide case', 'Al Jazeera', 4),
+    art('Nine killed in suspected mass shooting near Johannesburg', 'AFP', 3),
+    art('Nine killed in Randfontein shooting as police investigate suspected illegal mining turf war', 'Inside Politics', 3),
+    art('Nine bodies found in Randfontein veld as police investigate suspected mass shooting', 'Sunday Independent', 3),
+    art('Eskom marks 587 days without load shedding', 'The Citizen', 0.5),
+    art('South Africa may break apart, warns Frans Cronje', 'Newsday', 0.5),
+    art('Springboks name squad to face South Africa A in Durban', 'SuperSport', 1),
+    art('Lotto results: South Africa winning numbers', 'IOL', 1),
+    art('Boko Haram kills 20 in Borno', 'Punch', 1),
+    art('Nigeria election: INEC says 90m cards collected', 'Punch', 1),
+]
+LINE = [
+    ("ANC ready to respond to DA's GNU decision, Ramaphosa says", ['coalition']),
+    ('Phala Phala: impeachment committee waits for the Constitutional Court', ['president']),
+    ('MK Party organiser shot dead at KwaZulu-Natal home', ['kzn', 'security']),
+    ('KZN premier warns against political killings as coalition talks begin', ['kzn', 'security']),
+    ('Ugandan man nearly killed by March and March mob speaks from hospital', ['migration', 'security']),
+    ('North West farm attack sparks US warning over safety of white Afrikaners in SA', ['race', 'security', 'us']),
+    ('Refugees land in Virginia: 59 white South Africans', ['race']),
+    ('Nine killed in Randfontein shooting as police investigate suspected illegal mining turf war', ['security']),
+    ('Ramaphosa pours cold water on Western Cape secession debate', ['separatism']),
+    ('South Africa may break apart, warns Frans Cronje', ['separatism']),
+    ('Eskom marks 587 days without load shedding', ['minerals']),
+    ('Platinum surges to record as South African mines halt output', ['minerals']),
+    ('Hundreds of Malawians flee Durban after attacks on foreigners', ['migration', 'malawi']),
+    ('South Africa and Lesotho sign water deal', ['lesotho']),
+    ('DA wins court bid against Tshwane mayor', []),
+]
+for t, want in LINE:
+    got = Z.lines_of({'title': t})
+    check('lines: ' + t[:70], sorted(got) == sorted(want), got)
+for t, want in [('Springboks name squad to face South Africa A in Durban', ''), ('Boko Haram kills 20 in Borno', ''), ('Zimbabwe raises fuel levy', ''), ('Malawi asks South Africa to protect its citizens', 'south_africa'),
+                ('Newcastle United beat Phoenix club', ''), ('San Antonio, SA mayor resigns', '')]:
+    check('gate: ' + t, Z.passes_country_gate({'title': t}) == want, Z.passes_country_gate({'title': t}))
+
+S = Z.score_articles(WEEK, now=NOW)
+HUBS = Z.hub_payloads(S, save=False)
+R = Z.build_result(S, WEEK, {}, {}, HUBS, 7, 0)
+print(json.dumps({'level': R['theatre_level'], 'sum': R['executive_summary'], 'lines': {k: (v['level'], v['article_count']) for k, v in R['actor_summaries'].items()}, 'plain': {k: (v['level'], v['plain'], v['basis']) for k, v in HUBS.items()}}, indent=1, ensure_ascii=False))
+check('week: rests at L2', R['theatre_level'] == 2 and not R['level_hold']['trigger'], R['level_hold'])
+check('week: no line above L2', max(v['level'] for v in R['actor_summaries'].values()) == 2, {k: v['level'] for k, v in R['actor_summaries'].items()})
+check('week: no red line crossed', R['red_lines']['breached_count'] == 0, R['red_lines'])
+check('week: four outside lines written', set(HUBS) == {'us', 'china', 'russia', 'israel'})
+check('week: the US line is lit with a headline', HUBS['us']['level'] == 2 and HUBS['us']['signal_url'], HUBS['us'])
+check('week: the Israel line is lit with a headline', HUBS['israel']['level'] == 2 and HUBS['israel']['signal_url'], HUBS['israel'])
+check('week: Russia is quiet, not lit', HUBS['russia']['level'] == 0, HUBS['russia'])
+check('week: the page sentence', R['executive_summary'].startswith('South Africa is at L2, which means a \u201cwarning\u201d posture, because the trade dispute with the United States goes on'), R['executive_summary'])
+check('week: every lit line has a source', all(r['item'] and r['item']['url'] for r in R['ripple_lines'] if r['lit']), [r['id'] for r in R['ripple_lines'] if r['lit'] and not r['item']])
+
+Q = Z.build_result(Z.score_articles([], now=NOW), [], {}, {}, {}, 7, 0)
+check('quiet: L2, nothing lit', Q['theatre_level'] == 2 and not any(r['lit'] for r in Q['ripple_lines']) and max(v['level'] for v in Q['actor_summaries'].values()) == 0)
+check('quiet: says that it is not calm', 'does not mean calm' in Q['migration']['now_line'])
+
+
+def one(*arts, **k):
+    s = Z.score_articles(list(arts), now=NOW)
+    return Z.build_result(s, list(arts), {}, {}, Z.hub_payloads(s, save=False), 7, 0)
+
+
+X = one(art('DA quits GNU', 'News24', .2), art('DA pulls out of unity government in blow to Ramaphosa', 'Reuters', .1))
+check('coalition breaks: L3, on the coalition line', X['theatre_level'] == 3 and X['actor_summaries']['coalition']['level'] == 3 and X['vector_levels_platform']['politics'] == 3, X['theatre_level'])
+check('coalition breaks: red row crossed', next(r for r in X['red_line_rows'] if r['id'] == 'coalition')['status'] == 'BREACHED')
+check('coalition breaks: sentence', 'because the national coalition broke' in X['executive_summary'], X['executive_summary'])
+X = one(art('US Treasury sanctions three South African officials, freezes assets', 'Reuters', .2), art('US freezes assets of ANC leaders under Magnitsky Act', 'BBC', .1))
+check('asset freeze: L3, on the US line and the US wheel', X['theatre_level'] == 3 and X['spokes']['us']['level'] == 3, X['spokes'])
+X = one(art('US imposes visa restrictions on South African officials', 'Reuters', .2), art('Rubio announces visa restrictions on South African officials', 'BBC', .1), art('US threatens South Africa with sanctions', 'AP', .1), art('Trump warns South Africa over tariffs', 'CNN', .1), art('US raises tariffs on South Africa', 'FT', .1))
+check('visa limits, tariffs and threats: L2, the US line stays at L2', X['theatre_level'] == 2 and X['spokes']['us']['level'] == 2, (X['theatre_level'], X['spokes']))
+check('visa limits: shown as an early warning', next(w for w in X['early_warnings'] if w['id'] == 'us_short_of')['status'] == 'ACTIVE', X['early_warnings'])
+X = one(art('Mob attacks foreign-owned shops in Durban', 'News24', .3), art('Xenophobic attacks in Durban: shops burned', 'BBC', .2))
+check('one town: L2, and the migration line stays at L2', X['theatre_level'] == 2 and X['actor_summaries']['migration']['level'] == 2, X['actor_summaries']['migration']['level'])
+check('one town: the page names it', 'Durban' in X['migration']['now_line'] and 'Durban' in X['executive_summary'], X['executive_summary'])
+X = one(art('Xenophobic violence spreads to several towns in South Africa', 'Reuters', .3), art('Attacks on migrants sweep across South Africa', 'BBC', .2))
+check('several towns: L3 on the migration line, not on crime', X['theatre_level'] == 3 and X['actor_summaries']['migration']['level'] == 3 and X['actor_summaries']['security']['level'] <= 2, X['executive_summary'])
+X = one(art('Death toll from South Africa riots rises to 72', 'Reuters', .3), art('At least 70 dead as riots and looting grip Durban', 'BBC', .2))
+check('mass unrest: L4 on the crime and unrest line', X['theatre_level'] == 4 and X['actor_summaries']['security']['level'] == 4, (X['theatre_level'], X['actor_summaries']['security']['level']))
+X = one(art('March and March gives foreigners deadline to leave by January 31', 'News24', .3), art('South Africa: foreign nationals told to leave by January 31 or else', 'BBC', .2))
+check('a deadline: early warning, L2', X['theatre_level'] == 2 and X['early_warnings'][0]['status'] == 'ACTIVE' and any('date for foreigners' in s['short_text'] for s in X['top_signals']), X['early_warnings'][0])
+X = one(art('Afrikaner group demands referendum on self-determination in South Africa', 'News24', .3), art('Poll: a third of Western Cape voters back Cape independence', 'BBC', .2))
+check('separatist talk and a poll: L2 at most', X['theatre_level'] == 2 and X['actor_summaries']['separatism']['level'] == 2, X['actor_summaries']['separatism']['level'])
+for k, m in Z.MEANING.items():
+    check('meaning: three scales for ' + k, set(m) == {'south_africa', 'region', 'world'})
+page_text = json.dumps([Z.ACTORS, Z.MEANING, Z.RED, Z.WARNINGS, R['so_what'], R['l5_gate'], R['migration'], R['dates']], ensure_ascii=False)
+check('page text: no dashes', not any(x in page_text for x in ('\u2014', '\u2013', ' -- ')))
+
+print('\n%d failed' % len(FAIL))
+sys.exit(1 if FAIL else 0)

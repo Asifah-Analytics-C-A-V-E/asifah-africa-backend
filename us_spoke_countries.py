@@ -1,6 +1,6 @@
 """
 us_spoke_countries.py -- Asifah Analytics -- Africa backend
-v1.0.0 -- 24 December 2026
+v1.1.0 -- 27 December 2026 (South Africa; v1.0.0 24 December 2026)
 
 US lines for the Africa trackers: what kind of tie each one is, and why it
 matters. us_spokes.py (shared) does the reading and grading, on articles each
@@ -19,7 +19,23 @@ import us_spokes
 us_spokes._LOCAL_HOME.setdefault('nigeria', re.compile(
     r"\bnigerians?\b|\bnigeria\b|\babuja\b|\btinubu\b|\blagos\b|\bborno\b|\bsokoto\b|\bzamfara\b|\bboko haram\b|\biswap\b", re.I))
 
+# South Africa: the same rule. "SA" counts in capitals only. Two more words of this dispute:
+# the end of AGOA is a penalty, and the refugee program for Afrikaners is migration.
+us_spokes._LOCAL_HOME.setdefault('south_africa', re.compile(
+    r"\bsouth africans?\b|\bsouth africa\b|\bpretoria\b|\bramaphosa\b|\bafrikaners?\b|(?-i:(?<![\w.])SA(?!\w|\.\w))", re.I))
+us_spokes._LOCAL_THREADS.setdefault('south_africa', {
+    'penalties': [re.compile(r"\b(?:end|exclu|remov|los|cut|expir|terminat|strip|suspend|drop|kick|without)\w*\b[\w\s,'\u2019\-]{0,40}\b(?:agoa|trade (?:preferences|benefits|privileges))\b"
+                             r"|\b(?:agoa|trade (?:preferences|benefits|privileges))\b[\w\s,'\u2019\-]{0,30}\b(?:end|exclu|remov|loss|cut|expir|terminat|exit|removal)\w*\b|\bvisa (?:limits?|curbs?|restrictions?)\b", re.I)],
+    'migration': [re.compile(r"\brefugees?\b|\bresettl\w*|\basylum\b", re.I)],
+    'friction': [re.compile(r"\bboycott\w*|\bsnub\w*|\bdisinvit\w*|\bnot invited\b|\bbarred\b|\bpersona non grata\b|\bexpel\w*|\brow\b|\bfeud\b|\brift\b|\bgenocide claims?\b|\bhits back\b", re.I)],
+})
+
 COUNTRIES = {
+    'south_africa': {
+        'node_class': 'trade_dispute',
+        'why': ('The US ends South Africa\u2019s trade preferences on January 1, 2027, limits visas for some officials, and takes in white South Africans as refugees. '
+                'Pretoria says that the claims behind this are false.'),
+    },
     'nigeria': {
         'node_class': 'security_partner', 'alongside': True,
         'why': ('The US hits Islamic State targets in Nigeria with the government\u2019s consent and shares intelligence. It also presses '
