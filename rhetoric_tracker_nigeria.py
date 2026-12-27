@@ -1,11 +1,11 @@
 """
 rhetoric_tracker_nigeria.py -- Asifah Analytics -- Africa backend
-v1.0.0 -- 26 December 2026
+v1.1.0 -- 27 December 2026 (L2 and L5; v1.0.0 26 December 2026)
 
 NIGERIA RHETORIC TRACKER. The analyst layer behind nigeria-stability.html.
 
 THE LEVEL comes from nigeria_hold.py and nowhere else: L3 at rest, L4 for one of five
-confirmed events. The volume of news never moves it. The lines below say which part of
+confirmed events, L5 for one of three, L2 after a settled election and 30 quiet days. The volume of news never moves it. The lines below say which part of
 the country the week's news is about; none of them can lift the country by itself.
 
 LINES
@@ -62,7 +62,7 @@ except ImportError:
     feedparser = None
     print('[Nigeria Rhetoric] feedparser unavailable -- RSS disabled')
 
-MODULE_VERSION = '1.0.0'
+MODULE_VERSION = '1.1.0'
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -84,7 +84,7 @@ _last_scan_started_at = None
 _RECENCY = {'last': None}
 
 PLATFORM_LABELS = {0: 'Monitoring', 1: 'Rhetoric', 2: 'Warning', 3: 'Confrontation', 4: 'Coercion', 5: 'Active Conflict'}
-SIG_COLOR = {0: '#6b7280', 1: '#3b82f6', 2: '#f59e0b', 3: '#f97316', 4: '#ef4444'}
+SIG_COLOR = {0: '#6b7280', 1: '#3b82f6', 2: '#f59e0b', 3: '#f97316', 4: '#ef4444', 5: '#7c3aed'}
 
 
 def _c(p):
@@ -332,7 +332,7 @@ _CHAD_WAR = _c(r"\b(?:chad|chadian|cameroon\w*|niger|nigerien|lake chad|mnjtf)\b
 
 def violence_line(t):
     """The one violence line that a folded headline belongs to, or ''."""
-    if not _HARM.search(t) or hold._NOT_ATTACK.search(t) or not hold.here(t) and not (_ISWAP.search(t) or _BOKO.search(t)):
+    if not (_HARM.search(t) or hold.base(t) or hold.capital(t)) or hold._NOT_ATTACK.search(t) or not hold.here(t) and not (_ISWAP.search(t) or _BOKO.search(t)):
         return ''
     if _LOOSE.search(t):
         return ''
@@ -409,7 +409,7 @@ def lines_of(a):
         got.append('oil')
     if (_USA.search(t) or _US_CASED.search(raw)) and _TIE.search(t):
         got.append('us')
-    if _CHINA.search(t):
+    if _CHINA.search(t) and _TIE.search(t):
         got.append('china')
     for k, rx in _NEXT.items():
         if k == 'niger' and _NEXT['chad'].search(t) and not re.search(r"\bniamey\b|\bnigerien\w*|\btiani\b", t):
@@ -420,8 +420,15 @@ def lines_of(a):
 
 
 # ── How strong one report is ────────────────────────────────────────────
+def _mass_vote(t):
+    v = hold.vote_toll(t)
+    return bool(v and v[2] and v[1] >= hold.VOTE_MASS)
+
+
 def rung(aid, t):
-    """1 a mention, 2 a move or a threat, 3 an attack or a break, 4 one of the L4 events."""
+    """1 a mention, 2 a move or a threat, 3 an attack or a break, 4 one of the L4 events, 5 one of the L5 events."""
+    if aid in VIOLENCE and hold.capital(t) or aid in ('army', 'election') and hold.took_power(t) or aid == 'election' and _mass_vote(t):
+        return 5
     if hold._TOTAL.search(t) or hold._LOOKS_BACK.search(t):
         return 1
     if aid in VIOLENCE:
@@ -454,14 +461,14 @@ def read_line(aid, articles, hold_state):
     rated = []
     for a in articles:
         rated.append((rung(aid, hold.headline(a)), _paper(a), a))
-    top4 = hold_state['info'].get('trigger')
-    if top4 not in ('mass', 'base', 'hub', 'army'):  # an echo of an old event, or one outlet: not a new L4
-        rated = [(min(r, 3), p, a) for r, p, a in rated]
+    trigger = hold_state['info'].get('trigger')
+    top = 5 if trigger in hold.FIVE else 4 if trigger in ('mass', 'base', 'hub', 'army') else 3
+    rated = [(min(r, top), p, a) for r, p, a in rated]   # an echo of an old event, or one outlet: not a new L4 or L5
     out = {'level': 0, 'raw_max': 0, 'outlets_at_level': 0, 'held_by_two_outlet_rule': False, 'worst': None}
     if not rated:
         return out, []
     out['raw_max'] = max(r for r, _, _ in rated)
-    out['level'] = next((lv for lv in (4, 3, 2) if len({p.lower() for r, p, _ in rated if r >= lv}) >= 2), 1)
+    out['level'] = next((lv for lv in (5, 4, 3, 2) if len({p.lower() for r, p, _ in rated if r >= lv}) >= 2), 1)
     out['held_by_two_outlet_rule'] = out['raw_max'] >= 3 and out['level'] < out['raw_max']
     out['outlets_at_level'] = len({p.lower() for r, p, _ in rated if r >= out['level']})
     rated.sort(key=lambda x: (-min(x[0], out['level'] if x[0] > out['level'] else x[0]), -hold.toll(hold.headline(x[2]))))
@@ -486,11 +493,14 @@ def election_block(level, hold_info, worst, now):
         phase, now_line = 'after', 'Nigeria voted on January 16, 2027. The result is not settled yet: a loser can still go to court.'
     return dict(ELECTION, phase=phase, open=phase != 'settled', days_to_vote=max(0, days), level=level, now_line=now_line, headline=worst,
                 courts=[dict(c, ahead=datetime.fromisoformat(c['date']).replace(tzinfo=timezone.utc).date() >= now.date()) for c in ELECTION['courts']],
-                rule='Deadly unrest or a disputed result keeps this line at L3. A move by the army on power is L4.')
+                rule='Deadly unrest or a disputed result keeps this line at L3. A move by the army on power is L4. L5 means that the army took power, or that election violence killed 100 or more people across several states.')
 
 
 # ── Red lines, green lines ──────────────────────────────────────────────
 RED = [
+    ('coup', 5, 'The army takes power', 'Nigeria\u2019s elected government is gone, and West Africa loses its largest democracy.'),
+    ('capital', 5, 'A state capital falls to an armed group', 'An armed group that holds a city of this size holds its people, its airport and its banks.'),
+    ('votes', 5, 'Election violence kills 100 or more people across several states', 'Violence in several states at once is more than the police and the army can stop.'),
     ('base', 4, 'A town or an army base is overrun', 'The army loses ground, weapons and people\u2019s trust at the same time.'),
     ('hub', 4, 'A major attack in Abuja, in Lagos or at the oil hubs', 'The war would reach the capital, the largest city or the money.'),
     ('mass', 4, 'Fifty or more people killed in one event', 'Killing at this scale empties whole districts and invites revenge.'),
@@ -531,6 +541,8 @@ def red_rows(articles, H, now):
             old = [r for r in alone if rid in ('mass', 'base', 'hub') and hold._known(hold.SEEN_BEFORE, rid, r[0], [r[1]] if r[1] else [], r[3], r[2])]
             alone = [r for r in alone if r not in old]
             status, items = ('APPROACHING', _items(alone, 2)) if alone else ('WATCHING', [])
+            if alone and info.get('trigger') and rid not in hold.FIVE and hold._confirmed(alone):
+                status = 'BREACHED'              # the bigger event sets the level, and this one happened too
         rows.append({'id': rid, 'level': lv, 'label': label, 'why': why, 'status': status, 'items': items})
     return rows
 
@@ -561,8 +573,8 @@ def _signals(level, H, A, us, china, isis):
                           'color': SIG_COLOR.get(lv, '#6b7280'), 'short_text': short, 'long_text': long_, 'meaning': mean, 'sources': [s for s in sources if s and s.get('title')][:3]}, **kw))
     if info.get('trigger'):
         rl = next(r for r in RED if r[0] == info['trigger'])
-        add(4, 'tripwire', '\U0001F6A8', '\U0001F1F3\U0001F1EC Nigeria: %s' % info['say'], '%d outlets report it.' % len(info.get('outlets') or []), 13,
-            'governance' if rl[0] == 'army' else 'kinetic', rl[3], [info.get('item')])
+        add(level, 'tripwire', '\U0001F6A8', '\U0001F1F3\U0001F1EC Nigeria: %s' % info['say'], '%d outlets report it.' % len(info.get('outlets') or []), 13,
+            'governance' if rl[0] in ('army', 'coup') else 'kinetic', rl[3], [info.get('item')])
     for e in info['l3_events'][:2]:
         add(3, 'tripwire' if e['id'] != 'attack' else 'front', '\U0001F4A5', '\U0001F1F3\U0001F1EC Nigeria: %s' % e['say'],
             '%d outlets report it.%s' % (len(e['outlets']), ' It does not lift the level: that takes 50 or more dead in one event.' if e['id'] == 'attack' and e['toll'] else ''),
@@ -593,6 +605,8 @@ def _so_what(level, H, A, el, us):
         out.append(dict({'weight': w, 'bullet': text}, **kw))
     if info.get('trigger'):
         add(1.0, next(r[3] for r in RED if r[0] == info['trigger']) + ' ' + info['line'].split('. ', 1)[-1])
+    elif level == 2:
+        add(0.95, 'The country has its longest quiet time since the vote, but the armed groups are still there. One attack that kills 10 or more people takes the level back to L3.')
     elif info['l3_events'] and info['l3_events'][0]['id'] == 'attack':
         add(0.95, 'The week\u2019s worst attack is part of a war that never stops. It becomes a change when 50 or more people die in one event, when a town or a base falls, or when the war reaches Abuja, Lagos or the oil.')
     else:
@@ -616,7 +630,7 @@ def _so_what(level, H, A, el, us):
 def _summary(level, H, el):
     info = H['info']
     word = PLATFORM_LABELS[level].lower()
-    why = info['say'][0].lower() + info['say'][1:] if info.get('trigger') else hold.REST + '.'
+    why = info['say'][0].lower() + info['say'][1:] if info.get('trigger') or level == 2 else hold.REST + '.'
     parts = ['Nigeria is at L%d, which means %s \u201c%s\u201d posture, because %s' % (level, 'an' if word[0] in 'aeiou' else 'a', word, why)]
     if not info.get('trigger') and info['l3_events']:
         parts.append(info['l3_events'][0]['say'])
@@ -641,6 +655,8 @@ def score_articles(articles, now=None, redis_get=None, redis_set=None):
         lad, tops = read_line(aid, by[aid], H)
         if aid == 'election' and any(e['id'] in ('unrest', 'dispute') for e in H['info']['l3_events']):
             lad['level'] = max(3, lad['level'])
+        if aid in {'coup': ('army', 'election'), 'votes': ('election',)}.get(H['info'].get('trigger'), ()):
+            lad['level'] = 5                         # the line and the country name the same event
         if aid in NEIGHBORS:
             lad['level'] = min(2, lad['level'])      # a neighbor's news is context
         A[aid] = {'name': meta['name'], 'icon': meta['icon'], 'flag': meta['icon'], 'role': meta['role'], 'vector': meta['vector'], 'level': lad['level'], 'ladder': lad,
@@ -706,15 +722,17 @@ def build_result(S, articles, counts, recency, us, china, days, started):
         'vector_levels': {k: 'L%d' % v for k, v in vectors.items()}, 'vector_levels_platform': vectors, 'vector_labels': VECTOR_LABELS,
         'actor_order': S['order'], 'actor_summaries': A,
         'red_line_rows': red, 'green_lines': green,
-        'red_lines': {'triggered': [{'id': r['id'], 'status': r['status'], 'severity': 'surge' if r['level'] == 4 else 'high', 'note': r['label'] + '.'} for r in lit],
+        'red_lines': {'triggered': [{'id': r['id'], 'status': r['status'], 'severity': 'surge' if r['level'] >= 4 else 'high', 'note': r['label'] + '.'} for r in lit],
                       'breached_count': sum(r['status'] == 'BREACHED' for r in lit), 'approaching_count': sum(r['status'] == 'APPROACHING' for r in lit)},
         'election': el,
-        'l5_gate': {'kinetic': False, 'any': False, 'fired': [],
-                    'reason': 'Nigeria rests at L3. It goes to L4 only for one of five events, reported by two or more outlets: a town or an army base overrun, a major attack in Abuja, Lagos or the oil hubs, '
+        'l5_gate': {'kinetic': level >= 5 and info['trigger'] != 'coup', 'any': level >= 5, 'fired': [info['trigger']] if level >= 5 else [],
+                    'reason': 'Nigeria rests at L3. It goes to L5 only when two or more outlets report that the army took power, that a state capital fell to an armed group, or that election violence '
+                              'killed 100 or more people across several states. It goes down to L2 only after the election result is final and 30 days pass with no attack that kills 10 or more people. '
+                              'It goes to L4 only for one of five events, reported by two or more outlets: a town or an army base overrun, a major attack in Abuja, Lagos or the oil hubs, '
                               '50 or more people killed in one event, a US strike without consent, or an army move on power. The number of stories never moves the level.'},
         'spokes': {'isis': {'level': isis['level'], 'node_class': 'province'}, 'us': {'level': A['us']['level'], 'node_class': 'security_partner'}, 'china': {'level': A['china']['level'], 'node_class': 'resource_client'}},
         'ripple_lines': [dict({'id': k, 'name': ACTORS[k]['name'], 'icon': ACTORS[k]['icon'], 'level': A[k]['level'], 'lit': A[k]['level'] >= 2, 'plain': A[k].get('plain', ''),
-                               'item': (A[k]['top_articles'] or [None])[0]}, **MEANING[k]) for k in ('us', 'niger', 'chad', 'cameroon', 'benin', 'china', 'ecowas', 'oil')],
+                               'item': (A[k]['top_articles'] or [None])[0] if A[k]['level'] >= 2 else None}, **MEANING[k]) for k in ('us', 'niger', 'chad', 'cameroon', 'benin', 'china', 'ecowas', 'oil')],
         'article_count': len(S['gated']), 'total_articles_scanned': len(S['gated']), 'articles_scanned': len(articles), 'articles_rejected_by_gate': S['rejected'],
         'evidence_rules': {'stale_dropped': (recency or {}).get('dropped_stale', 0), 'not_about_country': S['rejected']},
         'source_breakdown': counts, 'recency': recency, 'days_analyzed': days, 'scan_date': iso, 'last_updated': iso, 'cached': False,
