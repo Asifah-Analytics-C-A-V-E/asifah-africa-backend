@@ -1933,7 +1933,7 @@ COUNTRY_CONFIG = {
                     '(Muidumbe, Macomia, Montepuez, into Niassa) away from the guarded LNG '
                     'coast; 661K still displaced. 6,300+ Rwandan troops guard Palma-Mocimboa; '
                     'TotalEnergies LNG fully restarted Jan 2026 (first LNG 2029), ExxonMobil '
-                    'Rovuma FID due. Debt above 90% of GDP, no IMF programme (decision Dec 2026). '
+                    'Rovuma FID due. Debt above 90% of GDP, no IMF programme (a mission ended 15 Dec 2026 without a deal). '
                     'Mondlane on trial; Chapo is Frelimo\'s 2029 candidate.'),
         'labels': {
             'low':    'Contained insurgency baseline',

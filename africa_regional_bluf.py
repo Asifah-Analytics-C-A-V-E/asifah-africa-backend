@@ -1363,6 +1363,7 @@ import threading as _swr_threading
 import time as _swr_time
 BLUF_KEEP_TTL = 48 * 3600
 BLUF_TIMER_SEC = 2 * 3600
+AFTER_RESTART_SEC = 25 * 60       # Europe's last scan ends about 23 minutes after a restart
 _swr_lock = _swr_threading.Lock()
 _swr_timer = {'v': False}
 
@@ -1385,10 +1386,14 @@ def _start_timer():
         return
     _swr_timer['v'] = True
     def loop():
+        # Dec 27 2026: the first summary after a restart reads scans that are not in yet. It
+        # is built again once the last tracker has scanned, not two hours later.
+        first = True
         _swr_time.sleep(90)
         while True:
             _rebuild_in_background()
-            _swr_time.sleep(BLUF_TIMER_SEC)
+            _swr_time.sleep(AFTER_RESTART_SEC if first else BLUF_TIMER_SEC)
+            first = False
     _swr_threading.Thread(target=loop, daemon=True).start()
     print('[Africa BLUF] background rebuild every %dh' % (BLUF_TIMER_SEC // 3600))
 

@@ -89,14 +89,14 @@ LNG_REFERENCE = {
 ECONOMY_REFERENCE = {
     'note': ('Debt: 91.4% of GDP at end-2025, projected 94.6% in 2026, judged unsustainable by the IMF; no '
              'programme since the 2022 facility was suspended in 2025. Mozambique repaid the IMF early (about $630M, '
-             'March 2026) and is negotiating a new programme, with a decision expected in December 2026; the '
+             'March 2026) and wants a new programme: an IMF mission ended on 15 December 2026 without an agreement, and talks continue; the '
              'state owes suppliers about $1.29B. Growth 1.7% in Q2 2026; inflation 6.31% in September; policy rate '
              '9.25%. Exports beyond gas: Balama graphite (restarted 2025 after the post-election force majeure), '
              'Moatize coking coal via the Nacala corridor, and rubies -- while the Mozal aluminium smelter, long the '
              'largest manufacturing exporter, was placed on care and maintenance on 16 Mar 2026 after failing to '
              'secure affordable power.'),
-    'as_of': '2026-11',
-    'source': 'Rio Times (23 Oct 2026, IMF figures); Africanews (2 Apr 2026); AIM / allAfrica (21 Sep 2026); Engineering News (16 Mar 2026)',
+    'as_of': '2026-12',
+    'source': 'Rio Times (23 Oct 2026, IMF figures); Africanews (2 Apr 2026); AIM / allAfrica (21 Sep 2026); Engineering News (16 Mar 2026); Reuters (17 Dec 2026, IMF mission)',
     'source_url': 'https://www.imf.org/en/news/articles/2026/02/14/pr-26052-mozambique-imf-executive-board-concludes-2025-article-iv-consultation-with-mozambique',
 }
 
