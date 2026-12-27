@@ -494,6 +494,77 @@ for title, want in VOTES:
     got = H.vote_toll(H.fold(title))
     check('election dead: %s' % title, (got and (got[1], int(got[2]))) == want, got)
 
+# A president can lose a vote, a party or a court case. Only soldiers make it a coup.
+LOST = [
+    "Tinubu ousted in shock Nigeria election defeat",
+    "Tinubu ousted from APC meeting in Abuja",
+    "Tinubu ousted by voters in Nigeria",
+    "Nigeria's president ousted in landslide",
+    "Nigeria's president ousted at the polls",
+    "Tinubu toppled by Obi in Nigeria election upset",
+    "Obi topples Tinubu in Nigeria vote",
+    "Tinubu unseated as Obi wins Nigeria presidency",
+    "Nigeria's Tinubu swept from power",
+    "Tinubu swept from power in Nigeria vote",
+    "Tinubu defeated in Nigeria presidential election",
+    "Tinubu removed by voters after one term",
+    "Nigerians vote Tinubu out of power",
+    "Tinubu out: Obi takes power in Nigeria",
+    "Tinubu overthrown at the ballot box",
+    "Tinubu dethroned by Atiku",
+    "Tinubu deposed as APC leader",
+    "Tinubu ousted",
+    "Nigeria's president ousted after one term",
+    "Tinubu ousted, army congratulates Obi",
+    "Tinubu ousted in election as army guards Abuja",
+    "Tinubu ousted by opposition; military vows loyalty to president-elect",
+    "Tinubu ousted in electoral coup by Obi",
+    "Electoral coup topples Tinubu in Nigeria",
+    "Tinubu government toppled in Nigeria election",
+    "Tinubu ousted by former general in Nigeria vote",
+    "Court removes Tinubu as president of Nigeria",
+    "Tribunal sacks Tinubu, orders fresh Nigeria election",
+    "Tinubu loses power in Nigeria, military stays in barracks",
+    "Obi ousts Tinubu, takes power on May 29",
+    "Nigeria's ruling party ousted after 11 years",
+    "Government of Tinubu voted out as soldiers guard polling units",
+    "Tinubu ousted as soldiers count votes for Obi",
+    "Nigerian president loses election, military chiefs accept result",
+    "Tinubu ousted in election defeat, soldiers deployed in Lagos",
+    "Nigerian army says government of Obi will take power on May 29",
+    "Military hands over to new government in Abuja after Tinubu defeat",
+    "Soldiers take over security of Abuja as Tinubu ousted in election",
+]
+LOST += ["Ex-general ousts Tinubu in Nigeria election", 'Nigerians oust Tinubu', 'Voters topple Tinubu government in Nigeria', 'Troops take control of Abuja streets after Tinubu ousted in poll',
+         'Soldiers remove ousted Tinubu supporters from Abuja collation centre', 'Nigeria: President removed by voters, soldiers on streets of Abuja', 'Shock as Tinubu is swept out of office by Obi']
+COUP5 = [
+    "Nigeria coup: military takes over, Tinubu detained",
+    "Nigeria coup: soldiers take control, President Tinubu arrested",
+    "Tinubu detained as military takes over in Nigeria",
+    "Tinubu under arrest, army takes control of Nigeria",
+    "Military takes over, Tinubu ousted in Nigeria coup",
+    "Tinubu ousted in military coup days before election",
+    "Soldiers seize power in Nigeria after disputed election",
+    "Nigerian army ousts Tinubu after election defeat",
+    "Junta takes over in Nigeria, president held",
+]
+COUP4 = [
+    "Tinubu detained by soldiers in Abuja",
+    "Nigeria coup: army officers claim to have seized power",
+    "Coup in Nigeria: soldiers surround presidential villa",
+    "Soldiers launch coup in Nigeria hours after election result",
+    "Soldiers announce on state TV that Tinubu has been removed",
+    "Nigerian soldiers say they have seized power after election",
+    "Mutiny in Abuja as soldiers reject election result",
+]
+for title in LOST:
+    check('lost, not a coup: %s' % title, not H.army(H.fold(title)) and not H.took_power(H.fold(title)))
+    check('L3: %s' % title, run([A(title, 'Reuters'), A(title, 'Punch')])[0]['level'] == 3)
+for title in COUP5:
+    check('took power and is L5: %s' % title, H.army(H.fold(title)) and run([A(title, 'Reuters'), A(title, 'Punch')])[0]['level'] == 5)
+for title in COUP4:
+    check('a move on power is L4: %s' % title, run([A(title, 'Reuters'), A(title, 'Punch')])[0]['level'] == 4)
+
 
 def two(title, now=NOW, store=None, days=0.2, second=None):
     return run([A(title, 'Reuters', days, now), A(second or title, 'Punch', days / 2, now)], now, store)
@@ -553,6 +624,19 @@ check('a second fall after that is new', r['level'] == 5, r)
 r, st = two('Soldiers seize power in Nigeria')
 r, _ = run([A('Coup in Nigeria collapses, Tinubu back in Abuja', 'Reuters', .1, NOW + timedelta(days=2)), A('Tinubu government restored after coup fails', 'BBC', .1, NOW + timedelta(days=2))], NOW + timedelta(days=2), st)
 check('two reports that the government is back end L5, and the army move holds L4', r['level'] == 4, r)
+
+for first, later in [
+    ('Soldiers seize power in Nigeria', 'Coup in Nigeria: military takes over, Tinubu detained'),
+    ('Soldiers seize power in Nigeria', 'ECOWAS demands Tinubu be reinstated after Nigeria coup'),
+    ('Soldiers seize power in Nigeria', 'Nigeria junta refuses to hand over power'),
+    ('Soldiers seize power in Nigeria', 'World leaders call for Tinubu government to be restored in Nigeria'),
+    ('Soldiers seize power in Nigeria', 'Nigerian junta says it will hand over power after two years'),
+    ('Boko Haram captures Maiduguri', 'Nigerian army vows to retake Maiduguri'),
+    ('Boko Haram captures Maiduguri', 'Troops fight to recapture Maiduguri from Boko Haram'),
+]:
+    r, st = two(first)
+    r, _ = two(later, NOW + timedelta(days=1), st)
+    check('still L5 after: %s' % later, r['level'] == 5, (r['level'], r['info']['trigger']))
 
 jan = datetime(2027, 1, 20, tzinfo=timezone.utc)
 states = [A('Post-election violence kills %d in %s' % (n, p), s, d, jan) for p, n in (('Kaduna', 45), ('Kano', 38), ('Bauchi', 31)) for s, d in (('Reuters', .5), ('Punch', .4))]

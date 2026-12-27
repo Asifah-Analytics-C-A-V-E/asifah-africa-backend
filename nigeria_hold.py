@@ -334,10 +334,22 @@ _ANNOUNCED = _c(r"\bclaims? (?:to have|they|it)\b")
 _OLD_COUP = _c(r"\b(?:nzeogwu|ironsi|balewa|sardauna|ahmadu bello|murtala|dimka|orkar|gowon|abacha|babangida|ibb|shagari|abiola|shonekan|abdulsalami|1966|1975|1976|1983|1985|1990|1993)\b|\b(?:on this day|the day (?:the |when )?(?:soldiers|army|military|officers|coup)|armed forces remembrance|first (?:military )?coup|past coups?|of the past|then and now|look back|flashback|throwback|from the archives?)\b")
 
 
+# A president can also lose power in a vote, a party or a court. Then the headline must name soldiers or a coup.
+_BY_VOTERS = _c(r"\b(?:ousted|overthrown|toppled|deposed|removed|unseated|swept|voted|dethroned|defeated)(?: out)?\b(?:\W+(?:from|of)\W+(?:power|office))?\W+(?:in|by|at|from|as|via|through)\W+(?:(?!coup|army|military|soldiers|troops|junta|officers|mutin)[\w'-]+\W+){0,4}?(?:elections?|electoral|polls?|ballots?|vot(?:e|es|ers?|ing)|runoff|run-off|landslide|defeat|loss|opposition|obi|atiku|kwankwaso|rival|part(?:y|ies)|apc|pdp|adc|ndc|convention|court|tribunal)\b")
+_BY_FORCE = _c(r"\b(?:coup|juntas?|soldiers?|troops|army|military|officers?|generals?|mutin\w+|gunpoint|armed forces|guards brigade|presidential guard)\b(?! (?:chiefs? of staff|adviser))")
+_NOT_A_COUP = _c(r"\b(?:electoral|ballot(?:[- ]box)?|constitutional|judicial|party|palace|boardroom|voters'?|political|civilian|democratic|legal) coup\b|\bcoup (?:at the (?:polls?|ballot)|by voters)\b|\b(?:former |ex[- ]?|retired )(?:army |military )?(?:generals?|soldiers?|officers?|rulers?)\b|\b(?:army|military|soldiers?|troops|officers) (?:deploy\w*|guards?|guard\w+|secures?|securing|on alert|on the streets|patrol\w*|escort\w*|count\w*|protect\w*|stays?|stay\w+|remains?|keeps?|urges?|congratulat\w+|pledges?|vows?|welcomes?|salutes?|backs? (?:result|winner))\b")
+
+
+def _by_force(t):
+    return bool(_BY_FORCE.search(_NOT_A_COUP.sub(' ', t))) and not _BY_VOTERS.search(t) and not re.search(r"\btinubu (?:supporters?|loyalists?|aides?|ally|allies|posters?|campaign|rally|appointees?|ministers?)\b", t)
+
+
 def army(t):
     """The army, or part of it, moves to take power."""
-    if _OLD_COUP.search(t):
+    if _OLD_COUP.search(t) or not _by_force(t):
         return False
+    if took_power(t):
+        return True
     if not re.search(r"\bnigeria\w*|\btinubu\b|\babuja\b|\baso (?:rock|villa)\b", t) or _NOT_COUP.search(t) or _LOOKS_BACK.search(t) or _TOTAL.search(t) or _UNSURE.search(_ANNOUNCED.sub(' ', t)):
         return False
     return any(_ours(t, m) for rx in _COUP for m in [rx.search(t)] if m)
@@ -349,6 +361,9 @@ _TOOK_POWER = [
        r"(?:oust(?:s|ed)?|topple[sd]?|depose[sd]?|overthr[eo]w[sn]?)\W+(?:[\w'-]+\W+){0,2}?(?:president|tinubu|government)|dissolve[sd]?\W+(?:the )?government|(?:takes?|took) over in nigeria(?!'))\b"),
     _c(r"\b(?:president|tinubu|(?<!local )government)(?!')\W+(?:(?:is|was|has|been|bola|tinubu|now)\W+){0,4}(?:ousted|overthrown|toppled|deposed)\b.{0,20}\b(?:in|by)\b.{0,20}\b(?:coup|army|military|soldiers|officers|troops|junta)\b"),
     _c(r"\bcoup\b.{0,15}\b(?:topples?|toppled|ousts?|ousted)\W+(?:[\w'-]+\W+){0,2}?(?:president|tinubu|government)\b|\bcoup in nigeria succeeds?\b"),
+    # "Nigeria coup: military takes over, Tinubu detained": the takeover and the arrest, both told as facts.
+    _c(r"\b" + _SOLDIERS + r"\W+(?:(?:has|have|now)\W+)?(?:takes?|took|taken|seiz(?:e|es|ed)) (?:over|control|charge)\b(?!\W+(?:of )?(?:the )?(?:security|patrol\w*|protection|schools?|roads?|pipelines?|polling|election)).{0,60}?\b(?:president|tinubu)(?!')\W+(?:(?:is|was|has|been|bola|tinubu|and|family|vice president)\W+){0,3}(?:detained|arrested|held|in custody|under (?:house )?arrest|captured|ousted|removed|deposed|overthrown)\b"),
+    _c(r"\b(?:president|tinubu)(?!')\W+(?:(?:is|was|has|been|bola|tinubu)\W+){0,3}(?:detained|arrested|held|in custody|under (?:house )?arrest|captured|ousted|removed|deposed|overthrown)\b.{0,40}?\b" + _SOLDIERS + r"\W+(?:(?:has|have|now)\W+)?(?:takes?|took|taken|seiz(?:e|es|ed)) (?:over|control|charge)\b(?!\W+(?:of )?(?:the )?(?:security|patrol\w*|protection|schools?|roads?|pipelines?|polling|election))"),
     _c(r"\bnigeria(?:'s|n)?:? (?:new )?(?:military )?junta\b(?!-)|\bnigeria(?:'s|n)? new military (?:rulers?|government|leaders?|regime)\b|\bjunta\b(?!-).{0,25}\bin nigeria\b"),
 ]
 # Another country in the headline: then the clause itself must say Nigeria and no other country.
@@ -364,12 +379,16 @@ def _ours(t, m):
     clause = t[a:m.end() + b.start()] if b else t[a:]
     return bool(_NG.search(clause) and not _ABROAD.search(clause))
 _ONLY_SAID = _c(r"\bclaim\w*|\bannounc\w*|\bdeclar\w*|\bsays?\b|\bsaid\b|\battempt\w*|\btr(?:y|ies|ied|ying)\b|\bbid\b|\breported(?:ly)?\b|\bunconfirmed\b|\bunclear\b|\bfail\w*|\bcollaps\w*|\bcrush\w*|\bput down\b|\bformer\b|\bex-|\b(?:abacha|babangida|buhari|gowon|obasanjo|abiola|shagari|1966|1983|1985|1993)\b|\bdemocracy\b|\bpraise\w*|\bcritic\w*|\baward\w*|\bhistor\w*")
-_POWER_BACK = _c(r"\bcoup\b.{0,30}\b(?:fail\w*|collaps\w*|crush\w*|foil\w*|put down|over|reversed)\b|\b(?:president|tinubu|government)\b.{0,30}\b(?:reinstated|restored|back in (?:power|control|office|abuja)|returns? to (?:power|office)|regains? control)\b|\bloyal (?:troops|soldiers|forces)\b.{0,40}\b(?:retake|retook|regain\w*|recaptur\w*)\b|\b(?:junta|soldiers|military)\b.{0,30}\b(?:hands? (?:over|back) power|steps? down|surrender\w*)\b")
+_POWER_BACK = _c(r"\bcoup\b.{0,30}\b(?:fail\w*|collaps\w*|crush\w*|foil\w*|put down|(?:is|now) over|reversed)\b|\b(?:president|tinubu|government)\b.{0,30}\b(?:reinstated|restored|back in (?:power|control|office|abuja)|returns? to (?:power|office)|regains? control)\b|\bloyal (?:troops|soldiers|forces)\b.{0,40}\b(?:retake|retook|regain\w*|recaptur\w*)\b|\b(?:junta|soldiers|military)\b.{0,30}\b(?:hands? (?:over|back) power|steps? down|surrender\w*)\b")
+
+
+# A wish or a plan to undo it is not the undoing.
+_NOT_YET = _c(r"\bto (?:retake|recapture|regain|reclaim|liberate|restore|reinstate|return|hand|step|surrender|be)\b|\b(?:will|must|vow\w*|demand\w*|calls?|calling|urg\w+|fight(?:s|ing)?|battl\w+|bid|attempt\w*|tr(?:y|ies|ied|ying)|seek\w*|pledg\w+|plan\w*|order\w*|not|no|refus\w+|reject\w*|fail(?:s|ed)? to|deadline|unless|until|ultimatum|offensive|protest\w*|rall(?:y|ies))\b")
 
 
 def took_power(t):
     """The army takes power, told as a fact. What soldiers claim or announce is a move, so L4."""
-    if not re.search(r"\bnigeria\w*|\btinubu\b|\babuja\b|\baso (?:rock|villa)\b", t) or _NOT_COUP.search(t) or _ONLY_SAID.search(t) or _LOOKS_BACK.search(t) or _TOTAL.search(t) or _UNSURE.search(t) or _OLD_COUP.search(t):
+    if not re.search(r"\bnigeria\w*|\btinubu\b|\babuja\b|\baso (?:rock|villa)\b", t) or _NOT_COUP.search(t) or _ONLY_SAID.search(t) or _LOOKS_BACK.search(t) or _TOTAL.search(t) or _UNSURE.search(t) or _OLD_COUP.search(t) or not _by_force(t):
         return False
     return any(_ours(t, m) for rx in _TOOK_POWER for m in [rx.search(t)] if m)
 
@@ -601,7 +620,7 @@ def read(articles, now=None):
         if when >= VOTE_DAY and _SETTLED.search(t) and not _UNSURE.search(t):
             got['settled'].append(('', 0, False, when, paper, a))
         for k, rx in (('power_back', _POWER_BACK), ('city_back', _CITY_BACK)):
-            if rx.search(t) and not _UNSURE.search(t) and not _LOOKS_BACK.search(t) and (here(t) or _PRES.search(t)):
+            if rx.search(t) and not _NOT_YET.search(t) and not took_power(t) and not capital(t) and not _UNSURE.search(t) and not _LOOKS_BACK.search(t) and (here(t) or _PRES.search(t)):
                 got[k].append((place(t) if k == 'city_back' else '', 0, False, when, paper, a))
         if when >= VOTE_DAY:
             for k, yes in (('final', final_ruling(t)), ('concede', _CONCEDES.search(t) and not _UNSURE.search(t)), ('petition', _PETITION.search(t)), ('pending', _PENDING.search(t) and not final_ruling(t))):
