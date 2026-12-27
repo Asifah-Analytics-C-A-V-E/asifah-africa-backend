@@ -112,14 +112,63 @@ ONE = [
     ('assets', "Ramaphosa sanctions deputy president's US trip", False),
     ('assets', 'Trump imposes tariffs as sanctions on South Africa anger ANC leaders', False),
     ('assets', 'Why the US sanctions South African leaders fear matter', False),
-    ('removed', 'Parliament votes to remove Ramaphosa', True),
-    ('removed', 'Ramaphosa ousted in no-confidence vote', True),
-    ('removed', 'National Assembly impeaches Ramaphosa over Phala Phala', True),
-    ('removed', "Ramaphosa wins Phala Phala battle and escapes parliament impeachment probe", False),   # real
-    ('removed', "Appeal against Ramaphosa's Phala Phala victory puts Parliament's impeachment committee back in motion", False),  # real
-    ('removed', 'Ramaphosa survives no-confidence vote', False),
-    ('removed', 'Parliament removes Public Protector Mkhwebane', False),
-    ('removed', 'KZN legislature ousts premier Ntuli in no-confidence vote', False),
+    ('left', 'Ramaphosa resigns', True),
+    ('left', 'President Cyril Ramaphosa resigns after Constitutional Court ruling on Phala Phala', True),
+    ('left', 'Ramaphosa resigns, deputy president Mashatile takes over', True),
+    ('left', 'South African President Ramaphosa steps down', True),
+    ('left', "South Africa's Ramaphosa announces resignation in televised address", True),
+    ('left', 'ANC recalls Ramaphosa', True),
+    ('left', 'Ramaphosa recalled by ANC', True),
+    ('left', "Mashatile sworn in as president after Ramaphosa's resignation", True),
+    ('left', 'South African president resigns under pressure', True),
+    ('left', "'I have work to do': Ramaphosa rejects calls to resign", False),
+    ('left', 'Ramaphosa must resign, says EFF', False),
+    ('left', 'Ramaphosa says he will not resign', False),
+    ('left', 'Calls for Ramaphosa to step down grow', False),
+    ('left', "Ramaphosa accepts minister's resignation", False),
+    ('left', 'Ramaphosa spokesperson resigns', False),
+    ('left', 'Deputy president Mashatile resigns', False),
+    ('left', 'Ramaphosa steps down as ANC president', False),
+    ('left', 'Former South African president Zuma resigns from ANC', False),
+    ('left', 'Ramaphosa may resign before 2029', False),
+    ('left', 'Eskom president resigns in South Africa', False),
+    ('left', 'Why Ramaphosa resigned in 1997', False),
+    ('left', 'Ramaphosa quits G20 talks early', False),
+    ('left', 'Hill-Lewis signals presidential ambitions as DA warns ANC over GNU', False),
+    ('left', 'Ramaphosa impeachment inquiry stalls as parties clash over process', False),
+    ('spill', 'Zimbabwe closes Beitbridge border as crisis in South Africa deepens', True),
+    ('spill', 'Lesotho shuts border with South Africa', True),
+    ('spill', 'South Africa halts power exports to Zimbabwe and Mozambique', True),
+    ('spill', 'Eskom cuts electricity to Lesotho', True),
+    ('spill', 'Thousands flee South Africa into Zimbabwe', True),
+    ('spill', 'Trucks stranded as Beitbridge shut', True),
+    ('spill', 'South Africans pour across border to Botswana', True),
+    ('spill', 'Lesotho cut off as South Africa blockades spread', True),
+    ('spill', 'Maputo trade route: South Africa stops rail freight to Mozambique', True),
+    ('spill', 'Lebombo Border Queues Hit 17 km: Kosi Bay Is the Way Around', False),
+    ('spill', 'Travellers at Lebombo Border welcome measures to speed up processing', False),
+    ('spill', 'Beitbridge festive-season traffic drops 9,3 percent', False),
+    ('spill', "South Africa's BMA intercepts 20 undocumented foreign nationals at Beitbridge border", False),
+    ('spill', 'Eskom cuts power to Zimbabwe over unpaid debt', False),
+    ('spill', 'South Africa closes Lebombo border after Mozambique election protests', False),
+    ('spill', 'Botswana suspends beef imports from South Africa over foot-and-mouth', False),
+    ('spill', 'Zimbabweans flee to South Africa as hunger bites', False),
+    ('spill', 'Mozambicans pour into South Africa after unrest', False),
+    ('spill', 'South Africa may close Beitbridge border', False),
+    ('spill', 'South Africa and Mozambique agree power exports deal', False),
+    ('spill', "South Africa's economy cut off from US trade", False),
+    ('spill', 'Floods close Beitbridge border post', False),
+    ('spill', 'Refugees flee DR Congo into Uganda', False),
+    ('spill', 'Zambia suspends maize exports', False),
+    ('spill', 'Malawi closes schools', False),
+    ('left', 'Parliament votes to remove Ramaphosa', True),
+    ('left', 'Ramaphosa ousted in no-confidence vote', True),
+    ('left', 'National Assembly impeaches Ramaphosa over Phala Phala', True),
+    ('left', "Ramaphosa wins Phala Phala battle and escapes parliament impeachment probe", False),   # real
+    ('left', "Appeal against Ramaphosa's Phala Phala victory puts Parliament's impeachment committee back in motion", False),  # real
+    ('left', 'Ramaphosa survives no-confidence vote', False),
+    ('left', 'Parliament removes Public Protector Mkhwebane', False),
+    ('left', 'KZN legislature ousts premier Ntuli in no-confidence vote', False),
     ('vote', 'Western Cape premier sets date for independence referendum', True),
     ('vote', 'Western Cape parliament approves referendum on Cape independence', True),
     ('vote', 'FF Plus denies shift toward Cape independence following Referendum Party merger', False),   # real
@@ -317,6 +366,8 @@ LINE = [
     ('Hundreds of Malawians flee Durban after attacks on foreigners', ['migration', 'malawi']),
     ('South Africa and Lesotho sign water deal', ['lesotho']),
     ('DA wins court bid against Tshwane mayor', []),
+    ('Germany calls for creating a coalition with China, India and South Africa to pressure Russia', ['china', 'russia']),      # real
+    ('Political instability, coalition uncertainty set to shape South Africa\'s 2027', ['coalition']),                       # real
 ]
 for t, want in LINE:
     got = Z.lines_of({'title': t})
@@ -324,6 +375,9 @@ for t, want in LINE:
 for t, want in [('Springboks name squad to face South Africa A in Durban', ''), ('Boko Haram kills 20 in Borno', ''), ('Zimbabwe raises fuel levy', ''), ('Malawi asks South Africa to protect its citizens', 'south_africa'),
                 ('Newcastle United beat Phoenix club', ''), ('San Antonio, SA mayor resigns', '')]:
     check('gate: ' + t, Z.passes_country_gate({'title': t}) == want, Z.passes_country_gate({'title': t}))
+
+for t, want in [('Lebombo Border Queues Hit 17 km: Kosi Bay Is the Way Around', 1), ('Travellers at Lebombo Border welcome measures to speed up processing', 1), ('Protesters block Lebombo border with South Africa', 2)]:
+    check('holiday traffic does not light a neighbor: ' + t[:50], Z.rung('mozambique', t.lower()) == want, Z.rung('mozambique', t.lower()))
 
 S = Z.score_articles(WEEK, now=NOW)
 HUBS = Z.hub_payloads(S, save=False)
@@ -338,6 +392,7 @@ check('week: the Israel line is lit with a headline', HUBS['israel']['level'] ==
 check('week: Russia is quiet, not lit', HUBS['russia']['level'] == 0, HUBS['russia'])
 check('week: the page sentence', R['executive_summary'].startswith('South Africa is at L2, which means a \u201cwarning\u201d posture, because the trade dispute with the United States goes on'), R['executive_summary'])
 check('week: every lit line has a source', all(r['item'] and r['item']['url'] for r in R['ripple_lines'] if r['lit']), [r['id'] for r in R['ripple_lines'] if r['lit'] and not r['item']])
+check('week: every headline in the signals names its outlet', all(x.get('source') for g in R['top_signals'] for x in g['sources']), [g['short_text'] for g in R['top_signals'] if not all(x.get('source') for x in g['sources'])])
 
 Q = Z.build_result(Z.score_articles([], now=NOW), [], {}, {}, {}, 7, 0)
 check('quiet: L2, nothing lit', Q['theatre_level'] == 2 and not any(r['lit'] for r in Q['ripple_lines']) and max(v['level'] for v in Q['actor_summaries'].values()) == 0)
@@ -359,6 +414,36 @@ X = one(art("US sanctions South Africa's deputy president Mashatile", 'Reuters',
 check('plain "US sanctions" headlines on two outlets: L3', X['theatre_level'] == 3 and X['spokes']['us']['level'] == 3, X['spokes'])
 X = one(art("US sanctions South Africa's deputy president Mashatile", 'Reuters', .2), art('US could sanction ANC leaders', 'BBC', .1))
 check('one outlet, and one that says "could": L2', X['theatre_level'] == 2, X['spokes'])
+GONE = [art('Ramaphosa resigns', 'Reuters', 2), art('President Ramaphosa steps down after Phala Phala ruling', 'News24', 2)]
+SPILL = [art('Zimbabwe closes Beitbridge border as crisis in South Africa deepens', 'Reuters', .3), art('Thousands flee South Africa into Zimbabwe', 'BBC', .2)]
+row = lambda X, k, i: next(w for w in X[k] if w['id'] == i)
+X = one(*GONE)
+check('president leaves: stays at L2', X['theatre_level'] == 2 and X['red_lines']['breached_count'] == 0, X['level_hold'])
+check('president leaves: early warning, and the page says why', row(X, 'early_warnings', 'left')['status'] == 'ACTIVE' and 'That alone does not raise the level' in X['executive_summary'], X['executive_summary'])
+check('president leaves: signal', any('left office' in s['short_text'] for s in X['top_signals']))
+X = one(art('Parliament votes to remove Ramaphosa', 'Reuters', 1), art('National Assembly impeaches Ramaphosa over Phala Phala', 'News24', 1))
+check('parliament removes him: stays at L2', X['theatre_level'] == 2 and row(X, 'early_warnings', 'left')['status'] == 'ACTIVE', X['level_hold'])
+X = one(*SPILL)
+check('border stories with the president in office: L2, nothing on the red line', X['theatre_level'] == 2 and row(X, 'red_line_rows', 'spill')['status'] == 'WATCHING', X['level_hold'])
+X = one(*(GONE + SPILL))
+check('he leaves and the effects cross the border: L3 on his line', X['theatre_level'] == 3 and X['level_hold']['trigger'] == 'spill' and X['actor_summaries']['president']['level'] == 3 and 'other countries' in X['executive_summary'], X['executive_summary'])
+check('he leaves and the effects cross the border: the red row is crossed with a headline', row(X, 'red_line_rows', 'spill')['status'] == 'BREACHED' and row(X, 'red_line_rows', 'spill')['items'][0]['title'])
+X = one(*(GONE + SPILL[:1]))
+check('one outlet on the border: L2, shown as one outlet', X['theatre_level'] == 2 and row(X, 'red_line_rows', 'spill')['status'] == 'APPROACHING', X['level_hold'])
+X = one(*(GONE + [art('DA quits GNU', 'News24', .2), art('DA pulls out of unity government in blow to Mashatile', 'Reuters', .1)]))
+check('he leaves and the coalition breaks: L3', X['theatre_level'] == 3 and X['level_hold']['trigger'] == 'coalition', X['level_hold'])
+X = one(GONE[0], art('Ramaphosa rejects calls to resign', 'IOL', 1))
+check('one outlet says that he left: no early warning set', row(X, 'early_warnings', 'left')['status'] == 'REPORTED' and not X['level_hold']['exit'], X['level_hold']['exit'])
+BOX = {}
+st = lambda arts, days: H.state([dict(a) for a in arts], BOX.get, lambda k, v, *a: BOX.update({k: v}) or True, NOW + timedelta(days=days))
+st(GONE, 0)
+late = [art('Zimbabwe closes Beitbridge border as crisis in South Africa deepens', 'Reuters', -10), art('Lesotho shuts border with South Africa', 'BBC', -10)]
+check('ten days later, from the record: L3', st(late, 11)['level'] == 3)
+BOX.clear(); st(GONE, 0)
+late = [art('Zimbabwe closes Beitbridge border as crisis in South Africa deepens', 'Reuters', -40), art('Lesotho shuts border with South Africa', 'BBC', -40)]
+check('forty days later: an ordinary border story again, L2', st(late, 41)['level'] == 2)
+X = one(art('Zimbabweans face renewed xenophobic attacks in South Africa', 'RFI', 2))
+check('an attack with no town: the page does not say that there was none', X['migration']['now_line'].startswith('One outlet reports attacks'), X['migration']['now_line'])
 X = one(art('US imposes visa restrictions on South African officials', 'Reuters', .2), art('Rubio announces visa restrictions on South African officials', 'BBC', .1), art('US threatens South Africa with sanctions', 'AP', .1), art('Trump warns South Africa over tariffs', 'CNN', .1), art('US raises tariffs on South Africa', 'FT', .1))
 check('visa limits, tariffs and threats: L2, the US line stays at L2', X['theatre_level'] == 2 and X['spokes']['us']['level'] == 2, (X['theatre_level'], X['spokes']))
 check('visa limits: shown as an early warning', next(w for w in X['early_warnings'] if w['id'] == 'us_short_of')['status'] == 'ACTIVE', X['early_warnings'])
@@ -370,11 +455,20 @@ check('several towns: L3 on the migration line, not on crime', X['theatre_level'
 X = one(art('Death toll from South Africa riots rises to 72', 'Reuters', .3), art('At least 70 dead as riots and looting grip Durban', 'BBC', .2))
 check('mass unrest: L4 on the crime and unrest line', X['theatre_level'] == 4 and X['actor_summaries']['security']['level'] == 4, (X['theatre_level'], X['actor_summaries']['security']['level']))
 X = one(art('March and March gives foreigners deadline to leave by January 31', 'News24', .3), art('South Africa: foreign nationals told to leave by January 31 or else', 'BBC', .2))
-check('a deadline: early warning, L2', X['theatre_level'] == 2 and X['early_warnings'][0]['status'] == 'ACTIVE' and any('date for foreigners' in s['short_text'] for s in X['top_signals']), X['early_warnings'][0])
+check('a deadline: early warning, L2', X['theatre_level'] == 2 and row(X, 'early_warnings', 'deadline')['status'] == 'ACTIVE' and any('date for foreigners' in s['short_text'] for s in X['top_signals']), X['early_warnings'])
 X = one(art('Afrikaner group demands referendum on self-determination in South Africa', 'News24', .3), art('Poll: a third of Western Cape voters back Cape independence', 'BBC', .2))
 check('separatist talk and a poll: L2 at most', X['theatre_level'] == 2 and X['actor_summaries']['separatism']['level'] == 2, X['actor_summaries']['separatism']['level'])
 for k, m in Z.MEANING.items():
     check('meaning: three scales for ' + k, set(m) == {'south_africa', 'region', 'world'})
+import africa_article_gatherer as G  # noqa: E402
+
+# Headlines from the live news list on Dec 27 2026.
+KEEP = ['South Africa Warns U.S. Against Military Action, Calling It a "Crime of Aggression"', "Cape Town's water resilience needs healthy rivers, catchments", 'Six killed after lightning strikes in South Africa']
+DROP = ['Ebola deaths in DR Congo exceed 7,000 since outbreak declared | Africa News', 'England bowl out South Africa for 247 to take charge', 'Libye : Ouverture de l\u2019a\u00e9roport de Tripoli', "The myth of unanimity: What Ghanaians actually think",
+        'BrahMos May Not Fit Thailand\'s Current Maritime Priorities', "Kenya Ends Ebola Outbreak as Africa CDC Commends Response", 'Atkinson hits fifty as England trail by 14 runs at tea']
+got = [a['title'] for a in G.keep_south_africa([{'title': t, 'description': ''} for t in KEEP + DROP])]
+check('news list: South Africa stories stay, the rest goes', got == KEEP, got)
+check('news list: "africa" alone is not a match', not G.filter_articles_for_country([{'title': 'Kenya Ends Ebola Outbreak as Africa CDC Commends Response'}], 'south_africa') and G.filter_articles_for_country([{'title': 'South Africa votes'}], 'south_africa'))
 page_text = json.dumps([Z.ACTORS, Z.MEANING, Z.RED, Z.WARNINGS, R['so_what'], R['l5_gate'], R['migration'], R['dates']], ensure_ascii=False)
 check('page text: no dashes', not any(x in page_text for x in ('\u2014', '\u2013', ' -- ')))
 

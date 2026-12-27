@@ -781,6 +781,8 @@ def _build_match_terms(country_id):
     if country_id == 'drc':
         terms.update(['congo', 'kinshasa', 'fardc', 'goma', 'bukavu', 'kivu'])
     elif country_id == 'south_africa':
+        # Dec 27 2026: 'south' and 'africa' alone match every story on the continent.
+        terms -= {'south', 'africa'}
         terms.update(['south africa', 'johannesburg', 'pretoria', 'sandf'])
     elif country_id == 'south_sudan':
         terms.update(['south sudan', 'juba', 'unmiss'])
@@ -816,6 +818,17 @@ def filter_articles_for_country(articles, country_id):
                 matched.append(art_copy)
                 break
     return matched
+
+
+def keep_south_africa(articles):
+    """Dec 27 2026: the headline must be about South Africa, and not about sport. A full-text search
+    also returns stories that only mention the country. Same gate as its rhetoric tracker."""
+    try:
+        from rhetoric_tracker_south_africa import passes_country_gate
+        return [a for a in articles if passes_country_gate(a)]
+    except Exception as e:
+        print(f"[africa_articles]   South Africa headline gate skipped: {str(e)[:80]}")
+        return articles
 
 
 # ============================================================
@@ -969,6 +982,8 @@ def run_gather(force=False):
         combined = wide_matches + gdelt_articles + brave_articles + scan_articles
         combined = dedupe_articles(combined)
         combined = discard_old_articles(combined)
+        if country_id == 'south_africa':
+            combined = keep_south_africa(combined)
         combined = sort_articles_by_date(combined)
         combined = combined[:MAX_ARTICLES_PER_COUNTRY]
 
