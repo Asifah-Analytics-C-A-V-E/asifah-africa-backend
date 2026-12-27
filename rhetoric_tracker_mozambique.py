@@ -198,8 +198,8 @@ ACTORS = {
     'debt_imf': {
         'name': 'Debt & the IMF', 'flag': FLAG, 'icon': '\U0001F4B8', 'color': '#a3e635',
         'role': 'Public debt, the IMF programme question, the hidden-debts legacy, the metical',
-        'description': ('Public debt near 76% of GDP (IMF figures reported Nov 2026). The IMF board decision on '
-                        'a new arrangement slipped to December 2026. The 2016 "hidden debts" (tuna bonds) '
+        'description': ('Public debt near 76% of GDP (IMF figures reported Nov 2026). An IMF mission ended on '
+                        '15 December 2026 without an agreement. Talks continue. The 2016 "hidden debts" (tuna bonds) '
                         'scandal still shapes lenders\' trust. Who can pay for the war -- and for the guard -- '
                         'is decided here.'),
         'vector': 'maputo',
@@ -489,7 +489,7 @@ RIPPLES = {
         'region': 'A Mozambican squeeze is felt along the Beira and Nacala corridors that landlocked neighbours depend on.',
         'continent': 'One of several African states moving debt into yuan -- a quiet shift in who the creditor is.',
         'globe': 'The gas is meant to pay the debt; any delay to first LNG (2029) pushes the payday back.',
-        'questions': ['Does the IMF approve in December, and on what conditions for security spending?',
+        'questions': ['Do the IMF and Maputo reach a deal, and on what conditions for security spending?',
                       'Who pays the Rwandan force if Maputo cannot?'],
     },
     'mozambique_lng': {
@@ -800,7 +800,7 @@ TRIPWIRES = {
         'patterns': ['imf approves', 'imf board approves', 'fmi aprova', 'staff-level agreement',
                      'acordo a nível técnico', 'imf rejects', 'talks with imf collapse'],
         'severity': 'elevated',
-        'note': 'The IMF decision slipped to December 2026: either way it sets how much Maputo can spend on the war.',
+        'note': 'An IMF mission ended on 15 December 2026 without an agreement. Talks continue. An IMF deal would set how much Maputo can spend on the war.',
     },
     'post_election_violence': {
         'patterns': ['protesters killed', 'manifestantes mortos', 'police open fire on protesters',
@@ -1638,7 +1638,7 @@ def _prose(theatre_level, fronts, axis, fid, actor_summaries, tripwires, spread,
             'strategic contest on the Indian Ocean coast.')})
     if lvl('debt_imf') in _LIT or 'imf_programme' in tw_ids:
         so_what.append({'weight': 0.75, 'actor': 'debt_imf', 'bullet': (
-            'The money is moving. Debt near 76% of GDP and an IMF decision that slipped to December decide how much '
+            'The money is moving. Debt near 76% of GDP and the talks with the IMF, still without a deal on 15 December 2026, decide how much '
             'Maputo can spend on the war -- and whether it can pay its share of the guard.')})
     if lvl('opposition_unrest') in _LIT or 'post_election_violence' in tw_ids:
         so_what.append({'weight': 0.75, 'actor': 'opposition_unrest', 'bullet': (
