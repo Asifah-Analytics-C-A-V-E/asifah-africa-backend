@@ -1,6 +1,6 @@
 """
 hub_spoke_countries.py -- Asifah Analytics -- Africa backend
-v1.1.0 -- 24 December 2026
+v1.2.0 -- 27 December 2026 (South Africa; v1.1.0 24 December 2026)
 
 China lines for the Africa trackers: what kind of tie each one is, and why it
 matters. hub_spokes.py (shared) does the reading and grading, on articles each
@@ -34,7 +34,37 @@ if 'nigeria' not in hub_spokes._COUNTRY:
     _all_others = hub_spokes._others
     hub_spokes._others = lambda hub, country: [rx for rx in _all_others(hub, country) if rx is not _NIGERIA]
 
+# South Africa: the same rule. "SA" counts in capitals only.
+if 'south_africa' not in hub_spokes._COUNTRY:
+    _SOUTH_AFRICA = re.compile(r"\bsouth africans?\b|\bsouth africa\b|\bpretoria\b|\bramaphosa\b|(?-i:(?<![\w.])SA(?!\w|\.\w))", re.I)
+    hub_spokes._COUNTRY['south_africa'] = _SOUTH_AFRICA
+    _all_others_za = hub_spokes._others
+    hub_spokes._others = lambda hub, country: [rx for rx in _all_others_za(hub, country) if rx is not _SOUTH_AFRICA]
+# Israel as a hub, for South Africa's line: the court case. Gaza is the subject of the case,
+# not a third party to it.
+hub_spokes.HUBS.setdefault('israel', re.compile(hub_spokes._us.WORDS['israel'], re.I))
+hub_spokes.NAMES.setdefault('israel', 'Israel')
+hub_spokes.NAMES.setdefault('south_africa', 'South Africa')
+hub_spokes._ALLIES.setdefault(('israel', 'south_africa'), ('gaza', 'us'))
+hub_spokes._HUB_T.setdefault('israel', {'friction': [re.compile(
+    r"\bgenocide (?:case|trial|charges?|claims?|lawsuit)\b|\bicj\b|\b(?:world|international) court\b|\bpersona non grata\b|\bexpel\w*|\brecall\w* (?:its |the )?(?:envoy|ambassador)\b|\bboycott\w*|\barms embargo\b|\bapartheid\b", re.I)]})
+
 LINES = {
+    ('china', 'south_africa'): {
+        'node_class': 'resource_client',
+        'why': ('China is South Africa\u2019s largest trade partner and has charged no tariff on African goods since May 1, 2026. As US trade preferences end, '
+                'more of the fruit, wine and metal can go east.'),
+    },
+    ('russia', 'south_africa'): {
+        'node_class': 'brics_partner',
+        'why': ('Both are in BRICS. Russian, Chinese and Iranian warships drilled off Cape Town in January 2026, and Washington objected. Pretoria says that it '
+                'takes no side in the war in Ukraine.'),
+    },
+    ('israel', 'south_africa'): {
+        'node_class': 'legal_adversary', 'lines': {'pressure': 'The genocide case and the break in relations between South Africa and Israel are in the news.'},
+        'why': ('South Africa accuses Israel of genocide in Gaza at the International Court of Justice, and Israel rejects it. Each sent the other\u2019s envoy home '
+                'in January 2026. A final ruling is years away.'),
+    },
     ('china', 'nigeria'): {
         'node_class': 'resource_client',
         'why': ('China sells Nigeria far more than it buys, lends for its railways and ports, and wants its lithium. Trade was about '

@@ -90,7 +90,7 @@ except ImportError:
 # ONE version string, read by the payload, the debug route and every log line.
 # Three hand-maintained copies is how this file spent weeks reporting v1.0.0
 # in /debug while the payload said v1.0.1.
-MODULE_VERSION = '1.3.1'   # Dec 26 2026: the Nigeria tracker joins. 1.3.0 Dec 6 2026 (b): Ghana tracker joins the rollup (two northern ladders, gold-cedi, China deal watch; shared coast-reached signal). 1.2.9 Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
+MODULE_VERSION = '1.3.2'   # Dec 27 2026: the South Africa tracker joins. 1.3.1 Dec 26 2026: the Nigeria tracker joins. 1.3.0 Dec 6 2026 (b): Ghana tracker joins the rollup (two northern ladders, gold-cedi, China deal watch; shared coast-reached signal). 1.2.9 Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
 
 UPSTASH_REDIS_URL   = (os.environ.get('UPSTASH_REDIS_URL')
                        or os.environ.get('UPSTASH_REDIS_REST_URL') or '')
@@ -141,6 +141,9 @@ TRACKER_KEYS = {
     'nigeria':      'rhetoric:nigeria:latest',  # v1.0 Dec 26 2026 -- rests at L3; L4 only for five confirmed
                                             # events, L5 for three (nigeria_hold.py). Boko Haram and ISWAP are separate
                                             # lines. Writes spokes on the Islamic State, US and China wheels.
+    'south_africa': 'rhetoric:south_africa:latest',  # v1.0 Dec 27 2026 -- rests at L2; L3 to L5 only for the
+                                            # events in south_africa_hold.py. Migration is a line of its own. Writes spokes on
+                                            # the US, China, Russia and Israel wheels.
 }
 
 THEATRE_FLAGS = {
@@ -157,6 +160,7 @@ THEATRE_FLAGS = {
     'ghana':        '\U0001F1EC\U0001F1ED',  # GH
     'ethiopia':     '\U0001F1EA\U0001F1F9',  # ET
     'nigeria':      '\U0001F1F3\U0001F1EC',  # NG
+    'south_africa': '\U0001F1FF\U0001F1E6',  # ZA
 }
 
 THEATRE_DISPLAY = {
@@ -173,6 +177,7 @@ THEATRE_DISPLAY = {
     'ghana':        'GHANA',
     'ethiopia':     'ETHIOPIA',
     'nigeria':      'NIGERIA',
+    'south_africa': 'SOUTH AFRICA',
 }
 
 # ── SIGNAL POOL TUNING (v1.1.0 Jul 24 2026) ─────────────────────────────
