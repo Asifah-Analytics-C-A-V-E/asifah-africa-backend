@@ -392,6 +392,7 @@ check('week: the Israel line is lit with a headline', HUBS['israel']['level'] ==
 check('week: Russia is quiet, not lit', HUBS['russia']['level'] == 0, HUBS['russia'])
 check('week: the page sentence', R['executive_summary'].startswith('South Africa is at L2, which means a \u201cwarning\u201d posture, because the trade dispute with the United States goes on'), R['executive_summary'])
 check('week: every lit line has a source', all(r['item'] and r['item']['url'] for r in R['ripple_lines'] if r['lit']), [r['id'] for r in R['ripple_lines'] if r['lit'] and not r['item']])
+check('week: every headline in the signals names its outlet', all(x.get('source') for g in R['top_signals'] for x in g['sources']), [g['short_text'] for g in R['top_signals'] if not all(x.get('source') for x in g['sources'])])
 
 Q = Z.build_result(Z.score_articles([], now=NOW), [], {}, {}, {}, 7, 0)
 check('quiet: L2, nothing lit', Q['theatre_level'] == 2 and not any(r['lit'] for r in Q['ripple_lines']) and max(v['level'] for v in Q['actor_summaries'].values()) == 0)
@@ -459,6 +460,15 @@ X = one(art('Afrikaner group demands referendum on self-determination in South A
 check('separatist talk and a poll: L2 at most', X['theatre_level'] == 2 and X['actor_summaries']['separatism']['level'] == 2, X['actor_summaries']['separatism']['level'])
 for k, m in Z.MEANING.items():
     check('meaning: three scales for ' + k, set(m) == {'south_africa', 'region', 'world'})
+import africa_article_gatherer as G  # noqa: E402
+
+# Headlines from the live news list on Dec 27 2026.
+KEEP = ['South Africa Warns U.S. Against Military Action, Calling It a "Crime of Aggression"', "Cape Town's water resilience needs healthy rivers, catchments", 'Six killed after lightning strikes in South Africa']
+DROP = ['Ebola deaths in DR Congo exceed 7,000 since outbreak declared | Africa News', 'England bowl out South Africa for 247 to take charge', 'Libye : Ouverture de l\u2019a\u00e9roport de Tripoli', "The myth of unanimity: What Ghanaians actually think",
+        'BrahMos May Not Fit Thailand\'s Current Maritime Priorities', "Kenya Ends Ebola Outbreak as Africa CDC Commends Response", 'Atkinson hits fifty as England trail by 14 runs at tea']
+got = [a['title'] for a in G.keep_south_africa([{'title': t, 'description': ''} for t in KEEP + DROP])]
+check('news list: South Africa stories stay, the rest goes', got == KEEP, got)
+check('news list: "africa" alone is not a match', not G.filter_articles_for_country([{'title': 'Kenya Ends Ebola Outbreak as Africa CDC Commends Response'}], 'south_africa') and G.filter_articles_for_country([{'title': 'South Africa votes'}], 'south_africa'))
 page_text = json.dumps([Z.ACTORS, Z.MEANING, Z.RED, Z.WARNINGS, R['so_what'], R['l5_gate'], R['migration'], R['dates']], ensure_ascii=False)
 check('page text: no dashes', not any(x in page_text for x in ('\u2014', '\u2013', ' -- ')))
 

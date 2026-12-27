@@ -321,7 +321,7 @@ def _gather(days):
 # ── Which line a headline belongs to ────────────────────────────────────
 _NOT_NEWS = _c(r"\brugby\b|\bspringboks?\b|\bproteas\b|\bbafana\b|\bbanyana\b|\bcricket\b|\bwickets?\b|\binnings\b|\bt20\b|\bsa20\b|\bodi\b|\bbafta\b|\bcurrie cup\b|\bstormers\b|\bkaizer chiefs\b|\borlando pirates\b|\bamakhosi\b|\bsundowns\b|\bpsl\b|\bafcon\b|\bworld cup\b|\bcomrades marathon\b|"
                r"\bgolf\b|\bpga\b|\bformula (?:1|one)\b|\bf1\b|\bnetball\b|\bfootball\w*|\bsoccer\b|\bboxing day (?:test|sales?)\b|\blotto\b|\bpowerball\b|\bamapiano\b|\btyla\b|\bmiss (?:south africa|sa|universe)\b|\brecipes?\b|\bhoroscope\b|\bbraai\b|\bnetflix\b|\bshowmax\b|\bbig brother\b|\bconcert\b|\balbum\b|\breality (?:show|star)\b|"
-               r"\bweather (?:forecast|warning|service|alert)\b|\bbeaches\b|\bfuel price\w*|\bpetrol price\w*|\bmatric (?:results|pass rate)\b|\bsassa\b|\bstrikers?\b|\bgoalkeeper\b|\btest (?:match|series|squad)\b")
+               r"\bweather (?:forecast|warning|service|alert)\b|\bbeaches\b|\bfuel price\w*|\bpetrol price\w*|\bmatric (?:results|pass rate)\b|\bsassa\b|\bstrikers?\b|\bgoalkeeper\b|\btest (?:match|series|squad|rebound)\b|\bbowl(?:s|ed)? (?:out|first)\b|\btrail by \d+ runs\b|\bcenturion\b|\bsprinter\b|\bathletics\b|\bolympi\w+")
 _GNU = _c(r"\bgnu\b|\bgovernment of national unity\b|\bunity government\b|\bcoalition\b|\b(?:early|snap) (?:national |general )?elections?\b|\bdissol\w+\b.{0,30}\b(?:parliament|national assembly|gnu)\b|\b(?:parliament|national assembly)\b.{0,20}\bdissol\w+|\bhill-?lewis\b|"
           r"\bda\b.{0,40}\b(?:anc|ramaphosa|cabinet|ministers?)\b|\b(?:anc|ramaphosa)\b.{0,40}\b(?:da|democratic alliance)\b|\bcabinet reshuffle\b")
 _PRES = _c(r"\bphala phala\b|\bimpeach\w*|\bsection 89\b|\bno-?\s?confidence\b|\b(?:anc|ramaphosa|mashatile|motsepe|mbalula|ramokgopa|president)\b.{0,60}\b(?:succession|succeed|successor|elective conference|national conference|leadership (?:race|contest|battle|bid)|step(?:s|ped)? down|resign\w*|recall\w*|third term|presidential (?:bid|race|ambition\w*))\b|"
@@ -603,7 +603,8 @@ def _signals(level, H, A, hubs, warn):
         if isinstance(p, dict) and int(p.get('level') or 0) >= 2:
             calm = p.get('lean') in ('support', 'talks')
             add(int(p['level']), 'actor_signal', ACTORS[aid]['icon'], '%s South Africa: %s' % (FLAG, p.get('plain') or '%s is in the news here.' % ACTORS[aid]['name']),
-                str(p.get('top_signal') or ''), 8 if aid == 'us' else 6, 'diplomatic' if aid == 'us' and calm else AXIS[aid], MEANING[aid]['south_africa'], p.get('evidence') or [])
+                str(p.get('top_signal') or ''), 8 if aid == 'us' else 6, 'diplomatic' if aid == 'us' and calm else AXIS[aid], MEANING[aid]['south_africa'],
+                [dict(e, source=e.get('source') or e.get('outlet') or '') for e in p.get('evidence') or []])          # the page prints the outlet beside each headline
     sigs.sort(key=lambda s: (-s['priority'], -s['level']))
     return sigs[:10]
 
