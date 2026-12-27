@@ -975,9 +975,19 @@ def _article_recency_weight(article, days):
 
 import pressure_index  # Dec 23 2026: shared Pressure Index rules
 from headline_sources import news_items, news_only  # Dec 24 2026: headline lists show news outlets only
+import news_list  # Dec 27 2026: the outlet's name in place of a search address
 
 # The headline lists of a country read.
 HEADLINE_LISTS = ('top_articles', 'pressure_only_signals')
+
+
+def _public_read(read):
+    """What a page gets: news outlets only, each with its name. The saved read and its score do not change."""
+    out = news_only(read, HEADLINE_LISTS)
+    if isinstance(out, dict):
+        out = dict(out, **{k: news_list.with_outlets(out[k]) for k in HEADLINE_LISTS if isinstance(out.get(k), list)})
+    return out
+
 
 # Extra words that mark an English article as about a country (capitals,
 # demonyms, common short names). The country name and id are always included.
@@ -2482,7 +2492,7 @@ def api_africa_threat(country):
             cached['force_refused'] = force_refused
             # v1.5.5: a stale read is NOT rescanned here -- the refresh loop
             # does that twice a day. The card shows the read's date.
-            return jsonify(news_only(cached, HEADLINE_LISTS))
+            return jsonify(_public_read(cached))
 
         placeholder = _awaiting_placeholder(country)
         placeholder['days'] = days
@@ -2504,7 +2514,7 @@ def api_africa_threat(country):
         result['days'] = days
         result['force_refused'] = False
         result['stale'] = False
-        return jsonify(news_only(result, HEADLINE_LISTS))
+        return jsonify(_public_read(result))
     except Exception as e:
         print(f'[Africa Threat] {country} error: {str(e)[:200]}')
         return jsonify({'success': False, 'error': str(e)[:200], 'days': days,
@@ -2610,7 +2620,7 @@ def _dashboard_card(cached):
     card['top_articles'] = [{
         'title':     str(a.get('title') or '')[:300],
         'url':       str(a.get('url') or a.get('link') or ''),
-        'source':    _regional_source_name(a),
+        'source':    news_list.outlet_of(a),
         'published': str(a.get('published') or ''),
     } for a in news_items(cached.get('top_articles') or [])[:10] if isinstance(a, dict)]
     return card

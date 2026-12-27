@@ -81,6 +81,7 @@ from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 
 import requests
+import news_list
 from headline_sources import is_social_item, news_items
 
 
@@ -495,7 +496,8 @@ def _clean_buckets(payload):
         arts = [a for a in (bucket or {}).get('articles') or [] if isinstance(a, dict)
                 and not _open_search_post(a.get('source'), a.get('source_type'))]
         if name != 'socials':
-            arts = news_items(arts)
+            arts = news_list.keep(news_items(arts), payload.get('country'))
+        arts = news_list.with_outlets(arts)
         buckets[name] = dict(bucket or {}, articles=arts, count=len(arts))
     return dict(payload, buckets=buckets, article_count=sum(b['count'] for b in buckets.values()))
 
@@ -984,6 +986,7 @@ def run_gather(force=False):
         combined = discard_old_articles(combined)
         if country_id == 'south_africa':
             combined = keep_south_africa(combined)
+        combined = news_list.keep(combined, country_id)   # before the cap, so the list stays full
         combined = sort_articles_by_date(combined)
         combined = combined[:MAX_ARTICLES_PER_COUNTRY]
 
