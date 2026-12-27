@@ -57,6 +57,10 @@ import threading
 from datetime import datetime, timezone, timedelta, date
 
 import requests
+try:
+    import direct_feeds                 # Dec 27 2026: outlets' own feeds, read only when Google refuses a search
+except Exception:
+    direct_feeds = None
 
 try:
     import feedparser
@@ -1373,6 +1377,8 @@ def _gather(days):
                 social.append(_apply_voice(m))
         except Exception as e:
             print('%s Bluesky lane failed (non-fatal): %s' % (LOG, str(e)[:100]))
+    if direct_feeds:
+        rss += [_apply_voice(a) for a in direct_feeds.fill(SLUG, rss + gdelt + newsapi + brave, days)]
     return rss, gdelt, newsapi, brave, social
 
 

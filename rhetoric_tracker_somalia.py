@@ -106,6 +106,10 @@ import json
 import threading
 import time
 import requests
+try:
+    import direct_feeds                 # Dec 27 2026: outlets' own feeds, read only when Google refuses a search
+except Exception:
+    direct_feeds = None
 from datetime import datetime, timezone, timedelta
 from flask import jsonify, request
 
@@ -955,6 +959,8 @@ def fetch_rhetoric_articles(days=3):
         except Exception as e:
             print(f"[Somalia Rhetoric] Bluesky error: {str(e)[:80]}")
 
+    if direct_feeds:
+        articles += direct_feeds.fill('somalia', articles, days)
     # ── Dedup by URL (GDELT and Google News RSS surface the same stories;
     #    duplicates would double-count in the classifier and inflate levels).
     #    First occurrence wins; empty URLs are never treated as duplicates. ──

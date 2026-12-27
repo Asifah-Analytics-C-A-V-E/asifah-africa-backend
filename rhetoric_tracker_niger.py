@@ -84,6 +84,10 @@ import traceback
 from datetime import datetime, timezone, timedelta
 
 import requests
+try:
+    import direct_feeds                 # Dec 27 2026: outlets' own feeds, read only when Google refuses a search
+except Exception:
+    direct_feeds = None
 
 try:
     import feedparser
@@ -1392,6 +1396,8 @@ def _gather(days):
     gdelt = fetch_all_gdelt(days)
     newsapi = fetch_newsapi(days)
     brave = fetch_brave(len(gdelt), len(newsapi))
+    if direct_feeds:
+        rss += direct_feeds.fill('niger', rss + gdelt + newsapi + brave, days)
     return rss, gdelt, newsapi, brave
 
 
