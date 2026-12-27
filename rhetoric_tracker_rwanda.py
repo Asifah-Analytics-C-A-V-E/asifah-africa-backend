@@ -1186,7 +1186,7 @@ def _score_actor(articles):
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
             if not tracker_discipline.not_an_attack(a):
-                tw_seen.setdefault((tw_id, sev), set()).add(str(a.get('source', '?')).lower())
+                tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     ranked = sorted(articles, key=lambda a: (a.get('voice') != 'kigali_aligned', a.get('feed_weight', 1.0)),
                     reverse=True)
     return {
@@ -1378,7 +1378,7 @@ def _prose(theatre_level, home, actor_summaries, tripwires, export, wheel):
                      'category': 'tripwire', 'pressure_type': TRIPWIRE_AXIS.get(tid, 'diplomatic'),
                      'theatre': 'rwanda', 'icon': '🚨', 'color': SIG_COLOR[lv],
                      'short_text': '%s Rwanda red line: %s' % (FLAG, tid.replace('_', ' ')),
-                     'long_text': (TRIPWIRES.get(tid) or {}).get('note', '')})
+                     'long_text': (TRIPWIRES.get(tid) or {}).get('note', ''), 'news': t.get('news')})
     if home['level'] >= 3:
         sigs.append({'level': home['level'], 'type': 'front', 'priority': 9, 'category': 'kinetic_front',
                      'pressure_type': 'kinetic', 'standing': False, 'front': 'home_soil', 'theatre': 'rwanda',

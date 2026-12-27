@@ -1248,7 +1248,7 @@ def _score_actor(articles):
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
             if not tracker_discipline.not_an_attack(a):
-                tw_seen.setdefault((tw_id, sev), set()).add(str(a.get('source', '?')).lower())
+                tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     scored = [a for a in articles if not _is_voice_of(a)]
     ranked = sorted(scored, key=lambda a: (not a.get('voice'), a.get('feed_weight', 1.0)), reverse=True)
     n = len(scored)
@@ -1436,7 +1436,7 @@ def _prose(theatre_level, fronts, sieges, coast, axis, junta, actor_summaries, t
         sigs.append(_sig(lv, 10, 'tripwire', (TRIPWIRES.get(tid) or {}).get('l5_axis') or 'kinetic', '\U0001F6A8',
                          'Burkina Faso red line: %s' % tid.replace('_', ' '),
                          t.get('note') or (TRIPWIRES.get(tid) or {}).get('note', ''), type='tripwire',
-                         severity=t.get('severity')))
+                         severity=t.get('severity'), news=t.get('news')))
     for fid, f in fronts.items():
         if f['level'] >= 3:
             new = not f.get('standing') or f['level'] >= 5

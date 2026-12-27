@@ -30,7 +30,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
-__version__ = '1.3.0'   # Dec 27 2026: the country named only as where attackers fled, hid or came from reads L2 at most (crossed_border()). Was 1.2.0:   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
+__version__ = '1.4.0'   # Dec 27 2026 (b): each red line keeps one story, for display only (saw_tripwire()). Was 1.3.0:   # Dec 27 2026: the country named only as where attackers fled, hid or came from reads L2 at most (crossed_border()). Was 1.2.0:   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
     'rt': 'voice_of_russia', 'rt france': 'voice_of_russia', 'rt en français': 'voice_of_russia',
@@ -436,13 +436,33 @@ def fighting_rungs(rated, home=None, places=()):
 _COUP = re.compile(r'coup|mutin|regime', re.I)
 
 
+def saw_tripwire(seen, tid, sev, article, in_title):
+    """Note one outlet's story for a red line (Dec 27 2026). in_title: the headline itself names it."""
+    outlets, name = seen.setdefault((tid, sev), {}), str(article.get('source', '?')).lower()
+    if name not in outlets or (in_title and not outlets[name][0]):
+        outlets[name] = (bool(in_title), article)
+
+
+def _best_story(outlets):
+    """How many outlets, and one headline that names the red line itself (in English if one is). For display only."""
+    if not isinstance(outlets, dict) or not outlets:
+        return None
+    named = [a for in_title, a in outlets.values() if in_title and a.get('title')]
+    a = max(named, key=lambda x: x.get('language', 'en') == 'en') if named else {}
+    # 'said' and 'paper', not 'title' and 'source': level_reasons.py picks up every saved title.
+    return {'said': a.get('title', ''), 'paper': a.get('source', ''), 'outlets': len(outlets)}
+
+
 def confirmed_tripwires(seen):
-    """seen: {(id, severity): {outlets}} -> the red lines, each with its outlets.
+    """seen: {(id, severity): outlets} -> the red lines, each with its outlets and one story.
     With too few outlets a red line is APPROACHING (L2), not BREACHED."""
     out = []
     for (tid, sev), outlets in seen.items():
         need = 3 if _COUP.search(tid) else 2
         rec = {'id': tid, 'severity': sev, 'outlets': len(outlets)}
+        story = _best_story(outlets)
+        if story:
+            rec['news'] = story
         if sev in ('high', 'surge') and len(outlets) < need:
             rec.update(severity='elevated', held_for_outlets=need)
         out.append(rec)
