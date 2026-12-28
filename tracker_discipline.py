@@ -262,6 +262,31 @@ def not_an_attack(article):
     return bool(_CIVIL.search(t)) and not _ARMED.search(t) and not _SHOT_DOWN.search(t)
 
 
+# Militants who burn buses, trucks or homes attack, also when the headline counts no dead: L3, as any attack. Before, the
+# word lists knew "attack" and "killed" but not "set on fire by jihadists" (Dec 28 2026).
+_FIGHTERS = (r"(?:(?:suspected |alleged |armed )?(?:militants?|jihad\w*|djihad\w*|rebels?|rebelles?|insurgents?|terrorist\w*|terroristes?|gunm[ae]n|bandits?|islamists?|extremists?)|armed (?:men|groups?|gangs?)|hommes arm[ée]s|"
+             r"groupes? arm[ée]s?|jnim|gsim|m23|frn|adf|codeco|al-?shabaab|al-?qaeda|al-?qaida|militias?|milices?|boko haram|iswap|islamic state|[ée]tat islamique)")
+_PROPERTY = (r"(?:bus(?:es)?|cars?|trucks?|lorr(?:y|ies)|vehicles?|tankers?|convoys?|villages?|homes?|houses?|market|schools?|church(?:es)?|camions?(?:-citernes?)?|citernes?|v[ée]hicules?|convois?|maisons?|march[ée]s?|[ée]coles?|[ée]glises?|autobus|autocars?)")
+_BURN = (r"(?:burn(?:s|ed|t|ing)?|torch(?:es|ed|ing)?|sets? (?:fire to|ablaze|alight|on fire)|setting fire to|(?:sets?|set) (?:[\w-]+ ){1,3}(?:ablaze|alight|on fire)|"
+         r"incendi(?:é|e|ent|és|ée|ées)|br[ûu]l(?:é|e|ent|és|ée|ées)|destroy(?:s|ed|ing)?|d[ée]trui(?:t|ts|te|tes|sent))")
+_BY_FIGHTERS = re.compile(r"(?<!\w)" + _BURN + r"(?!\w)[^.;:]{0,40}?(?<!\w)(?:by|par|as)\s+(?:(?:mali|the|a|an|des|les|un|une|suspected|alleged|present|al-qaeda-linked)\s+){0,3}" + _FIGHTERS + r"(?!\w)", re.I)
+_FIGHTERS_DO = re.compile(r"(?<!\w)" + _FIGHTERS + r"(?![\w'\u2019]|\s+(?:leaders?|chiefs?|commanders?|" + _PROPERTY + r")(?!\w))(?:(?!(?<!\w)(?:by|par)(?!\w))[^.;:]){0,60}?(?<!\w)" + _BURN + r"(?!\w)", re.I)
+_ARMY_DOES = re.compile(r"(?<!\w)(?:army|arm[ée]e|armed forces|troops|soldiers?|soldats?|fama|air ?strikes?|strikes?|frappes?|drones?|africa corps|wagner|police)(?!\w)", re.I)
+_MAY_BURN = re.compile(r"(?<!\w)(?:threat\w*|warn\w*|menac\w*|could|would|may|might|fears?|vow\w*|accus\w*|den(?:y|ies|ied)|trial|court|jail\w*|sentenc\w*|convict\w*|proc[èe]s|jug[ée]s?)(?!\w)", re.I)
+
+
+def burned_by_fighters(title):
+    """An armed group burned vehicles, homes or a village."""
+    if _MAY_BURN.search(title) or _LOOKING_BACK.search(title):
+        return False
+    if not re.search(r"(?<!\w)" + _PROPERTY + r"(?!\w)", title, re.I):
+        return False
+    if _BY_FIGHTERS.search(title):
+        return True
+    m = _FIGHTERS_DO.search(title)
+    return bool(m) and not _ARMY_DOES.search(title[:m.end()]) and not re.search(r"(?i)(?<!\w)(?:by|par|after|apr[èe]s|in)\s+(?:\w+\s+){0,2}(?:army|arm[ée]e|troops|soldiers?|air ?strikes?|strikes?|frappes?|drones?)", title[m.end():])
+
+
 _SHOT_DOWN = re.compile(r"(?<!\w)(?:shot down|shoots? down|downed by|abattu\w*|abatid\w*)(?!\w)", re.I)
 _COMMON = {'mali', 'niger', 'burkina', 'faso', 'congo', 'ghana', 'rwanda', 'sudan', 'somalia', 'mozambique', 'ivory', 'coast', 'cote',
            'ivoire', 'africa', 'afrique', 'russia', 'russie', 'ukraine', 'france', 'china', 'chine', 'army', 'rebels', 'says', 'with',
@@ -432,8 +457,9 @@ def crossed_border(article, home, places=()):
 
 
 def fighting_rungs(rated, home=None, places=()):
-    """[(rung, outlet, article)] with three corrections, before the two-outlet rule.
-    1. A story that is not about fighting reads L1.
+    """[(rung, outlet, article)] with corrections, before the two-outlet rule.
+    1. A story that is not about fighting reads L1. Armed men who burn buses, trucks
+       or homes read L3, as any attack.
     2. An attack in a neighboring country reads L1 (happened_elsewhere). When the
        country is named only as where the attackers fled, hid or came from, the
        story reads L2 (crossed_border): armed men on its soil, not an attack in it.
@@ -444,6 +470,8 @@ def fighting_rungs(rated, home=None, places=()):
     def rung(r, a):
         if r >= 2 and not_an_attack(a):
             return 1
+        if r < 3 and burned_by_fighters(_title(a)) and not _HISTORICAL_YEAR.search(_title(a)):
+            r = 3
         if r >= 3 and home:
             where = _place(a, home, places)
             if where == 'elsewhere':

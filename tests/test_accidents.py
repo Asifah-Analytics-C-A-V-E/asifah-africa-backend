@@ -93,12 +93,63 @@ Ceasefire collapses in Mali, 20 killed
 Collapse of ceasefire in Mali leaves 20 killed
 Mali : incendie d'un village par l'armée, 12 morts""".split('\n')
 
-print('Mali, two outlets each')
+# Headlines from the news, word for word (2021 to 2026).
+REAL_ACCIDENT = """Over 40 people killed in Mali mine collapse
+The collapse of a gold mine has killed 42 people and injured several others in Mali
+Gold mine accident kills at least 48 in Mali, local sources
+More than 70 dead in artisanal mine collapse in Mali
+70 killed in Mali gold mine collapse
+Landslide kills several artisanal gold miners in southern Mali
+Mali : 18 morts et 22 blessés dans l'incendie d'un car à Fana
+Congo-Kinshasa: Au moins 41 morts dans un naufrage sur le lac Tanganyika
+Congo-Kinshasa: Le naufrage d'une pirogue sur le lac Tanganyika fait au moins trente morts
+Au moins 143 morts dans l'incendie d'une embarcation en RDC
+At least 12 dead and dozens missing after a vessel capsizes in DRC
+RDC : au moins 22 morts dans un incendie lors d'un mariage à Kinshasa
+Le bilan de l'incendie dans l'est de la RDC monte à 26 écoliers tués""".split('\n')
+REAL_ATTACK = """Mali: des bus de transport à destination de Bamako incendiés par des jihadistes
+Mali: buses bound for Bamako set on fire by jihadists
+Armed group linked to al-Qaida sets fuel trucks ablaze as it blockades imports to Mali
+Dozens of vehicles burnt as Mali jihadists enforce blockade
+Mali: Armed Islamist Group Executes Truck Drivers
+Mali: Les jihadistes détruisent des dizaines de camions-citernes et réaffirment leur blocus à Kayes
+Mali: des dizaines de camions de carburant détruits dans une attaque de jihadistes présumés
+Mali: Les jihadistes attaquent des cars et des infrastructures électriques, l'armée poursuit ses opérations
+Militants ambush fruit trucks on the road to Bamako as a blockade of Mali's capital persists
+Passenger bus hits a roadside bomb in central Mali; 6 dead
+Mali: At least 11 people dead in bus blast
+Mali : une dizaine de passagers d'un car civil tués par un engin explosif
+Mali: au moins 30 personnes tuées dans une attaque terroriste ciblant un bus
+Militants kill at least 31 people in attack on bus taking people to market in Mali""".split('\n')
 
+print('Real headlines')
+for t in REAL_ACCIDENT:
+    check('no attack: ' + t, T.not_an_attack({'title': t}))
+for t in REAL_ATTACK:
+    check('never set aside: ' + t, not T.not_an_attack({'title': t}))
 
 def level(t):
     arts = [{'title': t, 'source': s, 'description': ''} for s in ('AFP', 'RFI')]
     return M.front_ladder(arts, lambda x: M._rung(M.FRONT_LADDER_RX['north'], x), cap=4)['level']
+
+
+for t in REAL_ATTACK:
+    if 'Executes' in t:
+        continue                    # a report on older killings
+    check('it counts as an attack: ' + t, level(t) >= 3, level(t))
+for t in ('Jihadists threaten to burn buses on road to Bamako, Mali', 'Mali: bus burned out after engine fault', 'Rebels deny they burned trucks in Mali', 'Mali jihadists release bus drivers',
+          'Malian army destroys vehicles of terrorists near Kidal', 'Mali: terrorist vehicles destroyed by army near Kidal', 'Malian army says it destroyed three armed vehicles near Tinzaouatène'):
+    check('no attack yet: ' + t, level(t) <= 2, level(t))
+one = M.front_ladder([{'title': 'Mali: buses bound for Bamako set on fire by jihadists', 'source': 'AFP', 'description': ''}], lambda x: M._rung(M.FRONT_LADDER_RX['north'], x))
+check('one outlet alone stays at L2', one['level'] == 2, one)
+
+for t in ('Mali: des bus incendiés par des jihadistes présumés', 'Village burned by militia in Ituri', 'M23 rebels burn homes in Rutshuru', 'CODECO torches 40 houses in Ituri', 'Bandits burn vehicles on Kaduna road',
+          'Jihadists burn army vehicles near Niono', 'JNIM burns trucks on Kayes road'):
+    check('burned by fighters: ' + t, T.burned_by_fighters(t))
+for t in ("Rebel leader's car burns in Bangui", 'Galamsey: Army burns excavators', "Terrorists' trucks burned after army ambush", 'Terrorist vehicles burned in army drone strike', 'Jihadists on trial over burned church'):
+    check('not burned by fighters: ' + t, not T.burned_by_fighters(t))
+
+print('\nMali, two outlets each')
 
 
 for t in ACCIDENT:
