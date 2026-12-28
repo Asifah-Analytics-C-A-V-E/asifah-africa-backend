@@ -228,8 +228,10 @@ def _title(a):
 
 # Dec 28 2026: "18 killed in Mali bus fire" (Fana, December 22) held Mali at L4. An accident with a death toll is no
 # attack, also when the victims are soldiers. Someone who burns, shoots or bombs makes it one: militants do burn buses.
+_VEHICLE = r"(?:bus(?:es)?|minibus|coach|trucks?|lorry|lorries|cars?|vans?|tankers?|trains?|vehicles?|taxis?|motorcycles?|autocars?|autobus|camions?(?:-citernes?)?|voitures?|v[ée]hicules?|motos?)"
 _ACCIDENT = re.compile(
-    r"(?<!\w)(?:accident\w*|collisions?|collid\w*|overturn\w*|(?:bus|car|truck|vehicle|market|house|home|school|hospital|hotel|shop|building|boat|ferry|train|warehouse|factory|depot|prison|camp|dormitory|night ?club|tanker|kitchen|forest|bush) fires?|"
+    r"(?<!\w)(?:accident\w*|collisions?|collid\w*|overturn\w*|" + _VEHICLE + r" (?:strikes?|struck|hits?|crash\w* into|slams? into|plows? into|percute|percut[ée]|heurte|heurt[ée]|a percut[ée]|a heurt[ée]) (?:(?:an?|the|two|parked|another|un|une|deux|le|la) )*(?:" + _VEHICLE + r"|trees?|walls?|bridges?|poles?|pedestrians?|arbres?|murs?|ponts?|pi[ée]tons?)(?!\w)|"
+    r"(?:bus|car|truck|vehicle|market|house|home|school|hospital|hotel|shop|building|boat|ferry|train|warehouse|factory|depot|prison|camp|dormitory|night ?club|tanker|kitchen|forest|bush) fires?|"
     r"fires? (?:at|in|aboard|hits?|kills?|guts?|engulfs?|destroys?|sweeps?|razes?|breaks? out|broke out|outbreak)|(?:catch(?:es)?|caught|on) fire|(?:in|into) flames|blaze|inferno|short.?circuits?|gas (?:leak|cylinder|bottle|explosion)|"
     r"(?:mines?|pit|building|bridge|shaft|quarry|house|home|school|church|mosque|hotel|roof|wall|tunnel|well|dam)\W+(?:\w+\W+)?collaps\w*|collaps\w* of (?:an? |the )?(?:\w+ )?(?:mines?|pit|building|bridge|shaft|quarry|wall|house|school|church|mosque|hotel|roof|tunnel|well|dam)|cave.?in|landslides?|mudslides?|capsiz\w*|shipwreck\w*|(?:boat|ferry|canoe) (?:sinks?|sank|accident|disaster)|drown\w*|"
     r"stampedes?|crush(?:ed)? at|heat ?waves?|lightning|floods?|flooding|(?:rain|sand|thunder|wind|tropical |heavy )storms?|storms? (?:kills?|hits?|batters?|destroys?)|cyclones?|earthquakes?|poisoning|"

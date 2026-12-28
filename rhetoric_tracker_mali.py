@@ -88,7 +88,7 @@ try:
 except ImportError:
     BLUESKY_AVAILABLE = False
 
-MODULE_VERSION = '2.0.1'   # Dec 24 2026: searches ask for attacks and strikes; attacks with no named front count | 2.0.0 Dec 6 2026: rebuilt on the coastal frame (recency, outlet cap, two-outlet rule, L5 from three fronts, voice-of, ripples, explicit russia/china/aq/isis/turkey spokes; trajectory kept)
+MODULE_VERSION = '2.1.0'   # Dec 28 2026: rests at L3 while the war goes on (war_floor.py) | 2.0.1 Dec 24 2026: searches ask for attacks and strikes; attacks with no named front count | 2.0.0 Dec 6 2026: rebuilt on the coastal frame (recency, outlet cap, two-outlet rule, L5 from three fronts, voice-of, ripples, explicit russia/china/aq/isis/turkey spokes; trajectory kept)
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -1715,15 +1715,32 @@ def scan_mali_rhetoric(force=False, days=7):
     # trackers (spokes, fingerprint): volume reaches L2; L3 needs changing
     # rhetoric or converging threads; L4+ needs two kinds of support. The
     # raw level stays in result['level_gate'].
+    # Dec 28 2026, the site owner's rule: Mali rests at L3 while its war goes on. A confirmed
+    # attack still sets L4. L2 needs a peace and then 30 days with no confirmed attack (war_floor.py).
+    _floor, _floor_reason = 3, 'the war between the army and armed groups, which began in 2012, goes on'
+    try:
+        import war_floor
+        import confirmed_act
+        _floor, _floor_reason, result['war_floor'] = war_floor.rest(
+            'mali', S['gated'], _redis_get, lambda k, v, ttl: _redis_set(k, v, ttl_hours=ttl / 3600.0),
+            raw=S['kinetic_level'], act=confirmed_act.find(S['gated'], 'mali'), loud=S['kinetic_level'] >= 3)
+    except Exception as _wf_err:
+        print('%s war floor check skipped, L3 holds: %s' % (LOG, str(_wf_err)[:80]))
     try:
         import level_gate
-        result = level_gate.apply(result, 'mali',
+        result = level_gate.apply(result, 'mali', floor=_floor, floor_reason=_floor_reason,
                                   ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()}, articles=articles)
+        _kept = (result.get('war_floor') or {}).get('attack')
+        if _kept and result.get('theatre_level') == 4 and (result.get('level_gate') or {}).get('floor_applied'):
+            result['level_act'] = {'at': 4, 'say': 'Two or more outlets reported the same attack on %s.' % war_floor._day(datetime.fromisoformat(_kept['published'])), 'item': _kept}
         # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
         import threat_pairs
         result = threat_pairs.apply(result, 'mali', articles, ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
         theatre_level = result.get('theatre_level', theatre_level)
         S['theatre_level'] = theatre_level
+        # The summary was written before the shared rule and the war rule. It must name the level that the page shows.
+        result['executive_summary'] = re.sub(r'^Mali reads L\d \([^)]*\)\.', 'Mali reads L%d (%s).' % (
+            theatre_level, PLATFORM_LABELS.get(theatre_level, '')), result.get('executive_summary') or '')
     except Exception as _lg_err:
         print('%s level gate skipped: %s' % (LOG, str(_lg_err)[:80]))
     save_cache(result)

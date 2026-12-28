@@ -201,12 +201,18 @@ Mali: incendie d'un marché après une frappe de l'armée
 Mali : l'aviation cible un dépôt de carburant en flammes
 Nigerian air force hits village, building collapse kills nine
 Depot hit by army aircraft in Mali, fire kills four
-Army pounds rebel town in Congo, houses in flames""".split('\n')
+Army pounds rebel town in Congo, houses in flames
+Jihadists' truck hits bus in Mali, 14 dead in attack
+Drone strikes truck on Kayes road, 14 dead
+Bus hits landmine in Mali, 14 dead""".split('\n')
 MORE_ACCIDENTS = """Lightning strikes church in Rwanda, 14 dead
 Lightning strike kills 10 at refugee camp, fire breaks out
 Army truck hits bus in Mali, accident kills nine
 Truck strikes bus in Mali, accident kills 18
 Teachers strike after school collapse in Nigeria
+Bus strikes truck on Kayes road, 14 dead
+Truck hits parked bus near Segou, nine killed
+Mali : un bus percute un camion sur la route de Kayes, 14 morts
 Mali strikes deal after fuel depot fire
 Storm hits Niger, building collapse kills four
 Mali army helicopter hits power line, accident kills six
