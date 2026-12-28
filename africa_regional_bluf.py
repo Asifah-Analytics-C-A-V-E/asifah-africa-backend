@@ -390,7 +390,7 @@ STANDING_WARS = {
 # read as if the war had just begun.
 STANDING_WAR_LINE = {'sudan': 'The war between the army and the RSF, which began in April 2023, goes on.'}
 # At war, and resting at L3 when no new attack is confirmed (war_floor.py, RESTS).
-RESTING_WARS = {'mali': 'war between the army and armed groups since 2012'}
+RESTING_WARS = ('mali', 'burkina_faso', 'niger', 'drc', 'mozambique', 'somalia')
 STANDING_WAR_STATE = {
     0: 'war continuing: no reporting reached the scanners (unread, not calm)',
     1: 'war continuing: background coverage only',
@@ -1044,6 +1044,9 @@ def _level_reason(theatre, data):
         if why and war and lvl >= 1:
             why['reason'] = (war + ' ' + why['reason']).strip()
             why['text'] = ' '.join(x for x in (why['lead'], why['reason'], why['source']) if x)
+        if held and theatre in RESTING_WARS:    # at rest, the week's top story did not set the level
+            import war_floor
+            why = war_floor.on_reason(why, _safe_dict(data.get('raw')), lvl)
     except Exception as e:
         print('[Africa BLUF] level reasons unavailable: %s' % str(e)[:120])
         why = None
