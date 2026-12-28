@@ -77,6 +77,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import os
 import re
+import army_toll
 import tracker_discipline
 import json
 import time
@@ -1290,7 +1291,12 @@ UNASKED_QUESTION = 'The Washington and Doha deals are the headline. The unasked 
 
 
 def ladder_rung(text):
-    """The worst rung a single article reports (platform scale, 1-5)."""
+    """The worst rung a single article reports (platform scale, 1-5). Militants whom the army
+    killed are no attack on the country (army_toll.py, Dec 28 2026)."""
+    return army_toll.reread(_rung_of(text), text, _rung_of)
+
+
+def _rung_of(text):
     body = _norm(text)
     for lv, rxs in _LADDER_RX:
         if any(rx.search(body) for rx in rxs):
