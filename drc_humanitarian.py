@@ -21,11 +21,14 @@ DISPLACEMENT (millions inside, ~1.3M refugees in the region). The third is
 HUNGER, the largest IPC caseload in the world. The sensor reports all three;
 the reading belongs to the analyst layer.
 
-The Ebola figures are a DATED static reading from WHO Disease Outbreak News:
-WHO publishes no machine-readable count. The card shows the date in every
-render, and data_as_of says when it was last updated by hand.
+v1.1.0 (Dec 28 2026): the Ebola figures are read LIVE from WHO Disease
+Outbreak News (the JSON behind the DON pages), newest DR Congo Ebola item,
+with WHO's own "as of" date and a link. Confirmed cases only (WHO's count).
+A failed read keeps the last stored WHO figure; the typed DON630 reading
+(17 Nov) shows only when nothing has ever been stored.
 
 DATA SOURCES:
+  * Live   - WHO Disease Outbreak News (Ebola confirmed cases and deaths, dated).
   * Live   - IOM DTM API v3 (DRC rounds; overrides the static IDP figure when one lands).
   * Live   - ReliefWeb API (latest reports, including Ebola situation reports).
   * Static - attributed baseline so the card ALWAYS renders.
@@ -40,6 +43,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
 import os
+import re
 import json
 import threading
 from datetime import datetime, timezone
@@ -69,7 +73,7 @@ import reliefweb_v2
 CACHE_KEY = 'africa:humanitarian:%s' % COUNTRY_SLUG
 CACHE_TTL = 12 * 3600   # 12 hours
 
-MODULE_VERSION = '1.0.0'
+MODULE_VERSION = '1.1.0'
 
 _hum_lock = threading.Lock()
 
@@ -325,12 +329,173 @@ def fetch_reliefweb_drc(limit=8):
 
 
 # ------------------------------------------------------------------
+# LIVE SOURCE 3 - WHO Disease Outbreak News (Ebola count)   v1.1.0
+# ------------------------------------------------------------------
+# Dec 28 2026: the Ebola dial showed WHO's 17 Nov count as a typed-in reading
+# for six weeks while the outbreak passed 14,000 confirmed cases. WHO's
+# Disease Outbreak News items are served as JSON (the same items the DON web
+# pages show), and each DR Congo Ebola item opens with one sentence:
+#     "As of 23 September 2026, the Democratic Republic of the Congo has
+#      reported 7890 confirmed cases, including 3799 deaths"
+# We read the newest such item twice a day (the 12h card cache) and show its
+# figures with WHO's own "as of" date and a link to the item. WHO counts
+# CONFIRMED cases; suspected and probable cases are not in this number, and
+# the card says so. When the read fails or finds nothing, the last stored WHO
+# figure stays (with its date); with nothing stored, the typed baseline.
+WHO_DON_API   = 'https://www.who.int/api/news/diseaseoutbreaknews'
+WHO_DON_ITEM  = 'https://www.who.int/emergencies/disease-outbreak-news/item/%s'
+WHO_STORE_KEY = 'africa:drc:who_ebola_latest'
+WHO_STORE_TTL = 120 * 86400        # kept long: it is the fallback, not a cache
+WHO_HEADERS   = {'User-Agent': 'Mozilla/5.0 (compatible; AsifahAnalytics/1.0)',
+                 'Accept': 'application/json'}
+CONFIRMED_ONLY_NOTE = 'WHO counts confirmed cases only; suspected and probable cases are not included.'
+
+_WHO_NUM = r'(\d{1,3}(?:[ ,\u00a0\u202f]\d{3})+|\d+)'
+_WHO_COUNT_RX = re.compile(
+    r'As of (\d{1,2} [A-Z][a-z]+ \d{4})[^.]{0,240}?' + _WHO_NUM +
+    r'\s+(?:laboratory[- ])?confirmed\s+(?:Ebola\s+|EVD\s+|BVD\s+)?cases?'
+    r'[^.]{0,60}?(?:including|with|and|of which)\s+' + _WHO_NUM + r'\s+(?:confirmed\s+)?deaths', re.I)
+_TAG_RX = re.compile(r'<[^>]+>')
+
+
+def _who_int(s):
+    return int(re.sub(r'[ ,\u00a0\u202f]', '', s))
+
+
+def _who_text(item):
+    """All text of one DON item, tags stripped, spaces made plain."""
+    parts = [v for v in item.values() if isinstance(v, str)]
+    txt = _TAG_RX.sub(' ', ' '.join(parts))
+    txt = txt.replace('&nbsp;', ' ').replace('&#160;', ' ')
+    return re.sub(r'\s+', ' ', txt)
+
+
+def parse_who_count(text):
+    """(confirmed_cases, deaths, as_of_text) from a DON item's text, or None.
+    Deaths are among the confirmed cases, so deaths >= cases is a misread."""
+    m = _WHO_COUNT_RX.search(text or '')
+    if not m:
+        return None
+    try:
+        cases, deaths = _who_int(m.group(2)), _who_int(m.group(3))
+    except ValueError:
+        return None
+    if not cases or deaths >= cases:
+        return None
+    return cases, deaths, m.group(1)
+
+
+def _is_drc_ebola(item):
+    """A DR Congo (Kinshasa) Ebola item; the Republic of the Congo is another country."""
+    low = (item.get('Title') or item.get('title') or '').lower()
+    drc = ('democratic republic of the congo' in low or 'dr congo' in low
+           or re.search(r'\bdrc\b', low) is not None)
+    return drc and ('ebola' in low or 'bundibugyo' in low)
+
+
+def fetch_who_ebola_drc(top=40):
+    """Newest DR Congo Ebola count from WHO Disease Outbreak News.
+    Returns {'ok': True, ...figures} or {'ok': False, 'error': ...}."""
+    out = {'ok': False, 'source': 'WHO Disease Outbreak News', 'api': WHO_DON_API,
+           'fetched_at': datetime.now(timezone.utc).isoformat()}
+    try:
+        r = requests.get(WHO_DON_API, headers=WHO_HEADERS, timeout=20,
+                         params={'sf_culture': 'en', '$orderby': 'PublicationDateAndTime desc',
+                                 '$top': top})
+        out['http_status'] = r.status_code
+        if r.status_code != 200:
+            out['error'] = 'HTTP %s' % r.status_code
+            return out
+        items = (r.json() or {}).get('value') or []
+        out['items_read'] = len(items)
+        for item in items:
+            if not _is_drc_ebola(item):
+                continue
+            got = parse_who_count(_who_text(item))
+            if not got:
+                continue
+            cases, deaths, as_of_text = got
+            try:
+                as_of = datetime.strptime(as_of_text, '%d %B %Y').strftime('%Y-%m-%d')
+            except ValueError:
+                as_of = as_of_text
+            url_name = item.get('UrlName') or item.get('ItemDefaultUrl') or ''
+            url = (WHO_DON_ITEM % url_name.strip('/')) if url_name and not url_name.startswith('http') else url_name
+            out.update(ok=True, confirmed_cases=cases, deaths=deaths, as_of=as_of,
+                       title=(item.get('Title') or '')[:160],
+                       published=(item.get('PublicationDateAndTime') or item.get('PublicationDate') or '')[:10],
+                       url=url or 'https://www.who.int/emergencies/disease-outbreak-news')
+            return out
+        out['error'] = 'no DR Congo Ebola count in the newest %d items' % len(items)
+    except Exception as e:
+        out['error'] = str(e)[:200]
+    return out
+
+
+def who_ebola_reading():
+    """The figure to show: a fresh WHO read when it works (stored as the new
+    fallback when it is newer), else the last stored read, else None."""
+    fresh = fetch_who_ebola_drc()
+    stored = _redis_get(WHO_STORE_KEY)
+    if fresh.get('ok'):
+        if not stored or str(fresh.get('as_of', '')) >= str(stored.get('as_of', '')):
+            _redis_set(WHO_STORE_KEY, fresh, ttl=WHO_STORE_TTL)
+            return dict(fresh, stale=False)
+        return dict(stored, stale=False, note='WHO read returned an older item than the one stored')
+    if stored:
+        return dict(stored, stale=True, last_error=fresh.get('error'))
+    return {'ok': False, 'error': fresh.get('error'), 'http_status': fresh.get('http_status')}
+
+
+def _apply_who(payload, who):
+    """Put a WHO reading on the card: the two Ebola dials, a dated first line in
+    the Ebola note, and the WHO item first in the sources."""
+    if not who or not who.get('confirmed_cases'):
+        return False
+    src = 'WHO Disease Outbreak News, %s' % (who.get('title') or 'latest item')
+    if who.get('stale'):
+        src += ' (latest WHO figure stored; today\'s read failed)'
+    for stat in payload['headline_stats']:
+        if stat['label'].startswith('Ebola') and 'cases' in stat['label']:
+            stat.update(label='Ebola (Bundibugyo) confirmed cases', value=who['confirmed_cases'],
+                        display='{:,}'.format(who['confirmed_cases']),
+                        source=src + '. ' + CONFIRMED_ONLY_NOTE, as_of=who.get('as_of'))
+        elif stat['label'] == 'Ebola deaths':
+            stat.update(value=who['deaths'], display='{:,}'.format(who['deaths']),
+                        source=src + ' (crude case fatality %.1f%%)' % (100.0 * who['deaths'] / who['confirmed_cases']),
+                        as_of=who.get('as_of'))
+    payload['ebola_note'] = ('WHO, as of %s: %s confirmed cases and %s deaths in the Democratic '
+                             'Republic of the Congo. %s The rest of this note is from WHO DON630 '
+                             '(20 Nov 2026). ' % (_human_date(who.get('as_of')),
+                                                  '{:,}'.format(who['confirmed_cases']),
+                                                  '{:,}'.format(who['deaths']), CONFIRMED_ONLY_NOTE)
+                             + payload['ebola_note'])
+    payload['sources'] = ([{'name': 'WHO Disease Outbreak News: %s (as of %s)' % (
+                               who.get('title') or 'DR Congo Ebola', _human_date(who.get('as_of'))),
+                            'url': who.get('url')}]
+                          + payload['sources'])
+    payload['data_as_of'] = max(str(payload.get('data_as_of') or ''), str(who.get('as_of') or ''))
+    return True
+
+
+def _human_date(iso):
+    try:
+        return datetime.strptime(iso, '%Y-%m-%d').strftime('%-d %b %Y')
+    except (TypeError, ValueError):
+        return iso or 'date not given'
+
+
+# ------------------------------------------------------------------
 # Sensor-voice so_what (the dial named, not diagnosed)
 # ------------------------------------------------------------------
-def _build_so_what(dtm_live, calendar):
-    base = ('A war and an epidemic in the same provinces: 11,613 confirmed Ebola cases and 5,678 '
-            'deaths (WHO, to 17 Nov 2026), most of them in Ituri and North Kivu, where the fighting '
-            'is. More than 5.3 million people are displaced inside the country and about 1.3 million '
+def _build_so_what(dtm_live, calendar, who=None):
+    if who and who.get('confirmed_cases'):
+        ebola = '%s confirmed Ebola cases and %s deaths (WHO, as of %s)' % (
+            '{:,}'.format(who['confirmed_cases']), '{:,}'.format(who['deaths']), _human_date(who.get('as_of')))
+    else:
+        ebola = '11,613 confirmed Ebola cases and 5,678 deaths (WHO, to 17 Nov 2026)'
+    base = ('A war and an epidemic in the same provinces: ' + ebola + ', most of them in Ituri and '
+            'North Kivu, where the fighting is. More than 5.3 million people are displaced inside the country and about 1.3 million '
             'are refugees in the region; 28.8 million face crisis-level hunger.')
     if calendar.get('open_now'):
         base += ' Seasonal windows open this cycle: %s.' % ', '.join(calendar['open_now'])
@@ -364,7 +529,11 @@ def build_drc_humanitarian(force=False):
         payload['reliefweb_reports'] = rw.get('reports', [])
         payload['reliefweb_error'] = rw.get('error')
         payload['seasonal_calendar'] = _calendar_state()
-        payload['so_what'] = _build_so_what(payload['live_dtm'], payload['seasonal_calendar'])
+        who = who_ebola_reading()
+        payload['live_who'] = _apply_who(payload, who)
+        payload['who_detail'] = who
+        payload['so_what'] = _build_so_what(payload['live_dtm'], payload['seasonal_calendar'],
+                                            who if payload['live_who'] else None)
         _redis_set(CACHE_KEY, payload)
         return payload
 
@@ -384,7 +553,8 @@ def register_drc_humanitarian_endpoints(app):
     def debug_drc_humanitarian():
         dtm = fetch_dtm_drc()
         rw = fetch_reliefweb_drc(limit=3)
-        return jsonify({'module': 'drc_humanitarian v%s' % MODULE_VERSION, 'cache_key': CACHE_KEY,
+        who = fetch_who_ebola_drc()
+        return jsonify({'who_live_pull': who, 'who_stored': _redis_get(WHO_STORE_KEY),'module': 'drc_humanitarian v%s' % MODULE_VERSION, 'cache_key': CACHE_KEY,
                         'dtm_api_key_set': bool(DTM_API_KEY), 'dtm_live_pull': dtm,
                         'reliefweb_count': len(rw.get('reports', [])), 'reliefweb_error': rw.get('error'),
                         'redis_wired': bool(UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN),
