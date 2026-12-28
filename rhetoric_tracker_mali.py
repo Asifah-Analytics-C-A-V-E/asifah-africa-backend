@@ -50,6 +50,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import os
 import re
+import army_toll
 import tracker_discipline
 import json
 import time
@@ -945,6 +946,11 @@ def _check_tripwires(text):
 
 
 def _rung(rx_ladder, text):
+    # Dec 28 2026: militants whom the army killed are no attack on the country (army_toll.py)
+    return army_toll.reread(_rung_of(rx_ladder, text), text, lambda t: _rung_of(rx_ladder, t))
+
+
+def _rung_of(rx_ladder, text):
     body = _norm(text)
     for lv, rxs in rx_ladder:
         if any(rx.search(body) for rx in rxs):
