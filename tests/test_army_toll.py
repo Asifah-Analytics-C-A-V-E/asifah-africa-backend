@@ -69,6 +69,23 @@ for c, t, want in (
         ('Burkina Faso', 'Djibo captured by jihadists, 40 militants killed', 5)):
     check(t, level(c, t), want)
 
+# v1.1.0: an arrest or a surrender is no attack. "dozens" alone counted as many dead on these two pages.
+for c, t, want in (
+        ('Niger', 'Niger army arrests dozens of terrorists', 1),
+        ('DR Congo', 'DR Congo army captures dozens of rebels', 1),
+        ('Niger', 'Dozens of Boko Haram fighters surrender to Niger army', 1),
+        ('Niger', 'Niger: des dizaines de terroristes arrêtés', 1),
+        ('Niger', 'Dozens of terrorists arrested after attack in Tillaberi, Niger', 3),
+        ('Niger', 'Dozens of terrorists arrested after attack that killed 12 soldiers in Niger', 4),
+        ('DR Congo', 'Dozens killed, dozens of rebels captured near Uvira', 4),
+        ('DR Congo', 'M23 rebels capture dozens of soldiers in clashes', 4),
+        ('Niger', 'Dozens of soldiers arrested over mutiny in Niger', 4),
+        ('Niger', 'Dozens of militants attack village in Niger', 4),
+        ('Burkina Faso', '15 soldiers and 40 militants killed in Burkina Faso', 4),
+        ('Mozambique', '15 soldiers, 40 insurgents killed in Macomia, Mozambique', 4),
+        ('Mali', 'Mali: 5 soldiers and 40 militants killed', 3)):
+    check(t, level(c, t), want)
+
 for t, want in (('troops kill 60 terrorists in borno', 0), ('60 boko haram fighters killed in army raid in borno', 0), ('boko haram attack in borno kills 60 villagers', 60)):
     check('Nigeria counts victims only: ' + t, NG.toll(t), want)
 

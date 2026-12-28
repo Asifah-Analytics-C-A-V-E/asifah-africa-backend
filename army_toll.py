@@ -1,4 +1,4 @@
-"""When the army kills militants, that is no attack on the country (v1.0.0, Dec 28 2026).
+"""When the army kills militants, that is no attack on the country (v1.1.0, Dec 28 2026).
 
 "Niger army kills 40 militants" read L4 on two outlets, the same as "Militants kill 40 villagers":
 the word lists saw "kills 40" and did not ask who died. Dead militants show that the war goes on.
@@ -10,7 +10,10 @@ the dead fighters out of a text and leaves the rest, so other victims in the sam
 words gave L4 (reread), so it can lower a reading and never raise one.
 
 It keeps the level when the text doubts the army's word ("residents say they were civilians"), and when
-no victim is named ("army kills 40"), because then nobody says who died."""
+no victim is named ("army kills 40"), because then nobody says who died.
+
+v1.1.0: an arrest or a surrender of militants is no attack either. "Niger army arrests dozens of
+terrorists" read L4, because the word "dozens" alone counts as many dead on two pages."""
 import re
 
 _UNIT = (r"(?:\d{1,3}(?:,\d{3})+|\d{1,4}|dizaines?|douzaine|vingtaine|trentaine|quarantaine|cinquantaine|centaines?|dozens?|scores|"
@@ -22,12 +25,12 @@ _COUNT = (r"(?:(?:at least|more than|over|up to|nearly|almost|about|around|some|
           r"pelo menos|mais de|cerca de)\s*)?(?:(?:an?|une?|des|the)\s+)?" + _UNIT + r"(?:\s+(?:of|de)\b|\s+d')?\s+")
 _GROUP = (r"(?:jnim|gsim|aqim|isgs|iswap|isis(?:-(?:k|dda))?|isil|is-?k|iskp|eigs|daesh|islamic state(?:[ -](?:khorasan|sahel|west africa))?|"
           r"[ée]tat islamique|estado isl[âa]mico|al-?qa(?:e|i)da|al-?sh?abaab|al-?shabab|boko haram|lakurawa|ansaru|m23|afc|adf|codeco|"
-          r"fdlr|ttp|bla|blf|khawarij|tehr[ei]+k-[ei]-taliban)")
+          r"fdlr|ttp|bla|blf|brg|abu sayyaf|dawlah islamiyah(?:-maute)?|maute|biff|khawarij|tehr[ei]+k-[ei]-taliban)")
 # Only these words may stand between the number and the fighters. In "kills 20 as fighters storm
 # base" the fighters are the killers, and "as" is not on the list.
-_KIND = (r"(?:(?:suspected|alleged|armed|heavily|jihadi|jihadist|islamist|terrorist|rebel|insurgent|militant|separatist|extremist|foreign|"
+_KIND = (r"(?:(?:suspected|alleged|armed|heavily|jihadi|jihadist|islamist|terrorist|rebel|insurgent|militant|separatist|extremist|foreign|muslim|moro|baloch|"
          r"pakistani|afghan|wanted|so-called|pr[ée]sum[ée]s|[\w-]+-(?:linked|affiliated|allied|backed)|" + _GROUP + r")(?:\s*[,/&]\s*|\s+(?:and\s+|et\s+|e\s+)?))")
-_PLAIN = (r"(?:militants|terrorists|jihadists|jihadis|insurgents|rebels|gunmen|bandits|extremists|islamists|assailants|"
+_PLAIN = (r"(?:militants|terrorists|jihadists|jihadis|insurgents|rebels|gunmen|bandits|extremists|islamists|separatists|khawarij|khwarij|assailants|attackers|"
           r"terroristes|djihadistes|jihadistes|rebelles|insurg[ée]s|assaillants|islamistes|"
           r"terroristas|insurgentes|jihadistas|extremistas|rebeldes)")
 # "Fighters", "members" and leaders may be the state's own side, so these need a group's name or kind.
@@ -51,6 +54,16 @@ _MIXED = re.compile(r"(?<![\w-])(?:" + _COUNT + r")" + _FOE + _AND_OTHERS, re.I)
 _ASIDE = r"(?:,? (?:including|dont|incluindo) [^,.;:]{1,60},)?"
 _ACTIVE = re.compile(r"(?<![\w-])" + _KILL + r"\s+(?:" + _COUNT + r")?" + _FOE, re.I)
 _PASSIVE = re.compile(r"(?<![\w-])(?:" + _COUNT + r")?" + _FOE + _ASIDE + r"\s+" + _BE + _DEAD + r"(?![\w-])" + _NOT_OBJECT, re.I)
+# "15 soldiers and 6 militants killed": the soldiers keep the verb.
+_AFTER_OTHERS = re.compile(r"((?<![\w-])" + _COUNT + r"(?:[\w-]+\s+){0,2}?[\w-]+)(?:\s*,\s*|\s*,?\s+(?:and|et|e)\s+)" + _COUNT + _FOE + r"(?=\s+" + _BE + _DEAD + r"(?![\w-]))", re.I)
+# Taken alive: "40 terrorists arrested". "40 rebels captured Sange" is no such thing, so a small word or the end follows.
+_TAKE = (r"(?:arrest(?:s|ed|ing)?|captur(?:es?|ed|ing)|detain(?:s|ed|ing)?|apprehend(?:s|ed|ing)?|nab(?:s|bed)?|round(?:s|ed)? up|"
+         r"arr[êe]t(?:e|ent|[ée])|interpell(?:e|ent|[ée])|det[ée]m|det[êe]m|prende(?:m|ram)?|captura(?:m|ram)?)")
+_HELD = (r"(?:arrested|captured|detained|apprehended|nabbed|rounded up|surrender(?:s|ed)?|give up|gave up|lay down (?:their )?(?:arms|weapons)|"
+         r"arr[êe]t[ée]s|interpell[ée]s|captur[ée]s|se rendent|se sont rendus|detidos|capturados|presos|rendem-se)")
+_TAKES = re.compile(r"(?<![\w-])" + _TAKE + r"\s+" + _COUNT + _FOE, re.I)
+_ARE_HELD = re.compile(r"(?<![\w-])" + _COUNT + _FOE + _ASIDE + r"\s+" + _BE + _HELD +
+                       r"(?=\s*(?:$|[,.;:'\")-])|\s+(?:in|by|after|during|near|at|from|across|over|on|following|to|as|and|with|en|dans|par|au|[àa]|lors|apr[èe]s|em|no|na|por)\b)", re.I)
 _DOUBT = re.compile(
     r"(?<!\w)(?:(?:were|was|as|not|mostly|mainly|actually|really|including|among them|many|some|[ée]taient|sont|dont|eram|incluindo)\s+(?:\w+\s+){0,2}"
     r"(?:civil\w*|villag\w*|herders?|farmers?|shepherds?|women|children|[ée]leveurs?|habitants|femmes|enfants|camponeses)|"
@@ -60,13 +73,14 @@ _DOUBT = re.compile(
 
 
 def without_fighters(text, mixed=True):
-    """The text with each count of dead militants replaced by a clash with them. mixed=False leaves
+    """The text with each count of dead militants replaced by a clash with them, and of captured ones by "held". mixed=False leaves
     a text alone when others died beside them: the group may then be the attacker."""
     t = re.sub(u'[\u2018\u2019]', "'", re.sub(u'[\u201c\u201d]', '"', str(text or '')))
-    if _DOUBT.search(t) or (not mixed and _MIXED.search(t)):
+    if _DOUBT.search(t) or (not mixed and (_MIXED.search(t) or _AFTER_OTHERS.search(t))):
         return str(text or '')
-    out = _PASSIVE.sub(' clash with fighters ', _ACTIVE.sub(' clash with fighters ', _MIXED.sub('', t)))
-    return out if out != t else str(text or '')
+    t0, t = t, _ARE_HELD.sub(' fighters held ', _TAKES.sub(' fighters held ', t))
+    out = _PASSIVE.sub(' clash with fighters ', _ACTIVE.sub(' clash with fighters ', _MIXED.sub('', _AFTER_OTHERS.sub(r'\1', t))))
+    return out if out != t0 else str(text or '')
 
 
 def reread(level, text, read):
