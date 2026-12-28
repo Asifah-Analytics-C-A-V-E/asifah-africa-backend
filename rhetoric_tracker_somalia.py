@@ -1676,6 +1676,34 @@ def run_somalia_rhetoric_scan(days=3):
     except Exception as e:
         print("[Somalia Rhetoric] Co-occurrence/corpus error: %s" % str(e)[:120])
 
+    # Dec 28 2026, the site owner's rule: talk about Somaliland is L3 at most. L4 needs a new act on two
+    # outlets: a recognition, a deal for a military base, or foreign troops (somaliland_act.py).
+    somaliland = {}
+    try:
+        import somaliland_act
+
+        def _patron_without_somaliland(rest):
+            """The foreign powers' line, read again without the Somaliland news."""
+            _dropped = dict(_FOREIGN_SHABAAB_LAST)
+            _, _sum = classify_articles(rest)
+            _FOREIGN_SHABAAB_LAST.clear()
+            _FOREIGN_SHABAAB_LAST.update(_dropped)
+            if _TD:
+                _TD.gate_vectors(rest, [('patron_max', 'patron_score', PATRON_TRIGGERS)], _sum)
+            try:
+                from africa_signal_matcher import apply_cooccurrence as _again
+                _again('somalia', rest, {}, _sum, ACTOR_KEYWORDS)
+            except Exception:
+                pass
+            return _sum.get('patron_max', 0)
+        somaliland = somaliland_act.hold(articles, theatre_summary, actor_results, _redis_get, _redis_set,
+                                         rest_of=_patron_without_somaliland)
+        for ar in actor_results.values():
+            ar['escalation_level'] = max(ar['shabaab_score'], ar['isis_score'], ar['fracture_score'], ar['aussom_score'],
+                                         ar['africom_score'], ar['patron_score'], ar['somaliland_score'], ar['maritime_score'])
+    except Exception as e:
+        print("[Somalia Rhetoric] Somaliland rule skipped: %s" % str(e)[:120])
+
     # Escalatory theatre level = max across escalatory vectors (diplomacy excluded)
     max_shabaab    = theatre_summary['shabaab_max']
     max_isis       = theatre_summary['isis_max']
@@ -1766,6 +1794,7 @@ def run_somalia_rhetoric_scan(days=3):
                                 else 'side vectors (piracy / recognition / patrons), capped at L4'),
         'corpus_health': corpus_health,
         'cooccurrence': cooc_report,
+        'somaliland_rule': somaliland,
         'actors': actor_results,
         'conditional_threats': theatre_summary.get('conditional_threats', [])[:8],
         'crosstheater_coordination': [],
@@ -1835,7 +1864,7 @@ def run_somalia_rhetoric_scan(days=3):
                    if max(max_shabaab, max_isis, max_africom) >= 5 else
                    'No L5. For Somalia, L5 needs al-Shabaab or IS taking a town, entering Mogadishu or a major '
                    'operation, reported by two or more outlets. Federal fracture, AU funding, patrons, piracy and '
-                   'Somaliland stop at L4.')}
+                   'an act on Somaliland stop at L4, and talk about Somaliland stops at L3.')}
     result['standing_fronts'] = ['al_shabaab_insurgency']
     result['voice_of_lane'] = {'label': 'Voice of Moscow and of al-Shabaab -- watched, never scored',
                                'items': _voice_of,
@@ -1858,7 +1887,11 @@ def run_somalia_rhetoric_scan(days=3):
     # raw level stays in result['level_gate'].
     try:
         import level_gate
-        result = level_gate.apply(result, 'somalia', ladder=ESCALATION_LEVELS, articles=articles)
+        import act_watch
+        _act = act_watch.as_act(somaliland.get('act'), 4)            # a new act on Somaliland holds L4 alone
+        result = level_gate.apply(result, 'somalia', ladder=ESCALATION_LEVELS, articles=articles, act=_act)
+        if _act and result.get('theatre_escalation_level') == 4 and _core_level < 4 and not result.get('level_act'):
+            result = act_watch.explain(result, 'Somalia', somaliland['act'], somaliland_act.SAYS, somaliland_act.WHY, 4, somaliland['line'])
         # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
         import threat_pairs
         result = threat_pairs.apply(result, 'somalia', articles, ladder=ESCALATION_LEVELS)
