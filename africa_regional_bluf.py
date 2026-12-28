@@ -1396,6 +1396,11 @@ def _start_timer():
             first = False
     _swr_threading.Thread(target=loop, daemon=True).start()
     print('[Africa BLUF] background rebuild every %dh' % (BLUF_TIMER_SEC // 3600))
+    try:                                  # Dec 28 2026: and after a scan that moved a level
+        import summary_refresh
+        summary_refresh.start('Africa BLUF', lambda: _redis_get(BLUF_CACHE_KEY), _rebuild_in_background)
+    except ImportError:
+        pass
 
 
 def build_regional_bluf(force=False):
