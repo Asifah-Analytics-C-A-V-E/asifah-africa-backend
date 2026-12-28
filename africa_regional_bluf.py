@@ -288,10 +288,11 @@ def _cap(t):
     return t[:1].upper() + t[1:]
 
 
-def _short_health(text, most=90):
+def _short_health(text, most=120):
     """Dec 28 2026: the row's figures without the cut-off tail. "[:70]" had cut
     "7,021 deaths, 14,000 cases reported" into "... 14,000 cases r"."""
     t = re.sub(r'\s+reported\b.*$', '', text or '').strip()
+    t = re.sub(r'\s+\([^)]*\)$', '', t)          # the keyword note: "(ebola death toll, ebola)"
     if len(t) > most:
         t = t[:most].rsplit(' ', 1)[0]
     return t.rstrip(' .,;')

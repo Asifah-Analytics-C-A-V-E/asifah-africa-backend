@@ -245,9 +245,10 @@ ACTORS = {
     'front_ituri': {
         'name': 'Ituri front', 'flag': '\U0001F3F4', 'icon': '\U0001F4A5', 'color': '#b91c1c',
         'role': 'The ADF and CODECO against civilians; the Ebola epicentre',
+        # Dec 28 2026: the Ebola figure is WHO's live count, filled in by _ebola_line() at each scan.
         'description': ('The ADF (pledged to Islamic State) and the CODECO militia attack villages and '
                         'displacement sites; Ugandan troops fight the ADF alongside the Congolese army. Ituri '
-                        'holds 7,946 of the 11,613 confirmed Ebola cases (WHO, 17 Nov 2026). Standing insurgency.'),
+                        'has the most Ebola cases of any province.{ebola} Standing insurgency.'),
         'vector': 'insurgent_fronts', 'front': 'ituri', 'standing': True,
         'keywords': ['ituri', 'bunia', 'djugu', 'irumu', 'mambasa', 'biakato', 'mahagi', 'codeco', 'urdpc',
                      'crp', 'walese vonkutu', 'komanda'],
@@ -965,6 +966,25 @@ VALIDATION_CORPUS_NOTE = (
 # ════════════════════════════════════════════════════════════
 # REDIS
 # ════════════════════════════════════════════════════════════
+WHO_EBOLA_KEY = 'africa:drc:who_ebola_latest'     # stored by drc_humanitarian.py (WHO Disease Outbreak News)
+
+
+def _ebola_line(reading=None):
+    """Dec 28 2026 -- one way of measuring everywhere. The Ituri front named a
+    typed-in WHO count (11,613 cases, 17 Nov). It now names WHO's latest stored
+    count, with its date, or no figure at all when none is stored."""
+    r = reading if reading is not None else _redis_get(WHO_EBOLA_KEY)
+    try:
+        cases, deaths = int(r['confirmed_cases']), int(r['deaths'])
+        when = datetime.strptime(r['as_of'], '%Y-%m-%d').strftime('%-d %b %Y')
+    except (TypeError, KeyError, ValueError):
+        return ''
+    if not cases or deaths >= cases:
+        return ''
+    return ' In the whole country, WHO confirms %s cases and %s deaths as of %s.' % (
+        f'{cases:,}', f'{deaths:,}', when)
+
+
 def _redis_get(key):
     if not UPSTASH_REDIS_URL or not UPSTASH_REDIS_TOKEN:
         return None
@@ -1706,13 +1726,14 @@ def score_articles(articles):
 
     actor_summaries, tripwires = {}, []
     _floor = {'surge': 'surge', 'high': 'high', 'elevated': 'elevated'}
+    _ebola = _ebola_line()                     # Dec 28 2026: WHO's live count, once a scan
     for aid, meta in ACTORS.items():
         sc = _score_actor(by_actor[aid])
         # Dec 24 2026: a count of stories stops at L2 (tracker_discipline.volume_cap)
         lvl = tracker_discipline.volume_cap(actor_alert_level(sc['score'], meta['baseline_statements_per_week']))
         actor_summaries[aid] = {
             'name': meta['name'], 'flag': meta['flag'], 'icon': meta['icon'], 'color': meta['color'],
-            'role': meta['role'], 'description': meta['description'], 'vector': meta['vector'],
+            'role': meta['role'], 'description': meta['description'].replace('{ebola}', _ebola), 'vector': meta['vector'],
             'wheel': meta.get('wheel'),
             'level': lvl, 'score': sc['score'], 'baseline': meta['baseline_statements_per_week'],
             'article_count': sc['article_count'], 'outlets': sc['outlets'],
