@@ -30,6 +30,8 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
+import strike_words as _SW     # who struck: a state, an army, jets, drones
+
 __version__ = '1.4.0'   # Dec 27 2026 (b): each red line keeps one story, for display only (saw_tripwire()). Was 1.3.0:   # Dec 27 2026: the country named only as where attackers fled, hid or came from reads L2 at most (crossed_border()). Was 1.2.0:   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
@@ -228,8 +230,8 @@ def _title(a):
 # attack, also when the victims are soldiers. Someone who burns, shoots or bombs makes it one: militants do burn buses.
 _ACCIDENT = re.compile(
     r"(?<!\w)(?:accident\w*|collisions?|collid\w*|overturn\w*|(?:bus|car|truck|vehicle|market|house|home|school|hospital|hotel|shop|building|boat|ferry|train|warehouse|factory|depot|prison|camp|dormitory|night ?club|tanker|kitchen|forest|bush) fires?|"
-    r"fires? (?:at|in|aboard|kills?|guts?|engulfs?|destroys?|sweeps?|razes?|breaks? out|broke out|outbreak)|(?:catch(?:es)?|caught|on) fire|(?:in|into) flames|blaze|inferno|short.?circuits?|gas (?:leak|cylinder|bottle|explosion)|"
-    r"(?:mines?|pit|building|bridge|shaft|quarry)\W+(?:\w+\W+)?collaps\w*|collaps\w* of (?:an? |the )?(?:\w+ )?(?:mines?|pit|building|bridge|shaft|quarry|wall)|cave.?in|landslides?|mudslides?|capsiz\w*|shipwreck\w*|(?:boat|ferry|canoe) (?:sinks?|sank|accident|disaster)|drown\w*|"
+    r"fires? (?:at|in|aboard|hits?|kills?|guts?|engulfs?|destroys?|sweeps?|razes?|breaks? out|broke out|outbreak)|(?:catch(?:es)?|caught|on) fire|(?:in|into) flames|blaze|inferno|short.?circuits?|gas (?:leak|cylinder|bottle|explosion)|"
+    r"(?:mines?|pit|building|bridge|shaft|quarry|house|home|school|church|mosque|hotel|roof|wall|tunnel|well|dam)\W+(?:\w+\W+)?collaps\w*|collaps\w* of (?:an? |the )?(?:\w+ )?(?:mines?|pit|building|bridge|shaft|quarry|wall|house|school|church|mosque|hotel|roof|tunnel|well|dam)|cave.?in|landslides?|mudslides?|capsiz\w*|shipwreck\w*|(?:boat|ferry|canoe) (?:sinks?|sank|accident|disaster)|drown\w*|"
     r"stampedes?|crush(?:ed)? at|heat ?waves?|lightning|floods?|flooding|(?:rain|sand|thunder|wind|tropical |heavy )storms?|storms? (?:kills?|hits?|batters?|destroys?)|cyclones?|earthquakes?|poisoning|"
     r"incendies?|prend feu|pris feu|en feu|en flammes|court.circuits?|bonbonnes?|effondrements?|[ée]boulements?|glissements? de terrain|naufrages?|chavir\w*|noyades?|noy[ée]s?|bousculades?|inondations?|foudre|canicule|s[ée]isme|intoxication\w*|"
     r"inc[êe]ndios?|acidentes?|desabamentos?|desmoronamentos?|naufr[áa]gios?|afogad\w*|cheias|inunda[çc][õo]es|ciclones?)(?!\w)", re.I)
@@ -250,7 +252,8 @@ def an_accident(title):
     t = _NO_ATTACK.sub(' ', title)
     if not _ACCIDENT.search(t):
         return False
-    return not _DONE_BY.search(re.sub(r"(?i)(?<!\w)(?:not|n['\u2019]t) (?:rule|ruled|ruling) out\W+(?:\w+\W+)?", 'attack ', t))
+    t = _SW.clean(re.sub(r"(?i)(?<!\w)(?:not|n['\u2019]t) (?:rule|ruled|ruling) out\W+(?:\w+\W+)?", 'attack ', t))
+    return not (_DONE_BY.search(t) or _SW.acted(t))
 
 
 def not_an_attack(article):

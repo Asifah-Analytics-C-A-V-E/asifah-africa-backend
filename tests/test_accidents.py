@@ -183,5 +183,40 @@ for t, want in (('Fighting between army and jihadists breaks out in Bamako', 'Fi
                 ("Mali : combats entre l'armée et les jihadistes à Kidal malgré la trêve", 'Kidal'),
                 ('Jihadists attack Bamako airport in Mali', 'Bamako')):
     check('fighting is still told: ' + t, want in say(t), say(t))
+# A strike with a fire or a collapse after it is not an accident (Dec 28 2026).
+STRIKES = """Mali army drones hit market in Timbuktu, fire kills 12
+Malian army drone hits fuel depot, blaze kills five
+Army strikes village in Mali, homes on fire
+Mali: army jets hit building in Kidal, collapse kills six
+Fire at market in Mali after army drone strike kills 10
+Fire at market in Mali after army strike
+Building collapses in Khartoum after army jets hit market, 12 killed
+Sudan army hits market in Darfur, fire kills 30
+RSF drones hit fuel depot in Port Sudan, fire breaks out
+Ethiopian army targets village in Amhara, house fire kills six
+US strikes in Somalia set camp on fire
+Mali : l'armée frappe un marché, incendie et 12 morts
+Mali : des drones de l'armée touchent un marché, un incendie fait 12 morts
+Mali: incendie d'un marché après une frappe de l'armée
+Mali : l'aviation cible un dépôt de carburant en flammes
+Nigerian air force hits village, building collapse kills nine
+Depot hit by army aircraft in Mali, fire kills four
+Army pounds rebel town in Congo, houses in flames""".split('\n')
+MORE_ACCIDENTS = """Lightning strikes church in Rwanda, 14 dead
+Lightning strike kills 10 at refugee camp, fire breaks out
+Army truck hits bus in Mali, accident kills nine
+Truck strikes bus in Mali, accident kills 18
+Teachers strike after school collapse in Nigeria
+Mali strikes deal after fuel depot fire
+Storm hits Niger, building collapse kills four
+Mali army helicopter hits power line, accident kills six
+Fire hits army depot in Bamako
+La foudre frappe une école en RDC, 12 morts
+Des pluies frappent le Niger, effondrement d'une maison, 5 morts
+Grève après l'effondrement d'une mine en RDC""".split('\n')
+for t in STRIKES:
+    check('strike, no accident: ' + t, not T.an_accident(t))
+for t in MORE_ACCIDENTS:
+    check('accident: ' + t, T.an_accident(t))
 print('\n%d failed' % len(fails) if fails else '\nall passed')
 sys.exit(1 if fails else 0)
