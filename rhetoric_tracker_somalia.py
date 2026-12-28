@@ -348,14 +348,17 @@ SHABAAB_TRIGGERS = {
         'presidential palace attack', 'villa somalia attack',
         'قصر الرئاسة',  # Arabic "presidential palace"
     ],
-    4: [  # Incident — confirmed attack claimed
+    4: [  # Incident — a mass-casualty attack, or a hotel attack in the capital. Ten or more
+          # people killed is read by africa_signal_matcher.py (attack_casualties, SO_TOLL).
+        'hotel attack mogadishu', 'shabaab massacre',
+    ],
+    3: [  # Confrontation — an attack, a direct threat or massing. Dec 28 2026: the attack words
+          # stood at L4, so an attack that wounded two soldiers read as L4.
         'shabaab claimed', 'al-shabaab claimed responsibility', 'shabaab car bomb',
         'shabaab vbied', 'shabaab suicide', 'shabaab ied', 'shabaab ambush',
         'shabaab killed', 'shabaab attack', 'shabaab raid', 'shabaab stormed',
-        'hotel attack mogadishu', 'checkpoint attack',
+        'checkpoint attack',
         'تبنى الهجوم',  # "claimed the attack"
-    ],
-    3: [  # Confrontation — direct threat / massing
         'shabaab threatens', 'shabaab vows', 'shabaab warns', 'shabaab massing',
         'shabaab regroup', 'shabaab counteroffensive', 'shabaab tax',
         'shabaab checkpoint', 'shabaab controls', 'shabaab stronghold',
@@ -1862,6 +1865,14 @@ def run_somalia_rhetoric_scan(days=3):
         theatre_escalation_level = result.get('theatre_escalation_level', theatre_escalation_level)
     except Exception as _lg_err:
         print(f"[Somalia Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
+    # Dec 28 2026, the site owner's rule: a country at war rests at L3. L4 and L5 keep their own
+    # rules. L2 needs a peace between the two sides and then 30 quiet days (war_floor.py).
+    try:
+        import war_floor
+        result = war_floor.hold(result, 'somalia', articles, _redis_get, _redis_set, ladder=ESCALATION_LEVELS)
+        theatre_escalation_level = result.get('theatre_escalation_level', theatre_escalation_level)
+    except Exception as _wf_err:
+        print(f"[War Floor] somalia skipped: {str(_wf_err)[:80]}")
 
     # ── Save cache + last-known-good ──
     # v1.0.1 (Jul 23 2026): report the write outcome. Scans were returning data

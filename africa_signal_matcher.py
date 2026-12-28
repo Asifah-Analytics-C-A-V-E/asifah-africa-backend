@@ -85,7 +85,11 @@ def _term_rx(term):
 def has_any(ntext, terms):
     """ntext must already be norm()-ed."""
     for t in terms:
-        if _term_rx(t).search(ntext):
+        if hasattr(t, 'search'):                    # a pattern, for word order and numbers: "kills at least 12"
+            hit = t.search(ntext)
+            if hit:
+                return hit.group(0)[-60:]
+        elif _term_rx(t).search(ntext):
             return t
     return None
 
@@ -290,6 +294,18 @@ SO_GOV = ['somali army', 'somali national army', 'sna', 'somali forces', 'govern
 SO_US = ['africom', 'u.s.', 'us military', 'us forces', 'american', 'united states', 'pentagon', 'us airstrike',
          'us strike', 'الأمريكي', 'أفريكوم']
 
+# Dec 28 2026: ten or more people killed, the same line as on the pages of Burkina Faso, Niger, the DR Congo,
+# Mozambique and Mali. An attack that wounded two soldiers had read as L4.
+_TEN = (r"(?:1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|"
+        r"twenty|thirty|forty|fifty|sixty|a dozen|dozens|scores|hundreds)")
+# The dead have to be the victims. "Somali army kills 40 al-Shabaab militants in raid" is the army's operation.
+_FOE = (r"(?! (?:(?:more|other|suspected|alleged|armed|senior|foreign|islamist|jihadist|al-qaeda-linked|al-?shabaab|al-?shabab|shabaab|shabab) ){0,3}"
+        r"(?:al-?shabaab|al-?shabab|al shabaab|al shabab|shabaab|shabab|militants?|fighters?|terrorists?|insurgents?|jihadists?|extremists?|khawarij|rebels?|attackers?|assailants?|gunmen|members|commanders|leaders)\b)")
+SO_TOLL = re.compile(r"\b(?:kill(?:s|ed|ing)?|leaves?|left) (?:at least |more than |over |nearly |about |some )?" + _TEN + r"\b" + _FOE + r"(?! (?:injured|wounded|hurt|years?|days?|hours?|km|kilomet))"
+                     r"|\b(?:at least |more than |over )?" + _TEN + _FOE + r" (?:[\w'-]+ ){0,3}(?:killed|dead|die[ds]?|slain)\b|\bdeath toll\b[^.]{0,30}\b" + _TEN + r"\b"
+                     r"|\bmassacres?\b|\bdeadliest attack\b|\bmass casualt"
+                     r"|(?:مقتل|قتل|يقتل|تقتل)\D{0,20}[1-9][0-9]+(?! (?:من )?(?:عناصر|عنصر|مسلح|إرهابي|ارهابي|مقاتل|الشباب))|[1-9][0-9]+ (?:قتيل|شخصا قتلوا)")
+
 SOMALIA = {
     'ladders': {
         'shabaab': [
@@ -301,8 +317,8 @@ SOMALIA = {
                                                         'بلدة', 'قاعدة']]),
             _R('attack_casualties', 4, [SO_SHABAAB, ATTACK + MASS + ['bomb*', 'blast*', 'explosion*', 'ied',
                                                                      'mortar*', 'shell*', 'تفجير', 'انفجار',
-                                                                     'قذائف'], KILLED + SO_PLACE]),
-            _R('attack', 3, [SO_SHABAAB, ATTACK + ['bomb*', 'blast*', 'explosion*', 'mortar*', 'تفجير', 'انفجار']]),
+                                                                     'قذائف'], [SO_TOLL]]),
+            _R('attack', 3, [SO_SHABAAB, ATTACK + MASS + ['bomb*', 'blast*', 'explosion*', 'ied', 'mortar*', 'shell*', 'تفجير', 'انفجار', 'قذائف']]),
             _R('state_ops_vs_shabaab', 3, [SO_SHABAAB, SO_GOV + SO_US + ['forces', 'troops', 'army'],
                                            STATE_OPS + CLASH]),
             _R('threat_or_massing', 3, [SO_SHABAAB, THREAT + ['massing', 'regroup*', 'mobilis*', 'mobiliz*',

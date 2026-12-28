@@ -828,7 +828,8 @@ def summary(region, whys, breached=0, extra=(), missing=(), held=()):
     else:
         bottom = 'The highest level in %s is L%d, %s %s posture. ' % (region, peak, _article(_WORD[peak]), _WORD[peak])
         bottom += '%s %s at that level.' % (_list(top), 'is' if len(top) == 1 else 'are')
-    high = [t for t in order if whys[t]['level'] >= 3]
+    # A war at rest (war_floor.py) is not a second crisis at the same time.
+    high = [t for t in order if whys[t]['level'] >= 3 and whys[t].get('basis') != 'war_rest']
     watch = []
     if len(high) > 1:
         who = _list([plain_name(t) for t in high]) if len(high) <= 3 else '%d of %d countries' % (len(high), len(order))

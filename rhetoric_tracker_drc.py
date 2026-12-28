@@ -1913,6 +1913,18 @@ def scan_drc_rhetoric(force=False, days=7):
         theatre_level = result.get('theatre_level', theatre_level)
     except Exception as _lg_err:
         print('[DRC Rhetoric] level gate skipped: %s' % str(_lg_err)[:80])
+    # Dec 28 2026, the site owner's rule: a country at war rests at L3. L4 and L5 keep their own
+    # rules. L2 needs a peace between the two sides and then 30 quiet days (war_floor.py).
+    try:
+        import war_floor
+        result = war_floor.hold(result, 'drc', articles, _redis_get, lambda k, v, ttl: _redis_set(k, v, ttl_hours=ttl / 3600.0),
+                                ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
+        theatre_level = result.get('theatre_level', theatre_level)
+        # The summary was written before these rules. It must name the level that the page shows.
+        result['executive_summary'] = re.sub(r'reads L\d \([^)]*\)\.', 'reads L%d (%s).' % (
+            theatre_level, PLATFORM_LABELS.get(theatre_level, '')), result.get('executive_summary') or '', count=1)
+    except Exception as _wf_err:
+        print('[War Floor] drc skipped: %s' % str(_wf_err)[:80])
     try:
         _ga = [a for a in S['gated'] if any(w in (' %s %s ' % (a.get('title', ''), a.get('description', ''))).lower()
                                          for w in [' adf ', 'adf rebels', 'adf fighters', 'allied democratic forces', 'iscap', 'islamic state central africa', 'islamic state'])]

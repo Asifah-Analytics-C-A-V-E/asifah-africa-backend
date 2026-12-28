@@ -66,7 +66,8 @@ rows = lambda *lists: [art(t, o) for l in lists for t, o in l]
 
 r, text = scan(rows(CALM))
 check('a quiet scan: L3', r['theatre_level'] == r['theatre_escalation_level'] == 3 and r['theatre_label'] == 'Confrontation', (r['theatre_level'], r['theatre_label']))
-check('the page says why', text.startswith('Mali is at L3, a confrontation posture. The war between the army and armed groups, which began in 2012, goes on.') and 'L2 needs a lasting peace' in text, text)
+check('the page says why', text.startswith('Mali is at L3, a confrontation posture. The war between the army and armed groups, which began in 2012, goes on.') and 'No new major act' in text, text)
+check('and the country page has the whole rule', 'L2 needs a lasting peace' in W.page_line(r, 3), W.page_line(r, 3))
 check('the summary names the same level', r['executive_summary'].startswith('Mali reads L3 (Confrontation).'), r['executive_summary'][:80])
 check('the level line says so too', 'stays at L3 or above because the war between the army and armed groups' in r['level_explainer']['sentence'], r['level_explainer']['sentence'])
 print('      ', text)

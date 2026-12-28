@@ -1855,6 +1855,19 @@ def scan_burkina_faso_rhetoric(force=False, days=7):
         S['theatre_level'] = theatre_level
     except Exception as _lg_err:
         print('%s level gate skipped: %s' % (LOG, str(_lg_err)[:80]))
+    # Dec 28 2026, the site owner's rule: a country at war rests at L3. L4 and L5 keep their own
+    # rules. L2 needs a peace between the two sides and then 30 quiet days (war_floor.py).
+    try:
+        import war_floor
+        result = war_floor.hold(result, 'burkina_faso', articles, _redis_get, lambda k, v, ttl: _redis_set(k, v, ttl_hours=ttl / 3600.0),
+                                ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
+        theatre_level = result.get('theatre_level', theatre_level)
+        S['theatre_level'] = theatre_level
+        # The summary was written before these rules. It must name the level that the page shows.
+        result['executive_summary'] = re.sub(r'reads L\d \([^)]*\)\.', 'reads L%d (%s).' % (
+            theatre_level, PLATFORM_LABELS.get(theatre_level, '')), result.get('executive_summary') or '', count=1)
+    except Exception as _wf_err:
+        print('[War Floor] burkina_faso skipped: %s' % str(_wf_err)[:80])
     save_cache(result)
     _write_spokes(actor_summaries, S, now, articles)
     _write_fingerprint(S, actor_summaries, wheel_presence, tripwires, now)
