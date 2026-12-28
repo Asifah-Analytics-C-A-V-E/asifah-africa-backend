@@ -92,7 +92,7 @@ except ImportError:
 # ONE version string, read by the payload, the debug route and every log line.
 # Three hand-maintained copies is how this file spent weeks reporting v1.0.0
 # in /debug while the payload said v1.0.1.
-MODULE_VERSION = '1.3.2'   # Dec 27 2026: the South Africa tracker joins. 1.3.1 Dec 26 2026: the Nigeria tracker joins. 1.3.0 Dec 6 2026 (b): Ghana tracker joins the rollup (two northern ladders, gold-cedi, China deal watch; shared coast-reached signal). 1.2.9 Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
+MODULE_VERSION = '1.3.3'   # Dec 28 2026: a corrected health figure redoes the health line (health_line_refresh). 1.3.2 Dec 27 2026: the South Africa tracker joins. 1.3.1 Dec 26 2026: the Nigeria tracker joins. 1.3.0 Dec 6 2026 (b): Ghana tracker joins the rollup (two northern ladders, gold-cedi, China deal watch; shared coast-reached signal). 1.2.9 Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
 
 UPSTASH_REDIS_URL   = (os.environ.get('UPSTASH_REDIS_URL')
                        or os.environ.get('UPSTASH_REDIS_REST_URL') or '')
@@ -278,11 +278,23 @@ def _humanitarian_context():
                          'long_text': _safe_str(sg.get('long_text')),
                          'outbreak_spread': sg.get('outbreak_spread')})
     stale = age_h is not None and age_h > HUMANITARIAN_MAX_AGE_H
-    return {'status': 'stale' if stale else 'ok', 'age_h': age_h, 'rows': rows[:6]}
+    # Dec 28 2026: the corrections already in these rows (health_line_refresh).
+    seen = [c.get('id') for c in _safe_list(hb.get('toll_corrections')) if isinstance(c, dict)]
+    return {'status': 'stale' if stale else 'ok', 'age_h': age_h, 'rows': rows[:6],
+            'corrections_seen': seen}
 
 
 def _cap(t):
     return t[:1].upper() + t[1:]
+
+
+def _short_health(text, most=90):
+    """Dec 28 2026: the row's figures without the cut-off tail. "[:70]" had cut
+    "7,021 deaths, 14,000 cases reported" into "... 14,000 cases r"."""
+    t = re.sub(r'\s+reported\b.*$', '', text or '').strip()
+    if len(t) > most:
+        t = t[:most].rsplit(' ', 1)[0]
+    return t.rstrip(' .,;')
 
 
 def _humanitarian_sentence(ctx):
@@ -308,8 +320,45 @@ def _humanitarian_sentence(ctx):
     if rows:
         return '%d African health emergenc%s at L4 or higher: %s.' % (
             len(rows), 'y is' if len(rows) == 1 else 'ies are',
-            '; '.join(r['short_text'][:70].rstrip(' .') for r in rows[:2]))
+            '; '.join(_short_health(r['short_text']) for r in rows[:2]))
     return ''
+
+
+def _patch_health_line(summary, new_corrections):
+    """Dec 28 2026 -- redo ONLY the health line of a saved summary from the fresh
+    humanitarian rows, by code (health_line_refresh). Everything else, and the
+    build time, stays. Returns None when the old line is not in the text."""
+    hctx = _humanitarian_context()
+    if hctx.get('status') in ('absent', 'error'):
+        return None
+    new_line = _humanitarian_sentence(hctx)
+    old_line = summary.get('health_sentence') or _humanitarian_sentence(summary.get('humanitarian_context') or {})
+    if not old_line or not new_line or old_line == new_line:
+        return None
+    if old_line not in (summary.get('bluf') or ''):
+        print('[Africa BLUF] health line not found in the saved text; left for the next build')
+        return None
+    summary['bluf'] = summary['bluf'].replace(old_line, new_line)
+    for b in _safe_list(summary.get('bluf_v2')):
+        if isinstance(b, dict) and old_line in (b.get('text') or ''):
+            b['text'] = b['text'].replace(old_line, new_line)
+    summary['humanitarian_context'] = hctx
+    summary['health_sentence'] = new_line
+    return summary
+
+
+def _start_health_line_refresh():
+    try:
+        import health_line_refresh
+    except ImportError:
+        return
+    health_line_refresh.start(
+        'Africa BLUF',
+        read_hum=lambda: _redis_get(HUMANITARIAN_BLUF_KEY),
+        read_summary=lambda: _redis_get(BLUF_CACHE_KEY),
+        patch=_patch_health_line,
+        save=lambda summary: _redis_set(BLUF_CACHE_KEY, summary),
+        in_scope=lambda country: country in AFRICAN_COUNTRY_CODES)
 
 
 def _lastgood_key(theatre):
@@ -1403,6 +1452,7 @@ def _start_timer():
             first = False
     _swr_threading.Thread(target=loop, daemon=True).start()
     print('[Africa BLUF] background rebuild every %dh' % (BLUF_TIMER_SEC // 3600))
+    _start_health_line_refresh()          # Dec 28 2026: and after a corrected health figure
     try:                                  # Dec 28 2026: and after a scan that moved a level
         import summary_refresh
         summary_refresh.start('Africa BLUF', lambda: _redis_get(BLUF_CACHE_KEY), _rebuild_in_background)
@@ -1563,6 +1613,8 @@ def _build_fresh_impl(force=False):
             # detector. Context only: NOT in `signals`, so the GPI never
             # counts the same outbreak twice.
             'humanitarian_context': hctx,
+            'health_sentence':      _humanitarian_sentence(hctx),
+            'health_corrections_seen': list(hctx.get('corrections_seen') or []),
             'theatre_summary':    theatre_summary,
             'generated_at':       datetime.now(timezone.utc).isoformat(),
             'version':            MODULE_VERSION,
