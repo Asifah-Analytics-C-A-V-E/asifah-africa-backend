@@ -389,6 +389,8 @@ STANDING_WARS = {
 # Said before the week's news in a country already at war, so its level does not
 # read as if the war had just begun.
 STANDING_WAR_LINE = {'sudan': 'The war between the army and the RSF, which began in April 2023, goes on.'}
+# At war, and resting at L3 when no new attack is confirmed (war_floor.py, RESTS).
+RESTING_WARS = {'mali': 'war between the army and armed groups since 2012'}
 STANDING_WAR_STATE = {
     0: 'war continuing: no reporting reached the scanners (unread, not calm)',
     1: 'war continuing: background coverage only',
@@ -466,6 +468,8 @@ def _t_level(theatre, level):
         if _FLOOR_NOW.get(theatre) and lv >= 3:
             return ('war continuing: no new major act this week (L%d)' if lv > 3 else 'a truce is holding (L%d)') % lv
         return '%s (L%d)' % (STANDING_WAR_STATE[lv], lv)
+    if _FLOOR_NOW.get(theatre) and theatre in RESTING_WARS and _war_lvl(level) == 3:
+        return 'war continuing: no new major act this week (L3)'
     return _ts_level(level)
 
 
@@ -1035,8 +1039,8 @@ def _level_reason(theatre, data):
         why = level_reasons.build(theatre, _safe_dict(data.get('raw')), lvl, level_reasons.plain_name(theatre))
         war = STANDING_WAR_LINE.get(theatre)
         held = _floor_line(data.get('raw'), lvl)
-        if war and held:                        # the war, not this week's news, holds the level
-            war = held if lvl == 3 else war + ' ' + held
+        if held:                                # the war, not this week's news, holds the level
+            war = held if lvl == 3 or not war else war + ' ' + held
         if why and war and lvl >= 1:
             why['reason'] = (war + ' ' + why['reason']).strip()
             why['text'] = ' '.join(x for x in (why['lead'], why['reason'], why['source']) if x)

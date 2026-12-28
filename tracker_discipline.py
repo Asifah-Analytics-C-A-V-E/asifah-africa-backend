@@ -30,6 +30,8 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
+import strike_words as _SW     # who struck: a state, an army, jets, drones
+
 __version__ = '1.4.0'   # Dec 27 2026 (b): each red line keeps one story, for display only (saw_tripwire()). Was 1.3.0:   # Dec 27 2026: the country named only as where attackers fled, hid or came from reads L2 at most (crossed_border()). Was 1.2.0:   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
@@ -224,16 +226,73 @@ def _title(a):
     return t.rsplit(' - ', 1)[0] if ' - ' in t else t
 
 
+# Dec 28 2026: "18 killed in Mali bus fire" (Fana, December 22) held Mali at L4. An accident with a death toll is no
+# attack, also when the victims are soldiers. Someone who burns, shoots or bombs makes it one: militants do burn buses.
+_VEHICLE = r"(?:bus(?:es)?|minibus|coach|trucks?|lorry|lorries|cars?|vans?|tankers?|trains?|vehicles?|taxis?|motorcycles?|autocars?|autobus|camions?(?:-citernes?)?|voitures?|v[ée]hicules?|motos?)"
+_ACCIDENT = re.compile(
+    r"(?<!\w)(?:accident\w*|collisions?|collid\w*|overturn\w*|" + _VEHICLE + r" (?:strikes?|struck|hits?|crash\w* into|slams? into|plows? into|percute|percut[ée]|heurte|heurt[ée]|a percut[ée]|a heurt[ée]) (?:(?:an?|the|two|parked|another|un|une|deux|le|la) )*(?:" + _VEHICLE + r"|trees?|walls?|bridges?|poles?|pedestrians?|arbres?|murs?|ponts?|pi[ée]tons?)(?!\w)|"
+    r"(?:bus|car|truck|vehicle|market|house|home|school|hospital|hotel|shop|building|boat|ferry|train|warehouse|factory|depot|prison|camp|dormitory|night ?club|tanker|kitchen|forest|bush) fires?|"
+    r"fires? (?:at|in|aboard|hits?|kills?|guts?|engulfs?|destroys?|sweeps?|razes?|breaks? out|broke out|outbreak)|(?:catch(?:es)?|caught|on) fire|(?:in|into) flames|blaze|inferno|short.?circuits?|gas (?:leak|cylinder|bottle|explosion)|"
+    r"(?:mines?|pit|building|bridge|shaft|quarry|house|home|school|church|mosque|hotel|roof|wall|tunnel|well|dam)\W+(?:\w+\W+)?collaps\w*|collaps\w* of (?:an? |the )?(?:\w+ )?(?:mines?|pit|building|bridge|shaft|quarry|wall|house|school|church|mosque|hotel|roof|tunnel|well|dam)|cave.?in|landslides?|mudslides?|capsiz\w*|shipwreck\w*|(?:boat|ferry|canoe) (?:sinks?|sank|accident|disaster)|drown\w*|"
+    r"stampedes?|crush(?:ed)? at|heat ?waves?|lightning|floods?|flooding|(?:rain|sand|thunder|wind|tropical |heavy )storms?|storms? (?:kills?|hits?|batters?|destroys?)|cyclones?|earthquakes?|poisoning|"
+    r"incendies?|prend feu|pris feu|en feu|en flammes|court.circuits?|bonbonnes?|effondrements?|[ée]boulements?|glissements? de terrain|naufrages?|chavir\w*|noyades?|noy[ée]s?|bousculades?|inondations?|foudre|canicule|s[ée]isme|intoxication\w*|"
+    r"inc[êe]ndios?|acidentes?|desabamentos?|desmoronamentos?|naufr[áa]gios?|afogad\w*|cheias|inunda[çc][õo]es|ciclones?)(?!\w)", re.I)
+_DONE_BY = re.compile(
+    r"(?<!\w)(?:attack\w*|attaqu\w*|ataque\w*|atacad\w*|assault\w*|assaut\w*|raid(?:s|ed|ers)?|ambush\w*|embuscades?|emboscadas?|attentats?|atentados?|bomb\w*|landmines?|roadside|ied|engins? explosifs?|saut\w* sur|"
+    r"drones?|air ?strikes?|strikes?|frappes?|bombard\w*|shell(?:s|ed|ing)|mortars?|rockets?|roquettes?|artillery|artillerie|missiles?|grenades?|gun\w*|shot (?:down|dead)|shootings?|cross ?fire|opens? fire|opened fire|"
+    r"(?:troops|soldiers?|police\w*|army|forces|guards?|officers?|men|fighters?) (?:\w+ )?fires? (?:at|in|into|on)|par (?:l['\u2019]arm[ée]e|(?:des|les) (?:soldats|militaires|hommes))|arson\w*|criminels?|torch\w*|set (?:fire|ablaze|alight)|sets fire|setting fire|incendi(?:é|e|ent|és|ée|ées|aient) (?:par|un|une|des|le|la|les|deux|trois)|mass(?:acre\w*)|clash\w*|affrontements?|combats?|fighting|"
+    r"militants?|jihad\w*|djihad\w*|rebels?|rebelles?|insurg\w*|terroris\w*|bandits?|armed (?:men|group|gang)\w*|hommes arm\w*|groupes? arm\w*|homens armados|militias?|milices?|islamic state|[ée]tat islamique|isis|"
+    r"jnim|gsim|fla|m23|frn|adf|codeco|wagner|al-?shabaab|al-?qaeda|boko haram|iswap|lakurawa|islamists?|extremists?|sabotage)(?!\w)", re.I)
+_NO_ATTACK = re.compile(
+    r"(?<!\w)(?:(?:no|not|without)\W+(?:(?:an?|any|the|of|to|by|signs?|evidence|linked|related|caused|sign|result|act)\W+){0,4}(?:attacks?|terror\w*|sabotage|militants?)(?:\W+suspected)?|"
+    r"(?<!not )(?:rul(?:es?|ed|ing) out|excludes?|excluded)\W+(?:\w+\W+){0,2}?(?:attacks?|terror\w*|sabotage)|"
+    r"(?:n['\u2019]est pas|pas|aucune?|ni|[ée]carte|exclut)\W+(?:(?:un|une|une?|la|l|d|de|piste|acte|th[èe]se)\W+){0,4}(?:attentats?|attaques?|terroris\w*|sabotages?))(?!\w)", re.I)
+
+
+def an_accident(title):
+    """The headline tells of an accident, and of nobody who caused it on purpose."""
+    t = _NO_ATTACK.sub(' ', title)
+    if not _ACCIDENT.search(t):
+        return False
+    t = _SW.clean(re.sub(r"(?i)(?<!\w)(?:not|n['\u2019]t) (?:rule|ruled|ruling) out\W+(?:\w+\W+)?", 'attack ', t))
+    return not (_DONE_BY.search(t) or _SW.acted(t))
+
+
 def not_an_attack(article):
     """An accident, a theft, a match, an outbreak or a look back: words such as
     'killed' or 'seized' in it are not a report of fighting."""
     t = _title(article)
-    if _LOOKING_BACK.search(t):
+    if _LOOKING_BACK.search(t) or an_accident(t):
         return True
-    return bool(_CIVIL.search(t)) and not _ARMED.search(t)
+    return bool(_CIVIL.search(t)) and not _ARMED.search(t) and not _SHOT_DOWN.search(t)
 
 
-# Names that say nothing about WHERE a story is, so sharing one proves nothing.
+# Militants who burn buses, trucks or homes attack, also when the headline counts no dead: L3, as any attack. Before, the
+# word lists knew "attack" and "killed" but not "set on fire by jihadists" (Dec 28 2026).
+_FIGHTERS = (r"(?:(?:suspected |alleged |armed )?(?:militants?|jihad\w*|djihad\w*|rebels?|rebelles?|insurgents?|terrorist\w*|terroristes?|gunm[ae]n|bandits?|islamists?|extremists?)|armed (?:men|groups?|gangs?)|hommes arm[ée]s|"
+             r"groupes? arm[ée]s?|jnim|gsim|m23|frn|adf|codeco|al-?shabaab|al-?qaeda|al-?qaida|militias?|milices?|boko haram|iswap|islamic state|[ée]tat islamique)")
+_PROPERTY = (r"(?:bus(?:es)?|cars?|trucks?|lorr(?:y|ies)|vehicles?|tankers?|convoys?|villages?|homes?|houses?|market|schools?|church(?:es)?|camions?(?:-citernes?)?|citernes?|v[ée]hicules?|convois?|maisons?|march[ée]s?|[ée]coles?|[ée]glises?|autobus|autocars?)")
+_BURN = (r"(?:burn(?:s|ed|t|ing)?|torch(?:es|ed|ing)?|sets? (?:fire to|ablaze|alight|on fire)|setting fire to|(?:sets?|set) (?:[\w-]+ ){1,3}(?:ablaze|alight|on fire)|"
+         r"incendi(?:é|e|ent|és|ée|ées)|br[ûu]l(?:é|e|ent|és|ée|ées)|destroy(?:s|ed|ing)?|d[ée]trui(?:t|ts|te|tes|sent))")
+_BY_FIGHTERS = re.compile(r"(?<!\w)" + _BURN + r"(?!\w)[^.;:]{0,40}?(?<!\w)(?:by|par|as)\s+(?:(?:mali|the|a|an|des|les|un|une|suspected|alleged|present|al-qaeda-linked)\s+){0,3}" + _FIGHTERS + r"(?!\w)", re.I)
+_FIGHTERS_DO = re.compile(r"(?<!\w)" + _FIGHTERS + r"(?![\w'\u2019]|\s+(?:leaders?|chiefs?|commanders?|" + _PROPERTY + r")(?!\w))(?:(?!(?<!\w)(?:by|par)(?!\w))[^.;:]){0,60}?(?<!\w)" + _BURN + r"(?!\w)", re.I)
+_ARMY_DOES = re.compile(r"(?<!\w)(?:army|arm[ée]e|armed forces|troops|soldiers?|soldats?|fama|air ?strikes?|strikes?|frappes?|drones?|africa corps|wagner|police)(?!\w)", re.I)
+_MAY_BURN = re.compile(r"(?<!\w)(?:threat\w*|warn\w*|menac\w*|could|would|may|might|fears?|vow\w*|accus\w*|den(?:y|ies|ied)|trial|court|jail\w*|sentenc\w*|convict\w*|proc[èe]s|jug[ée]s?)(?!\w)", re.I)
+
+
+def burned_by_fighters(title):
+    """An armed group burned vehicles, homes or a village."""
+    if _MAY_BURN.search(title) or _LOOKING_BACK.search(title):
+        return False
+    if not re.search(r"(?<!\w)" + _PROPERTY + r"(?!\w)", title, re.I):
+        return False
+    if _BY_FIGHTERS.search(title):
+        return True
+    m = _FIGHTERS_DO.search(title)
+    return bool(m) and not _ARMY_DOES.search(title[:m.end()]) and not re.search(r"(?i)(?<!\w)(?:by|par|after|apr[èe]s|in)\s+(?:\w+\s+){0,2}(?:army|arm[ée]e|troops|soldiers?|air ?strikes?|strikes?|frappes?|drones?)", title[m.end():])
+
+
+_SHOT_DOWN = re.compile(r"(?<!\w)(?:shot down|shoots? down|downed by|abattu\w*|abatid\w*)(?!\w)", re.I)
 _COMMON = {'mali', 'niger', 'burkina', 'faso', 'congo', 'ghana', 'rwanda', 'sudan', 'somalia', 'mozambique', 'ivory', 'coast', 'cote',
            'ivoire', 'africa', 'afrique', 'russia', 'russie', 'ukraine', 'france', 'china', 'chine', 'army', 'rebels', 'says', 'with',
            'help', 'from', 'after', 'tuareg', 'touareg', 'islamic', 'state', 'united', 'nations', 'president', 'government', 'eastern',
@@ -403,8 +462,9 @@ def crossed_border(article, home, places=()):
 
 
 def fighting_rungs(rated, home=None, places=()):
-    """[(rung, outlet, article)] with three corrections, before the two-outlet rule.
-    1. A story that is not about fighting reads L1.
+    """[(rung, outlet, article)] with corrections, before the two-outlet rule.
+    1. A story that is not about fighting reads L1. Armed men who burn buses, trucks
+       or homes read L3, as any attack.
     2. An attack in a neighboring country reads L1 (happened_elsewhere). When the
        country is named only as where the attackers fled, hid or came from, the
        story reads L2 (crossed_border): armed men on its soil, not an attack in it.
@@ -415,6 +475,8 @@ def fighting_rungs(rated, home=None, places=()):
     def rung(r, a):
         if r >= 2 and not_an_attack(a):
             return 1
+        if r < 3 and burned_by_fighters(_title(a)) and not _HISTORICAL_YEAR.search(_title(a)):
+            r = 3
         if r >= 3 and home:
             where = _place(a, home, places)
             if where == 'elsewhere':

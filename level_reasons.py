@@ -190,6 +190,12 @@ _ORDER = {r[0]: i for i, r in enumerate(_RULES)}
 _PLACE = {k: re.compile(r"(?<!\w)(?:%s)" % v[1]) for k, v in _C.items()}
 _OUT = re.compile(r"(?<!\w)(?:%s)(?!\w)" % _ELSEWHERE)
 _WHO = {k: [(re.compile(r"(?<!\w)(?:%s)" % rx), name) for rx, name in v] for k, v in _WHO.items()}
+# "Airline keeps its Bamako flights despite the jihadist offensive": the place belongs to the flights, and the fighting
+# is only the background (Dec 28 2026). Such a headline tells of no fighting at that place.
+_BATTLE = {'changed_hands', 'deadly_attack', 'airstrikes', 'fighting', 'attack'}
+_ASIDE = re.compile(r"(?<!\w)(?:malgre|en depit d\w*|despite|in spite of|pese a|a pesar d\w+|apesar d\w+)(?!\w).*$")
+_TRAVEL = re.compile(r"(?<!\w)(?:flights?|vols|vuelos|voos|airlines?|airways|air (?:maroc|france|senegal|algerie|cote d.ivoire)|compagnies? aeriennes?)(?!\w)")
+_ON_PLANE = re.compile(r"(?<!\w)(?:airports?|aeroports?|planes?|aircraft|avions?|shot down|abattu\w*|hijack\w*)(?!\w)")
 # Rules that only make sense for some countries.
 _ONLY = {'us_force': ('cuba', 'venezuela', 'mexico', 'panama'), 'us_fuel_block': ('cuba', 'venezuela'),
          'territory': ('argentina', 'venezuela'),
@@ -620,6 +626,8 @@ def _find(slug, raw, level):
             if no and no.search(h) or not all(rx.search(h) for rx in needs):
                 continue
             if strength >= 4 and rule != 'us_force' and _MAYBE.search(h):
+                continue
+            if rule in _BATTLE and (not all(rx.search(_ASIDE.sub('', h)) for rx in needs) or _TRAVEL.search(h) and not _ON_PLANE.search(h)):
                 continue
             who = next((n for rx, n in _WHO.get(slug, ()) if rx.search(h)), '')
             rows.append({'a': a, 'h': h, 'papers': set(a.get('_papers') or ()), 'set': _fold(_head(a)) in setters, 'rule': rule, 's': strength, 'who': who, 'at': _where(slug, h),
