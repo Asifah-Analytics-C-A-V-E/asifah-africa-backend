@@ -224,16 +224,45 @@ def _title(a):
     return t.rsplit(' - ', 1)[0] if ' - ' in t else t
 
 
+# Dec 28 2026: "18 killed in Mali bus fire" (Fana, December 22) held Mali at L4. An accident with a death toll is no
+# attack, also when the victims are soldiers. Someone who burns, shoots or bombs makes it one: militants do burn buses.
+_ACCIDENT = re.compile(
+    r"(?<!\w)(?:accident\w*|collisions?|collid\w*|overturn\w*|(?:bus|car|truck|vehicle|market|house|home|school|hospital|hotel|shop|building|boat|ferry|train|warehouse|factory|depot|prison|camp|dormitory|night ?club|tanker|kitchen|forest|bush) fires?|"
+    r"fires? (?:at|in|aboard|kills?|guts?|engulfs?|destroys?|sweeps?|razes?|breaks? out|broke out|outbreak)|(?:catch(?:es)?|caught|on) fire|(?:in|into) flames|blaze|inferno|short.?circuits?|gas (?:leak|cylinder|bottle|explosion)|"
+    r"(?:mines?|pit|building|bridge|shaft|quarry)\W+(?:\w+\W+)?collaps\w*|collaps\w* of (?:an? |the )?(?:\w+ )?(?:mines?|pit|building|bridge|shaft|quarry|wall)|cave.?in|landslides?|mudslides?|capsiz\w*|shipwreck\w*|(?:boat|ferry|canoe) (?:sinks?|sank|accident|disaster)|drown\w*|"
+    r"stampedes?|crush(?:ed)? at|heat ?waves?|lightning|floods?|flooding|(?:rain|sand|thunder|wind|tropical |heavy )storms?|storms? (?:kills?|hits?|batters?|destroys?)|cyclones?|earthquakes?|poisoning|"
+    r"incendies?|prend feu|pris feu|en feu|en flammes|court.circuits?|bonbonnes?|effondrements?|[ée]boulements?|glissements? de terrain|naufrages?|chavir\w*|noyades?|noy[ée]s?|bousculades?|inondations?|foudre|canicule|s[ée]isme|intoxication\w*|"
+    r"inc[êe]ndios?|acidentes?|desabamentos?|desmoronamentos?|naufr[áa]gios?|afogad\w*|cheias|inunda[çc][õo]es|ciclones?)(?!\w)", re.I)
+_DONE_BY = re.compile(
+    r"(?<!\w)(?:attack\w*|attaqu\w*|ataque\w*|atacad\w*|assault\w*|assaut\w*|raid(?:s|ed|ers)?|ambush\w*|embuscades?|emboscadas?|attentats?|atentados?|bomb\w*|landmines?|roadside|ied|engins? explosifs?|saut\w* sur|"
+    r"drones?|air ?strikes?|strikes?|frappes?|bombard\w*|shell(?:s|ed|ing)|mortars?|rockets?|roquettes?|artillery|artillerie|missiles?|grenades?|gun\w*|shot (?:down|dead)|shootings?|cross ?fire|opens? fire|opened fire|"
+    r"(?:troops|soldiers?|police\w*|army|forces|guards?|officers?|men|fighters?) (?:\w+ )?fires? (?:at|in|into|on)|par (?:l['\u2019]arm[ée]e|(?:des|les) (?:soldats|militaires|hommes))|arson\w*|criminels?|torch\w*|set (?:fire|ablaze|alight)|sets fire|setting fire|incendi(?:é|e|ent|és|ée|ées|aient) (?:par|un|une|des|le|la|les|deux|trois)|mass(?:acre\w*)|clash\w*|affrontements?|combats?|fighting|"
+    r"militants?|jihad\w*|djihad\w*|rebels?|rebelles?|insurg\w*|terroris\w*|bandits?|armed (?:men|group|gang)\w*|hommes arm\w*|groupes? arm\w*|homens armados|militias?|milices?|islamic state|[ée]tat islamique|isis|"
+    r"jnim|gsim|fla|m23|frn|adf|codeco|wagner|al-?shabaab|al-?qaeda|boko haram|iswap|lakurawa|islamists?|extremists?|sabotage)(?!\w)", re.I)
+_NO_ATTACK = re.compile(
+    r"(?<!\w)(?:(?:no|not|without)\W+(?:(?:an?|any|the|of|to|by|signs?|evidence|linked|related|caused|sign|result|act)\W+){0,4}(?:attacks?|terror\w*|sabotage|militants?)(?:\W+suspected)?|"
+    r"(?<!not )(?:rul(?:es?|ed|ing) out|excludes?|excluded)\W+(?:\w+\W+){0,2}?(?:attacks?|terror\w*|sabotage)|"
+    r"(?:n['\u2019]est pas|pas|aucune?|ni|[ée]carte|exclut)\W+(?:(?:un|une|une?|la|l|d|de|piste|acte|th[èe]se)\W+){0,4}(?:attentats?|attaques?|terroris\w*|sabotages?))(?!\w)", re.I)
+
+
+def an_accident(title):
+    """The headline tells of an accident, and of nobody who caused it on purpose."""
+    t = _NO_ATTACK.sub(' ', title)
+    if not _ACCIDENT.search(t):
+        return False
+    return not _DONE_BY.search(re.sub(r"(?i)(?<!\w)(?:not|n['\u2019]t) (?:rule|ruled|ruling) out\W+(?:\w+\W+)?", 'attack ', t))
+
+
 def not_an_attack(article):
     """An accident, a theft, a match, an outbreak or a look back: words such as
     'killed' or 'seized' in it are not a report of fighting."""
     t = _title(article)
-    if _LOOKING_BACK.search(t):
+    if _LOOKING_BACK.search(t) or an_accident(t):
         return True
-    return bool(_CIVIL.search(t)) and not _ARMED.search(t)
+    return bool(_CIVIL.search(t)) and not _ARMED.search(t) and not _SHOT_DOWN.search(t)
 
 
-# Names that say nothing about WHERE a story is, so sharing one proves nothing.
+_SHOT_DOWN = re.compile(r"(?<!\w)(?:shot down|shoots? down|downed by|abattu\w*|abatid\w*)(?!\w)", re.I)
 _COMMON = {'mali', 'niger', 'burkina', 'faso', 'congo', 'ghana', 'rwanda', 'sudan', 'somalia', 'mozambique', 'ivory', 'coast', 'cote',
            'ivoire', 'africa', 'afrique', 'russia', 'russie', 'ukraine', 'france', 'china', 'chine', 'army', 'rebels', 'says', 'with',
            'help', 'from', 'after', 'tuareg', 'touareg', 'islamic', 'state', 'united', 'nations', 'president', 'government', 'eastern',
