@@ -298,10 +298,13 @@ SO_US = ['africom', 'u.s.', 'us military', 'us forces', 'american', 'united stat
 # Mozambique and Mali. An attack that wounded two soldiers had read as L4.
 _TEN = (r"(?:1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|"
         r"twenty|thirty|forty|fifty|sixty|a dozen|dozens|scores|hundreds)")
-SO_TOLL = re.compile(r"\b(?:kill(?:s|ed|ing)?|leaves?|left) (?:at least |more than |over |nearly |about |some )?" + _TEN + r"\b(?! (?:injured|wounded|hurt|years?|days?|hours?|km|kilomet))"
-                     r"|\b(?:at least |more than |over )?" + _TEN + r" (?:[\w'-]+ ){0,3}(?:killed|dead|die[ds]?|slain)\b|\bdeath toll\b[^.]{0,30}\b" + _TEN + r"\b"
+# The dead have to be the victims. "Somali army kills 40 al-Shabaab militants in raid" is the army's operation.
+_FOE = (r"(?! (?:(?:more|other|suspected|alleged|armed|senior|foreign|islamist|jihadist|al-qaeda-linked|al-?shabaab|al-?shabab|shabaab|shabab) ){0,3}"
+        r"(?:al-?shabaab|al-?shabab|al shabaab|al shabab|shabaab|shabab|militants?|fighters?|terrorists?|insurgents?|jihadists?|extremists?|khawarij|rebels?|attackers?|assailants?|gunmen|members|commanders|leaders)\b)")
+SO_TOLL = re.compile(r"\b(?:kill(?:s|ed|ing)?|leaves?|left) (?:at least |more than |over |nearly |about |some )?" + _TEN + r"\b" + _FOE + r"(?! (?:injured|wounded|hurt|years?|days?|hours?|km|kilomet))"
+                     r"|\b(?:at least |more than |over )?" + _TEN + _FOE + r" (?:[\w'-]+ ){0,3}(?:killed|dead|die[ds]?|slain)\b|\bdeath toll\b[^.]{0,30}\b" + _TEN + r"\b"
                      r"|\bmassacres?\b|\bdeadliest attack\b|\bmass casualt"
-                     r"|(?:مقتل|قتل|يقتل|تقتل)\D{0,20}[1-9][0-9]+|[1-9][0-9]+ (?:قتيل|شخصا قتلوا)")
+                     r"|(?:مقتل|قتل|يقتل|تقتل)\D{0,20}[1-9][0-9]+(?! (?:من )?(?:عناصر|عنصر|مسلح|إرهابي|ارهابي|مقاتل|الشباب))|[1-9][0-9]+ (?:قتيل|شخصا قتلوا)")
 
 SOMALIA = {
     'ladders': {
