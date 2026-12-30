@@ -47,6 +47,20 @@ for slug, t in (('mozambique', 'Cabo Delgado ultrapassa 6.600 mortos e 1,3 milh�
     check('no weekly line: ' + t, say(t, slug), '')
     check('no count to rank by: ' + t, L._count(L._fold(t)), 0)
 
+print('\nA ranking or a new attack after the time phrase is this week\'s event (review, Dec 30 2026)')
+for slug, t, want in (('mali', 'Deadliest attack this year kills 40 soldiers in Mali', 'Attackers killed 40 soldiers in Mali this week.'),
+                      ('nigeria' if 'nigeria' in L._C else 'colombia', 'Gunmen kill 21 in Zamfara, third attack this year' if 'nigeria' in L._C else 'Gunmen kill 21 in Cauca, Colombia, third attack this year', 'Armed men killed 21 people'),
+                      ('burkina_faso', 'Attack on Burkina Faso village kills 60, highest toll since 2023', 'Attackers killed 60 people in Burkina Faso this week.'),
+                      ('nigeria' if 'nigeria' in L._C else 'colombia', 'Weeks after church massacre, gunmen kill 18 in Benue' if 'nigeria' in L._C else 'Weeks after church massacre, gunmen kill 18 in Cauca, Colombia', 'Armed men killed 18 people'),
+                      ('mali', "Mali : l'attaque la plus meurtrière depuis 2012 tue 40 soldats", 'Attackers killed 40 soldiers')):
+    h = L._fold(t)
+    for rule in ('deadly_attack', 'attack'):
+        check(rule + ': ' + t, L._event(rule, slug, h, '', L._C[slug][0]), (lambda w: lambda g: g.startswith(w))(want))
+    check('ranks by its toll: ' + t, L._count(h) > 0, True)
+for slug, t in (('drc', 'Attacks by M23 rebels killed 7,000 people this year, UN says'), ('somalia', 'Baidoa a month after fighting began: families still cannot return'),
+                ('mozambique', 'Mozambique: more than 6,000 killed since the insurgency began in 2017')):
+    check('still no weekly line: ' + t, L._event('deadly_attack', slug, L._fold(t), '', L._C[slug][0]), '')
+
 print('\nThousands marks: dot and space as in Portuguese, Spanish and French')
 for t, want in (('Ataque deja 1.200 muertos en Cauca', '1,200 people'), ('Attaque à Goma : 1 200 morts', '1,200 people'),
                 ('Ataque mata 1.050 civis em Cabo Delgado', '1,050 civilians'), ('Attack kills 1,050 civilians in Darfur', '1,050 civilians'),

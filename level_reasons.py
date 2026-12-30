@@ -388,13 +388,31 @@ _LATER = re.compile(r"(?<!\w)(?:(?:weeks?|months?) (?:after|since)|a (?:week|mon
                     r"ha (?:um|dois|tres|\d+) mes\w*|in the wake of|aftermath|recall\w*|remember\w*|commemorat\w*|memorial|inquiry|investigation into)(?!\w)")
 
 
+def _told_later(h):
+    """True when the headline looks back at an older event. "Weeks after church massacre, gunmen kill 18"
+    looks back and then tells a new attack: that new attack is this week's event."""
+    m = _LATER.search(h)
+    if not m:
+        return False
+    rest = [c for c in re.split(r"[,;:]|\s[-\u2013\u2014]\s", h) if not _LATER.search(c)]
+    return not any(re.search(r"(?<!\w)(?:%s)(?!\w)" % (_KILL + '|' + _ATTACK), c) for c in rest)
+
+
 def _thousands(n):
     """'6.600' and '6 600' are six thousand six hundred, as in Portuguese, Spanish and French."""
     return re.sub(r"(?<=\d)[. ](?=\d{3}(?!\d))", ",", n)
 
 
+# A ranking names this week's event against a longer time: "deadliest attack this year", "third attack this
+# year", "highest toll since 2023" (Dec 30 2026). Such a time phrase is no total.
+_RANKED = re.compile(r"(?<!\w)(?:deadliest|worst|highest|biggest|largest|bloodiest|heaviest|first|second|third|fourth|fifth|latest|another|\d+(?:st|nd|rd|th)|"
+                     r"plus meurtri\w*|mas mortif\w*|mais mortif\w*|primer\w*|premier\w*|deuxieme|troisieme|segund\w*|tercer\w*|terceir\w*)"
+                     r"(?: [\w'-]+){0,3}? (?:this year|since (?:19|20)\d\d|in 20\d\d|of the (?:year|war|conflict|insurgency)|cette annee|depuis (?:19|20)\d\d|este ano|desde (?:19|20)\d\d)(?!\w)")
+
+
 def _is_total(h, n=''):
     """True when the number is the toll of the whole conflict, not of this week."""
+    h = _RANKED.sub(' ', h)
     if _TOTAL.search(h):
         return True
     big = int(n.replace(',', '')) if re.fullmatch(r"[\d,]+", n or '') else 0
@@ -408,9 +426,10 @@ def _where(slug, h):
 def _toll(h):
     """'at least 30 civilians' when the headline gives a number of dead, else ''."""
     h = re.sub(r"(?<!\w)((?:mata|matan|mataron|asesina|asesinan|asesinaron)) a (?=\d)", r"\1 ", h)   # Spanish "mata a 15 hombres"
+    seen = re.sub(r"(?<!\w)((?:since|depuis|desde|in|en|em|de|of|du|del|do|da|au|al) )(?:19|20)\d\d(?!\d)", r"\1that year", h)   # a year is no toll
     for rx in (r"(%s )?(?<![\w,.])(%s)(?: (?:de|of))?(?: [\w'-]+){0,5}? (?:%s)(?!\w)" % (_ALEAST, _NUMS, _KILL),
                r"(?<!\w)(?:%s) (?:and (?:wound|injure)\w* )?(%s )?(?<![\w,.])(%s)(?!\w)(?: [\w'-]+){0,3}" % (_KILL, _ALEAST, _NUMS)):
-        m = re.search(rx, h)
+        m = re.search(rx, seen)
         if m and not re.search(r"abduct|kidnap|displac|deplac|flee|fuient", m.group(0)):
             n = _thousands(_WORDNUM.get(m.group(2), m.group(2))).replace(' ', ',')
             if _is_total(h, n):
@@ -454,7 +473,7 @@ def _event(rule, slug, h, who, country):
     if rule in ('deadly_attack', 'airstrikes', 'attack', 'gang_violence', 'abduction') and re.search(r"found dead|bodies found|retrouves? morts", h) and re.search(r"abduct|kidnap|enlev", h) and _toll(h):
         return _up(_toll(h)) + ' abducted' + (' from a church' if re.search(r"church|eglise|igreja", h) else '') + spot + ' were found dead this week.' \
             if at else ''
-    if rule in _BATTLE | {'gang_violence'} and (_LATER.search(h) or _is_total(h) or _PREP.search(h) and not _HAPPENED.search(h)):
+    if rule in _BATTLE | {'gang_violence'} and (_told_later(h) or _is_total(h) or _PREP.search(h) and not _HAPPENED.search(h)):
         return ''                                                           # an older event, a war total or a build-up
     if rule in ('deadly_attack', 'airstrikes', 'attack', 'gang_violence'):
         if re.search(r"\bun (?:experts?|report|panel)|took part in", h):        # a report on older attacks
