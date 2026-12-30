@@ -251,7 +251,14 @@ def this_servers_list():
                 engine = True
             else:
                 asked.add(slug.group(1) if arg == 'SLUG' else arg.strip("'"))
-    check('every country has its tracker', sorted(asked - set(real.COUNTRIES)) if engine else sorted(asked ^ set(real.COUNTRIES)), [])
+    # v1.1.0: a tracker on the shared engine asks through it. Any other tracker must ask by itself:
+    # Moldova was in the list from Dec 27 to Dec 30 with no call in its tracker.
+    for c in set(real.COUNTRIES) - asked:
+        path = os.path.join(HERE, 'rhetoric_tracker_%s.py' % c)
+        src = open(path, encoding='utf-8').read() if engine and os.path.exists(path) else ''
+        if re.search(r'^from \w+_rhetoric_engine import', src, re.M):
+            asked.add(c)
+    check('every country has its tracker', sorted(asked ^ set(real.COUNTRIES)), [])
 
 
 def main():
