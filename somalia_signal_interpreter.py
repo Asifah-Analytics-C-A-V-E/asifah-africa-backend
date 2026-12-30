@@ -400,6 +400,7 @@ def _build_so_what(scan_data, red_lines_triggered, historical_matches):
         'scenario': scenario,
         'assessment': assessment,
         'watch': watch,
+        'watch_list': [x for x in [(scan_data.get('piracy_rule') or {}).get('watch')] if x],     # Dec 30 2026: piracy_act.py
         'breached_count': len(breached),
         'approaching_count': len(approaching),
         'wheel_convergence': convergence.get('converged', False),
@@ -569,6 +570,7 @@ def build_top_signals(result):
         })
 
     # ── CATEGORY 5: BAB-EL-MANDEB COUPLING ──
+    piracy_said = str((result.get('piracy_rule') or {}).get('said') or '')       # what happened, by name
     if vectors.get('maritime', 0) >= 3:
         signals.append({
             'priority': 10,
@@ -579,8 +581,9 @@ def build_top_signals(result):
             'level': min(vectors.get('maritime', 0), 4),
             'icon': '\U0001F6A2',
             'color': '#dc2626',
-            'short_text': f'{SOMALIA_FLAG} SOMALIA: Gulf of Aden / piracy L{min(vectors.get("maritime",0), 4)}',
-            'long_text': ('SOMALIA: Piracy resurgence / Gulf of Aden tempo couples to the Yemen '
+            'short_text': (f'{SOMALIA_FLAG} SOMALIA: {piracy_said.rstrip(".")}' if piracy_said else
+                           f'{SOMALIA_FLAG} SOMALIA: Gulf of Aden / piracy L{min(vectors.get("maritime",0), 4)}'),
+            'long_text': (f'SOMALIA: {result["piracy_rule"].get("watch")}' if piracy_said else 'SOMALIA: Piracy resurgence / Gulf of Aden tempo couples to the Yemen '
                           'Bab-el-Mandeb vector — the dual-chokepoint supply-risk read.'),
         })
 

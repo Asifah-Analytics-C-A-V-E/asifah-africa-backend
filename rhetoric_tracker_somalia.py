@@ -1704,6 +1704,18 @@ def run_somalia_rhetoric_scan(days=3):
     except Exception as e:
         print("[Somalia Rhetoric] Somaliland rule skipped: %s" % str(e)[:120])
 
+    # Dec 30 2026, the site owner's rule: piracy is a watch item, L3 at most. L4 needs a seized merchant
+    # ship or tanker, or crew killed, on two outlets (piracy_act.py).
+    piracy = {}
+    try:
+        import piracy_act
+        piracy = piracy_act.hold(articles, theatre_summary, actor_results, _redis_get, _redis_set)
+        for ar in actor_results.values():
+            ar['escalation_level'] = max(ar['shabaab_score'], ar['isis_score'], ar['fracture_score'], ar['aussom_score'],
+                                         ar['africom_score'], ar['patron_score'], ar['somaliland_score'], ar['maritime_score'])
+    except Exception as e:
+        print("[Somalia Rhetoric] Piracy rule skipped: %s" % str(e)[:120])
+
     # Escalatory theatre level = max across escalatory vectors (diplomacy excluded)
     max_shabaab    = theatre_summary['shabaab_max']
     max_isis       = theatre_summary['isis_max']
@@ -1795,6 +1807,7 @@ def run_somalia_rhetoric_scan(days=3):
         'corpus_health': corpus_health,
         'cooccurrence': cooc_report,
         'somaliland_rule': somaliland,
+        'piracy_rule': piracy,
         'actors': actor_results,
         'conditional_threats': theatre_summary.get('conditional_threats', [])[:8],
         'crosstheater_coordination': [],
@@ -1864,7 +1877,8 @@ def run_somalia_rhetoric_scan(days=3):
                    if max(max_shabaab, max_isis, max_africom) >= 5 else
                    'No L5. For Somalia, L5 needs al-Shabaab or IS taking a town, entering Mogadishu or a major '
                    'operation, reported by two or more outlets. Federal fracture, AU funding, patrons, piracy and '
-                   'an act on Somaliland stop at L4, and talk about Somaliland stops at L3.')}
+                   'an act on Somaliland stop at L4, and talk about Somaliland stops at L3. Piracy also stops at L3, '
+                   'unless pirates seize a merchant ship or a tanker, or crew are killed.')}
     result['standing_fronts'] = ['al_shabaab_insurgency']
     result['voice_of_lane'] = {'label': 'Voice of Moscow and of al-Shabaab -- watched, never scored',
                                'items': _voice_of,
@@ -1889,8 +1903,14 @@ def run_somalia_rhetoric_scan(days=3):
         import level_gate
         import act_watch
         _act = act_watch.as_act(somaliland.get('act'), 4)            # a new act on Somaliland holds L4 alone
+        _pirates = piracy.get('act') if not _act else None           # so does a seized merchant ship, or crew killed by pirates
+        if _pirates:
+            _act = act_watch.as_act(_pirates, 4)
         result = level_gate.apply(result, 'somalia', ladder=ESCALATION_LEVELS, articles=articles, act=_act)
-        if _act and result.get('theatre_escalation_level') == 4 and _core_level < 4 and not result.get('level_act'):
+        if _pirates:
+            if result.get('theatre_escalation_level') == 4 and _core_level < 4 and not result.get('level_act'):
+                result = act_watch.explain(result, 'Somalia', _pirates, piracy['says'], piracy_act.WHY, 4, piracy['line'])
+        elif _act and result.get('theatre_escalation_level') == 4 and _core_level < 4 and not result.get('level_act'):
             result = act_watch.explain(result, 'Somalia', somaliland['act'], somaliland_act.SAYS, somaliland_act.WHY, 4, somaliland['line'])
         # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
         import threat_pairs
@@ -1906,6 +1926,8 @@ def run_somalia_rhetoric_scan(days=3):
         theatre_escalation_level = result.get('theatre_escalation_level', theatre_escalation_level)
     except Exception as _wf_err:
         print(f"[War Floor] somalia skipped: {str(_wf_err)[:80]}")
+    if piracy:
+        result = piracy_act.reason(result, piracy)       # a watch item is not the reason for the level
 
     # ── Save cache + last-known-good ──
     # v1.0.1 (Jul 23 2026): report the write outcome. Scans were returning data
