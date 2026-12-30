@@ -147,6 +147,10 @@ ONE = [
     ('unrest', 'Political violence: One killed, scores injured in Kogi APC, ADC clash', True),
     ('unrest', 'Thugs kill three at APC rally in Kano, Nigeria', True),
     ('unrest', 'Five killed as election violence erupts in Rivers, Nigeria', True),
+    # Before the vote, an attack on the vote itself (a polling unit, INEC, party supporters) is election unrest (Dec 30 2026).
+    ('unrest', 'Bomb at polling unit kills 10 on eve of election', True),
+    ('unrest', 'INEC office burned, 10 killed before polls', True),
+    ('unrest', 'Party supporters clash before election, 11 dead in Rivers', True),
 ]
 FN = {'mass': H.mass, 'base': H.base, 'hub': H.hub, 'army': H.army, 'threat': H.us_threat, 'unrest': H.vote_dead, 'attack': H.attack}
 for kind, title, want in ONE:

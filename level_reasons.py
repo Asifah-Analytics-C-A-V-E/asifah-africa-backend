@@ -411,7 +411,17 @@ _RANKED = re.compile(r"(?<!\w)(?:deadliest|worst|highest|biggest|largest|bloodie
 
 
 # A running total told after this week's toll: "Attack kills 40 in Mali, bringing toll this year to 900" (Dec 30 2026).
-_RUNNING = re.compile(r"(?<!\w)(?:bring\w*|tak(?:es|ing)|rais\w*|push\w*|lift\w*|portant|elevando|levando|llevando|eleva|porte)(?: [\w'-]+){0,5}? (?:to|a|au|para) (?:more than |over |plus de |mas de |mais de )?[\d][\d,. ]*(?:\w+)?.*$")
+_RUNNING = re.compile(r"(?<!\w)(?:bring\w*|tak(?:es|ing)|rais\w*|push\w*|lift\w*|portant|porte|elevando|levando|llevando|eleva)"
+                      r"(?: [\w'-]+){0,4}? (?:toll|tally|total|bilan|balanco|saldo|cifra|count|numero)(?: [\w'-]+){0,3}?"
+                      r" (?:to|a|au|para) (?:more than |over |plus de |mas de |mais de )?\d[^,;:(]*")   # only the total's own clause
+
+
+# A big number with its own short span is this week's event: "Fighting displaces 200,000 people in a week" (Dec 30 2026).
+_SHORT_SPAN = re.compile(r"(?<!\w)(?:in (?:a|one|two|three|four|five|six|seven|\d+) (?:days?|weeks?|hours?)|in a single (?:day|week)|this week|overnight|in recent days|"
+                         r"since (?:mon|tues|wednes|thurs|fri|satur|sun)day|en (?:une|deux|trois|quatre|\d+) (?:semaines?|jours?)|cette semaine|"
+                         r"depuis (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|en (?:una|dos|tres|\d+) (?:semanas?|dias?)|esta semana|"
+                         r"desde el (?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|em (?:uma|duas|tres|\d+) (?:semanas?|dias?)|"
+                         r"desde (?:segunda|terca|quarta|quinta|sexta|sabado|domingo))(?!\w)")
 
 
 def _is_total(h, n=''):
@@ -590,8 +600,8 @@ def _event(rule, slug, h, who, country):
     if rule == 'displaced':
         if _TOTAL.search(h) or re.search(r"(?<!\w)(?:still|remain\w*|continuent|siguen|continuam|total)(?!\w)", h):
             return ''                                                       # all who fled since the war began, not this week
-        if re.search(r"(?<!\w)(?:hundreds of thousands|centaines de milliers|cientos de miles|centenas de milhares|millions?|milh(?:ao|oes)|millon(?:es)?|\d[\d.,]* ?(?:million|millon|milh))(?!\w)", h) \
-                or re.search(r"(?<![\w,.])\d{3}(?:[,. ]\d{3})+(?![\d,.])", h):
+        if not _SHORT_SPAN.search(h) and (re.search(r"(?<!\w)(?:hundreds of thousands|centaines de milliers|cientos de miles|centenas de milhares|millions?|milh(?:ao|oes)|millon(?:es)?|\d[\d.,]* ?(?:million|millon|milh))(?!\w)", h) \
+                or re.search(r"(?<![\w,.])\d{3}(?:[,. ]\d{3})+(?![\d,.])", h)):
             return ''                                                       # "Hundreds of thousands in Haiti displaced" is the standing count (Dec 30 2026)
         m = re.search(r"(?<![\w,.])(\d{1,3}(?:[,. ]\d{3})+|\d{1,3},?000s|milliers|thousands|tens of thousands|dizaines de milliers)", h)
         n = {'milliers': 'thousands of', 'thousands': 'thousands of', 'tens of thousands': 'tens of thousands of', 'dizaines de milliers': 'tens of thousands of', '10,000s': 'tens of thousands of'}.get(m.group(1), m.group(1).replace(' ', ',')) if m else ''

@@ -98,9 +98,15 @@ for slug, t, want in (('mali', 'Attack kills 40 in Mali, bringing toll this year
                        ('mali', "Une attaque tue 40 soldats au Mali, portant le bilan de l'annee a 900", 'Attackers killed 40 soldiers')):
     check('a running total after the toll keeps the toll: ' + t, say(t, slug).startswith(want), True)
 
+check('a running total needs a total word: the event stays', say('M23 pushes army back to 20 km from Uvira, killing 35 soldiers', 'drc'),
+      'Attackers killed 35 soldiers in Uvira in South Kivu this week.')
+check('the toll of one attack is that attack\'s toll', say('Attaque: le bilan porte à 45 morts au Mali', 'mali'), 'Attackers killed 45 people in Mali this week.')
+
 print('\nA standing count of displaced people is not this week\'s')
 for t in ('Hundreds of thousands in Haiti displaced', 'Gang attacks in Haiti displace 1.4 million people', 'Violence displaces 250,000 in Haiti'):
     check('no displaced line: ' + t, L._event('displaced', 'haiti', L._fold(t), '', L._C['haiti'][0]), '')
+check('a big number in a short span is this week\'s', L._event('displaced', 'drc', L._fold('Fighting displaces 200,000 people in a week in eastern Congo'), '', L._C['drc'][0]),
+      'Violence drove 200,000 people from their homes in eastern Congo this week.')
 check('a weekly figure still counts', L._event('displaced', 'haiti', L._fold('Over 5,000 flee gang attacks in Port-au-Prince, Haiti'), '', L._C['haiti'][0]),
       'Violence drove 5,000 people from their homes in Port-au-Prince this week.')
 
