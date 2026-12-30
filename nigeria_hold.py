@@ -105,7 +105,7 @@ def headline(a):
 PLACES = {
     'abuja': (r"abuja|fct|federal capital territory|kubwa|gwagwalada|bwari|kuje|aso (?:rock|villa)", 'Abuja, the capital'),
     'lagos': (r"lagos|ikeja|lekki|ikorodu|badagry", 'Lagos'),
-    'oil': (r"port harcourt|bonny|forcados|escravos|qua iboe|yenagoa|warri|onne|eket|bayelsa|delta state|rivers state|akwa ibom|niger delta|brass (?:terminal|island|lng)|ogoni\w*|dangote refinery", 'the oil region in the south'),
+    'oil': (r"port harcourt|bonny|forcados|escravos|qua iboe|yenagoa|warri|onne|eket|bayelsa|delta state|rivers state|in rivers(?=\s*(?:$|,|;|\.))|akwa ibom|niger delta|brass (?:terminal|island|lng)|ogoni\w*|dangote refinery", 'the oil region in the south'),
     'borno': (r"borno|maiduguri|chibok|gwoza|monguno|bama|damboa|konduga|dikwa|wulgo|marte|gamboru|kukawa|sambisa|magumeri|baga|malam fatori|mallam fatori|ngoshe|mainok|rann|abadam|askira|pulka|kareto", 'Borno State in the north-east'),
     'yobe': (r"yobe|damaturu|gujba|buni (?:yadi|gari)|geidam|potiskum|gulani", 'Yobe State in the north-east'),
     'adamawa': (r"adamawa|yola|mubi|madagali|michika|hong", 'Adamawa State in the north-east'),
@@ -128,7 +128,7 @@ PLACES = {
     'edo': (r"edo state|benin city|auchi|cross river|calabar", 'the south'),
 }
 _PLACE_RX = {k: _c(r"(?<!\w)(?:" + rx + r")(?!\w)") for k, (rx, _) in PLACES.items()}
-_NG = _c(r"(?<!\w)(?:nigeria\w*|tinubu|atiku|kwankwaso|inec|nnpc\w*|niger delta|naija|" + '|'.join(rx for rx, _ in PLACES.values()) + r")(?!\w)")
+_NG = _c(r"(?<!\w)(?:nigeria\w*|tinubu|atiku|kwankwaso|inec|polling units?|nnpc\w*|niger delta|naija|" + '|'.join(rx for rx, _ in PLACES.values()) + r")(?!\w)")
 _NAME = _c(r"(?<!\w)nigeria\w*")
 # The dead are a neighbor's, or the place is a neighbor.
 _NEXT_DOOR = _c(
@@ -438,16 +438,23 @@ def vote_toll(t):
 # ── L3 events ───────────────────────────────────────────────────────────
 _VOTE = (r"(?:elections?|electoral|polls?(?:ing)?|voters?|voting|ballots?|inec|campaign\w*|rall(?:y|ies)|collation|apc|pdp|adc|ndc|labour party|party (?:supporters|members|agents|offices?|chieftains?)|thugs?|pvc\w*|results?)")
 _VOTE_DEAD = [_c(r"\b" + _VOTE + r"\b.{0,80}\b(?:kill(?:s|ed)?|dead|shot dead|deaths?|dies?|died|slain|murdered)\b"), _c(r"\b(?:kill(?:s|ed)?|dead|shot dead|deaths?|dies?|died|slain|murdered)\b.{0,80}\b" + _VOTE + r"\b")]
-_VIOLENCE = _c(r"\b(?:attack\w*|gunm[ae]n|clash\w*|violence|unrest|riot\w*|shoot\w*|shot|thugs?|bomb\w*|protest\w*|assassinat\w*|ambush\w*|police (?:kill|shoot|open fire)|soldiers (?:kill|shoot|open fire))\b")
+_VIOLENCE = _c(r"\b(?:attack\w*|gunm[ae]n|burn(?:ed|t|s|ing)?|set ablaze|torch(?:ed|es|ing)|arson\w*|clash\w*|violence|unrest|riot\w*|shoot\w*|shot|thugs?|bomb\w*|protest\w*|assassinat\w*|ambush\w*|police (?:kill|shoot|open fire)|soldiers (?:kill|shoot|open fire))\b")
 _NOT_VOTE = _c(r"\bopinion polls?\b|\bcoup\b|\bkilled (?:the )?(?:bill|motion|deal|dream|chances?)\b|\bdead (?:on arrival|end|party|issue)\b|\bdemocracy is dead\b|\bkill (?:pdp|adc|apc|ndc|democracy|opposition)\b|\bstampede\b|\bcrush\b|\bcrash\w*|\baccident\b|\bafter (?:brief )?illness\b|\bkilling (?:pdp|adc|apc|ndc|democracy|opposition)\b")
 _REJECT = _c(r"\breject\w*\b.{0,40}\b(?:results?|outcome|declaration|victory)\b|\bdisput\w*\b.{0,30}\b(?:results?|elections?|vote|victory|outcome)\b|\b(?:results?|elections?|vote|victory|outcome)\b.{0,25}\bdisput\w*|\bchalleng\w*\b.{0,40}\b(?:results?|victory|tinubu's (?:win|election|re-?election|victory))\b.{0,40}\b(?:court|tribunal)\b|\b(?:petition\w*|heads? to (?:court|tribunal))\b.{0,60}\b(?:presidential|tinubu)\b|\brefus\w+ to concede\b|\bparallel results?\b|\brigg(?:ed|ing)\b.{0,40}\b(?:presidential|tinubu)\b")
 _PRES = _c(r"\bpresident\w*|\btinubu\b|\batiku\b|\bobi\b|\bkwankwaso\b|\bamaechi\b")
+
+
+# The vote named only as a date: "Gunmen kill 21 in Zamfara ahead of APC presidential campaign rally" is a gang
+# attack timed before a rally, not unrest over the election (Dec 30 2026).
+_AHEAD = _c(r"\b(?:ahead(?: of)?|a day before|days? before|before|on the eve of|days? to|weeks? before|weeks? to)\s+(?:(?:the|an?|its|apc'?s?|pdp'?s?|adc'?s?|ndc'?s?|labour party'?s?|tinubu'?s?|presidential|governorship|campaign|election)\s+){0,4}"
+            r"(?:rall(?:y|ies)|campaign\w*|elections?|polls?|vote|flag-?off)(?:\s+(?:rally|there|flag-?off))?")
 
 
 def vote_dead(t):
     """Deadly unrest over the election."""
     if not (here(t) or re.search(r"\binec\b", t)) or _NOT_VOTE.search(t) or _LOOKS_BACK.search(t) or _TOTAL.search(t) or _UNSURE.search(t):
         return False
+    t = _AHEAD.sub(' ', t)
     return bool(_VIOLENCE.search(t) and any(rx.search(t) for rx in _VOTE_DEAD))
 
 
