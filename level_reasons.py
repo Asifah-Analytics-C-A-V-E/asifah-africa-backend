@@ -410,9 +410,13 @@ _RANKED = re.compile(r"(?<!\w)(?:deadliest|worst|highest|biggest|largest|bloodie
                      r"(?: [\w'-]+){0,3}? (?:this year|since (?:19|20)\d\d|in 20\d\d|of the (?:year|war|conflict|insurgency)|cette annee|depuis (?:19|20)\d\d|este ano|desde (?:19|20)\d\d)(?!\w)")
 
 
+# A running total told after this week's toll: "Attack kills 40 in Mali, bringing toll this year to 900" (Dec 30 2026).
+_RUNNING = re.compile(r"(?<!\w)(?:bring\w*|tak(?:es|ing)|rais\w*|push\w*|lift\w*|portant|elevando|levando|llevando|eleva|porte)(?: [\w'-]+){0,5}? (?:to|a|au|para) (?:more than |over |plus de |mas de |mais de )?[\d][\d,. ]*(?:\w+)?.*$")
+
+
 def _is_total(h, n=''):
     """True when the number is the toll of the whole conflict, not of this week."""
-    h = _RANKED.sub(' ', h)
+    h = _RANKED.sub(' ', _RUNNING.sub(' ', h))
     if _TOTAL.search(h):
         return True
     big = int(n.replace(',', '')) if re.fullmatch(r"[\d,]+", n or '') else 0
@@ -426,7 +430,7 @@ def _where(slug, h):
 def _toll(h):
     """'at least 30 civilians' when the headline gives a number of dead, else ''."""
     h = re.sub(r"(?<!\w)((?:mata|matan|mataron|asesina|asesinan|asesinaron)) a (?=\d)", r"\1 ", h)   # Spanish "mata a 15 hombres"
-    seen = re.sub(r"(?<!\w)((?:since|depuis|desde|in|en|em|de|of|du|del|do|da|au|al) )(?:19|20)\d\d(?!\d)", r"\1that year", h)   # a year is no toll
+    seen = re.sub(r"(?<!\w)((?:since|depuis|desde|in|en|em|de|of|du|del|do|da|au|al) )(?:19|20)\d\d(?!\d)", r"\1that year", _RUNNING.sub('', h))   # a year, or a running total, is no toll
     for rx in (r"(%s )?(?<![\w,.])(%s)(?: (?:de|of))?(?: [\w'-]+){0,5}? (?:%s)(?!\w)" % (_ALEAST, _NUMS, _KILL),
                r"(?<!\w)(?:%s) (?:and (?:wound|injure)\w* )?(%s )?(?<![\w,.])(%s)(?!\w)(?: [\w'-]+){0,3}" % (_KILL, _ALEAST, _NUMS)):
         m = re.search(rx, seen)
@@ -586,6 +590,9 @@ def _event(rule, slug, h, who, country):
     if rule == 'displaced':
         if _TOTAL.search(h) or re.search(r"(?<!\w)(?:still|remain\w*|continuent|siguen|continuam|total)(?!\w)", h):
             return ''                                                       # all who fled since the war began, not this week
+        if re.search(r"(?<!\w)(?:hundreds of thousands|centaines de milliers|cientos de miles|centenas de milhares|millions?|milh(?:ao|oes)|millon(?:es)?|\d[\d.,]* ?(?:million|millon|milh))(?!\w)", h) \
+                or re.search(r"(?<![\w,.])\d{3}(?:[,. ]\d{3})+(?![\d,.])", h):
+            return ''                                                       # "Hundreds of thousands in Haiti displaced" is the standing count (Dec 30 2026)
         m = re.search(r"(?<![\w,.])(\d{1,3}(?:[,. ]\d{3})+|\d{1,3},?000s|milliers|thousands|tens of thousands|dizaines de milliers)", h)
         n = {'milliers': 'thousands of', 'thousands': 'thousands of', 'tens of thousands': 'tens of thousands of', 'dizaines de milliers': 'tens of thousands of', '10,000s': 'tens of thousands of'}.get(m.group(1), m.group(1).replace(' ', ',')) if m else ''
         return 'Violence drove ' + n + ' people from their homes' + spot + ' this week.' if n and re.search(r"flee\w*|fled|fuy|fui|attack\w*|attaqu\w*|violen\w*|combats|fighting", h) else ''

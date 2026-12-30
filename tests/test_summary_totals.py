@@ -93,6 +93,17 @@ check('fighting under way is told without "broke out"', say('Clashes in Baidoa a
 check('a headline that says it began keeps "broke out"', say('Fighting between army and jihadists breaks out in Bamako', 'mali'), 'Fighting broke out in Bamako this week.')
 check('a build-up with fighting is still fighting', say('Heavy fighting in Baidoa as Somalia sends more troops', 'somalia'), 'There was fighting in Baidoa this week.')
 
+print('\nA running total after "bringing" is not this week\'s toll')
+for slug, t, want in (('mali', 'Attack kills 40 in Mali, bringing toll this year to 900', 'Attackers killed 40 people in Mali this week.'),
+                       ('mali', "Une attaque tue 40 soldats au Mali, portant le bilan de l'annee a 900", 'Attackers killed 40 soldiers')):
+    check('a running total after the toll keeps the toll: ' + t, say(t, slug).startswith(want), True)
+
+print('\nA standing count of displaced people is not this week\'s')
+for t in ('Hundreds of thousands in Haiti displaced', 'Gang attacks in Haiti displace 1.4 million people', 'Violence displaces 250,000 in Haiti'):
+    check('no displaced line: ' + t, L._event('displaced', 'haiti', L._fold(t), '', L._C['haiti'][0]), '')
+check('a weekly figure still counts', L._event('displaced', 'haiti', L._fold('Over 5,000 flee gang attacks in Port-au-Prince, Haiti'), '', L._C['haiti'][0]),
+      'Violence drove 5,000 people from their homes in Port-au-Prince this week.')
+
 print('\nThe language label')
 check('Portuguese headline', L._language({'title': 'Cabo Delgado ultrapassa 6.600 mortos e 1,3 milhão de deslocados e ataques avançam para o sul e às outras províncias'}), 'Portuguese')
 check('Spanish headline', L._language({'title': 'Ataques del ELN dejan muertos en el Catatumbo según la Defensoría'}), 'Spanish')

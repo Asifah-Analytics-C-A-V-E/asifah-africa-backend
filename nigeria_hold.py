@@ -444,10 +444,17 @@ _REJECT = _c(r"\breject\w*\b.{0,40}\b(?:results?|outcome|declaration|victory)\b|
 _PRES = _c(r"\bpresident\w*|\btinubu\b|\batiku\b|\bobi\b|\bkwankwaso\b|\bamaechi\b")
 
 
+# The vote named only as a date: "Gunmen kill 21 in Zamfara ahead of APC presidential campaign rally" is a gang
+# attack timed before a rally, not unrest over the election (Dec 30 2026).
+_AHEAD = _c(r"\b(?:ahead(?: of)?|a day before|days? before|before|on the eve of|days? to|weeks? before|weeks? to)\s+(?:(?:the|an?|its|apc'?s?|pdp'?s?|adc'?s?|ndc'?s?|labour party'?s?|tinubu'?s?|presidential|governorship|campaign|election)\s+){0,4}"
+            r"(?:rall(?:y|ies)|campaign\w*|elections?|polls?|vote|flag-?off)(?:\s+(?:rally|there|flag-?off))?")
+
+
 def vote_dead(t):
     """Deadly unrest over the election."""
     if not (here(t) or re.search(r"\binec\b", t)) or _NOT_VOTE.search(t) or _LOOKS_BACK.search(t) or _TOTAL.search(t) or _UNSURE.search(t):
         return False
+    t = _AHEAD.sub(' ', t)
     return bool(_VIOLENCE.search(t) and any(rx.search(t) for rx in _VOTE_DEAD))
 
 

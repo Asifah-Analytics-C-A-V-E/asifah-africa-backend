@@ -139,6 +139,14 @@ ONE = [
     ('attack', 'Gunmen abduct 25 schoolgirls in Kebbi', True),
     ('attack', 'At Least 19 Killed During Christmas Day Stampede in Nigeria', False),
     ('attack', "Osimhen kills off Ghana as Super Eagles striker scores twice", False),
+    # A gang attack timed before a rally is no unrest over the election (Dec 30 2026); the attack itself still counts.
+    ('unrest', 'Gunmen kill 21 in Zamfara ahead APC presidential campaign rally', False),
+    ('unrest', "Gunmen kill 21 in Zamfara a day before APC's presidential campaign there", False),
+    ('unrest', "Gunmen kill at least 21 in Nigeria's northwest ahead of election rally", False),
+    ('attack', 'Gunmen kill 21 in Zamfara ahead APC presidential campaign rally', True),
+    ('unrest', 'Political violence: One killed, scores injured in Kogi APC, ADC clash', True),
+    ('unrest', 'Thugs kill three at APC rally in Kano, Nigeria', True),
+    ('unrest', 'Five killed as election violence erupts in Rivers, Nigeria', True),
 ]
 FN = {'mass': H.mass, 'base': H.base, 'hub': H.hub, 'army': H.army, 'threat': H.us_threat, 'unrest': H.vote_dead, 'attack': H.attack}
 for kind, title, want in ONE:
