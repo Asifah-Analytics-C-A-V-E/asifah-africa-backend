@@ -97,7 +97,7 @@ _WHO = {
 
 _KILL = r"kill\w*|dead\w*|deaths?|slain|massacr\w*|beheading\w*|tu(?:e|es|ent|er|ee|ees)|morts?|victimes|meurtri\w*|muert\w*|matan|mataron|asesin\w*|mort[eo]s|mata\w*|مقتل|قتل\w*"
 _ATTACK = r"attack\w*|raid(?:s|ed)?|ambush\w*|assault\w*|gunmen|gunfire|bomb\w*|explosion\w*|blast|shelling|attaqu\w*|embuscade\w*|agressions?|ataque\w*|atentado\w*|emboscada\w*|هجوم|قصف"
-_ARMED = (r"militant\w*|jihad\w*|djihad\w*|rebel\w*|rebelles?|insurg\w*|terroris\w*|gunmen|bandits?|armed (?:group|men|fighters)\w*|groupes? armes?|hommes armes|"
+_ARMED = (r"militant\w*|jihad\w*|djihad\w*|rebel\w*|rebelles?|insurg\w*|terroris\w*|gunmen|bandits?|armed (?:group|men|fighters)\w*|groupes? armes?|hommes armes|homens armados|hombres armados|"
           r"militia\w*|milices?|milicia\w*|al-?shabaab|islamic state|\bisis\b|etat islamique|jnim|codeco|\badf\b|\bm23\b|\bfrn\b|\brsf\b|rapid support|\bfla\b|wagner|boko haram|الدعم السريع|الشباب")
 _ARMY = r"army|troops?|soldiers?|forces|military|peacekeepers?|minusca|monusco|armee|militaires?|soldats?|ejercito|militares|exercito|\bsaf\b|\bfama\b|\bfardc\b|الجيش"
 _US = r"\bu\.?s\.?\b|united states|trump|washington|white house|pentagon|rubio|hegseth|ee\.? ?uu\.?|estados unidos|etats-unis"
@@ -217,7 +217,7 @@ _NAMES = {'rfi': 'RFI', 'rfi afrique': 'RFI', 'bbc': 'BBC', 'tv5monde': 'TV5Mond
 _LANG = {'fr': 'French', 'es': 'Spanish', 'pt': 'Portuguese', 'ar': 'Arabic'}
 _SPANISH = re.compile(r"\b(?:el|los|las|del|una|por|para|con|en la|en el|seg[uú]n|qu[eé]|m[aá]s|ante|tras)\b", re.I)
 _FRENCH = re.compile(r"\b(?:le|les|des|une|dans|pour|sur|avec|aux|du|est|apr[eè]s|selon)\b", re.I)
-_PORTUG = re.compile(r"\b(?:os|dos|das|uma|n[aã]o|s[aã]o|pelo|pela|em|ap[oó]s)\b", re.I)
+_PORTUG = re.compile(r"\b(?:os|dos|das|uma|n[aã]o|s[aã]o|pelo|pela|em|ap[oó]s|ao|aos|[àa]s|nos|nas|da|do|outr[oa]s?|milh[aã]o|milh[õo]es|mortos|deslocados|tamb[ée]m|para [oa]s?|avan[çc]am)\b|(?<![\w-])e(?![\w-])", re.I)
 _LEADS = re.compile(r"^\s*(?:[(\[](?:\d+\w* )?(?:LEAD|LD|URGENT|BREAKING|EDITORIAL|WATCH|VIDEO|UPDATED?)[)\]]|(?:BREAKING|WATCH|VIDEO|EXCLUSIVE|Exclusive|UPDATED?)\s*[:|/])\s*")
 
 
@@ -367,10 +367,56 @@ _WORDNUM = {'deux': 'two', 'trois': 'three', 'quatre': 'four', 'cinq': 'five', '
             'ten': '10', 'eleven': '11', 'twelve': '12', 'thirteen': '13', 'fourteen': '14', 'fifteen': '15', 'sixteen': '16', 'seventeen': '17', 'eighteen': '18', 'nineteen': '19', 'twenty': '20',
             'thirty': '30', 'forty': '40', 'fifty': '50', 'sixty': '60'}
 _PEOPLE = [(r"civilians?|civils?|civiles|civis", 'civilians'), (r"soldiers?|troops|soldats?|militaires|soldados|militares", 'soldiers'), (r"worshippers?|fideles", 'churchgoers'), (r"christians?|chretiens?", 'Christians'),
-           (r"villagers?|villageois", 'villagers'), (r"miners?|mining workers|mineurs|workers", 'miners'), (r"fighters|combattants|(?<=\d )(?:suspected |armed )?bandits?", 'fighters'), (r"militants?|terroristes?|terrorists?|insurgents?", 'militants')]
+           (r"villagers?|villageois", 'villagers'), (r"miners?|mining workers|mineurs|workers", 'miners'), (r"fighters|combattants|(?<=\d )(?:suspected |armed )?bandits?", 'fighters'), (r"militants?|terroristes?|terrorists?|insurgents?", 'militants'),
+           (r"gunmen|armed men|hommes armes|homens armados|hombres armados|pistoleros|assailants?|assaillants", 'gunmen')]
 _PEOPLE = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in _PEOPLE]
 _KILLN = re.compile(r"(?<!\w)(?:%s)(?!\w)" % _KILL)
 _ALEAST = r"(?:at least|au moins|pelo menos|al menos)"
+# A count for a whole war, not for this week: "Cabo Delgado passes 6,600 dead" is the toll since 2017 (Dec 30 2026).
+_TOTAL = re.compile(r"(?<!\w)(?:since (?:the )?(?:start|beginning|outbreak)|since (?:19|20)\d\d|desde (?:o |el |la )?(?:inicio|comienzo|(?:19|20)\d\d)|depuis (?:le )?(?:debut|(?:19|20)\d\d)|"
+                    r"this year|in total|au total|en total|no total|death toll for|cumul\w*|acumul\w*|en lo que va|ate agora|jusqu.a present|cette annee|este ano|"
+                    r"(?:during|durante) 20\d\d|since (?:the |its )?(?:war|conflict|insurgency|fighting|violence|crisis)|since [\w-]+ (?:began|started)|(?:of|in) (?:the|its) (?:war|conflict|insurgency)|since the war|do conflito|da guerra|da insurgencia|du conflit|de la guerre|del conflicto|de la guerra|"
+                    r"years? of (?:war|conflict|insurgency|violence))(?!\w)")
+_PASS = re.compile(r"(?<!\w)(?:ultrapass\w*|supera\w*|surpass\w*|exceed\w*|tops|passes|passed|crosses|crossed|depasse\w*|franchi\w*|atinge\w*|alcanza\w*|reach\w*|soars? past|nears?)(?!\w)")
+# Getting ready to fight is not fighting: "Somalia masses 3,000 troops for offensive to retake Baidoa" (Dec 30 2026).
+_PREP = re.compile(r"(?<!\w)(?:mass(?:es|ed|ing)? (?:[\d,]+ )?(?:more )?(?:troops|forces|soldiers)|build-?up|prepar\w* (?:for |an? |the |un |une |le |la |uma |una )?(?:new |nouvel\w* |nueva |nova )?(?:offensive|assault|assaut|attack|attaque|ofensiva|ataque|operation)|"
+                   r"ahead of (?:an? |the )?(?:offensive|assault)|for (?:an? |the )?(?:offensive|assault) (?:to|on|against)|deploy\w* (?:[\d,]+ )?(?:more )?(?:troops|soldiers|forces)|"
+                   r"sends? (?:[\d,]+ )?(?:more )?(?:troops|soldiers|reinforcements)|reinforcements?|renforts?|mobilis\w*|mobiliz\w*|refuerzos|reforcos|se prepara\w*)(?!\w)")
+_HAPPENED = re.compile(r"(?<!\w)(?:clash(?:ed|es)|fought|fighting (?:broke|erupt\w*|rages?|continues?)|heavy fighting|battle(?:d|s)? (?:for|in|over)|kill\w*|dead|morts?|mortos|muertos|combats? (?:a|dans|en)|affrontements)(?!\w)")
+# A story told after the event: "weeks after the attack", "last month" (Dec 30 2026).
+_LATER = re.compile(r"(?<!\w)(?:(?:weeks?|months?) (?:after|since)|a (?:week|month|year) (?:after|since)|last month|le mois dernier|el mes pasado|o mes passado|il y a (?:un|deux|trois|\d+) mois|hace (?:un|dos|tres|\d+) mes\w*|"
+                    r"ha (?:um|dois|tres|\d+) mes\w*|in the wake of|aftermath|recall\w*|remember\w*|commemorat\w*|memorial|inquiry|investigation into)(?!\w)")
+
+
+def _told_later(h):
+    """True when the headline looks back at an older event. "Weeks after church massacre, gunmen kill 18"
+    looks back and then tells a new attack: that new attack is this week's event."""
+    m = _LATER.search(h)
+    if not m:
+        return False
+    rest = [c for c in re.split(r"[,;:]|\s[-\u2013\u2014]\s", h) if not _LATER.search(c)]
+    return not any(re.search(r"(?<!\w)(?:%s)(?!\w)" % (_KILL + '|' + _ATTACK), c) for c in rest)
+
+
+def _thousands(n):
+    """'6.600' and '6 600' are six thousand six hundred, as in Portuguese, Spanish and French."""
+    return re.sub(r"(?<=\d)[. ](?=\d{3}(?!\d))", ",", n)
+
+
+# A ranking names this week's event against a longer time: "deadliest attack this year", "third attack this
+# year", "highest toll since 2023" (Dec 30 2026). Such a time phrase is no total.
+_RANKED = re.compile(r"(?<!\w)(?:deadliest|worst|highest|biggest|largest|bloodiest|heaviest|first|second|third|fourth|fifth|latest|another|\d+(?:st|nd|rd|th)|"
+                     r"plus meurtri\w*|mas mortif\w*|mais mortif\w*|primer\w*|premier\w*|deuxieme|troisieme|segund\w*|tercer\w*|terceir\w*)"
+                     r"(?: [\w'-]+){0,3}? (?:this year|since (?:19|20)\d\d|in 20\d\d|of the (?:year|war|conflict|insurgency)|cette annee|depuis (?:19|20)\d\d|este ano|desde (?:19|20)\d\d)(?!\w)")
+
+
+def _is_total(h, n=''):
+    """True when the number is the toll of the whole conflict, not of this week."""
+    h = _RANKED.sub(' ', h)
+    if _TOTAL.search(h):
+        return True
+    big = int(n.replace(',', '')) if re.fullmatch(r"[\d,]+", n or '') else 0
+    return big >= 1000 and bool(_PASS.search(h))
 
 
 def _where(slug, h):
@@ -379,11 +425,15 @@ def _where(slug, h):
 
 def _toll(h):
     """'at least 30 civilians' when the headline gives a number of dead, else ''."""
+    h = re.sub(r"(?<!\w)((?:mata|matan|mataron|asesina|asesinan|asesinaron)) a (?=\d)", r"\1 ", h)   # Spanish "mata a 15 hombres"
+    seen = re.sub(r"(?<!\w)((?:since|depuis|desde|in|en|em|de|of|du|del|do|da|au|al) )(?:19|20)\d\d(?!\d)", r"\1that year", h)   # a year is no toll
     for rx in (r"(%s )?(?<![\w,.])(%s)(?: (?:de|of))?(?: [\w'-]+){0,5}? (?:%s)(?!\w)" % (_ALEAST, _NUMS, _KILL),
                r"(?<!\w)(?:%s) (?:and (?:wound|injure)\w* )?(%s )?(?<![\w,.])(%s)(?!\w)(?: [\w'-]+){0,3}" % (_KILL, _ALEAST, _NUMS)):
-        m = re.search(rx, h)
+        m = re.search(rx, seen)
         if m and not re.search(r"abduct|kidnap|displac|deplac|flee|fuient", m.group(0)):
-            n = _WORDNUM.get(m.group(2), m.group(2)).replace(' ', ',')
+            n = _thousands(_WORDNUM.get(m.group(2), m.group(2))).replace(' ', ',')
+            if _is_total(h, n):
+                return ''
             if re.fullmatch(r"dozens,of|hundreds,of", n):
                 n = n.replace(',', ' ')
             if n in ('1', 'one'):
@@ -423,6 +473,8 @@ def _event(rule, slug, h, who, country):
     if rule in ('deadly_attack', 'airstrikes', 'attack', 'gang_violence', 'abduction') and re.search(r"found dead|bodies found|retrouves? morts", h) and re.search(r"abduct|kidnap|enlev", h) and _toll(h):
         return _up(_toll(h)) + ' abducted' + (' from a church' if re.search(r"church|eglise|igreja", h) else '') + spot + ' were found dead this week.' \
             if at else ''
+    if rule in _BATTLE | {'gang_violence'} and (_told_later(h) or _is_total(h) or _PREP.search(h) and not _HAPPENED.search(h)):
+        return ''                                                           # an older event, a war total or a build-up
     if rule in ('deadly_attack', 'airstrikes', 'attack', 'gang_violence'):
         if re.search(r"\bun (?:experts?|report|panel)|took part in", h):        # a report on older attacks
             return ''
@@ -447,7 +499,9 @@ def _event(rule, slug, h, who, country):
             if army:
                 return 'The army hit militants with air strikes' + spot + ' this week.' if re.search(r"militant\w*|jihad\w*|terror\w*|jnim", h) else 'The army launched air strikes' + spot + ' this week.'
             return ''
-        if toll and re.search(r"(?:militants|fighters)$", toll):
+        if toll and re.search(r"(?:militants|fighters|gunmen)$", toll):
+            if _ARMY_KILLS.search(h):                                       # the army killed them: say who did it
+                return ('The army says it killed ' if re.search(r"(?<!\w)(?:says?|said|claims?|annonce\w*|affirme\w*|dice|diz)(?!\w)", h) else 'The army killed ') + toll + spot + ' this week.'
             return _up(toll) + ' were killed' + spot + ' this week.'
         if toll:
             did = who or ('armed men' if re.search(r"armed men|gunmen|hommes armes|homens armados", h) else 'gangs' if rule == 'gang_violence' else
@@ -474,9 +528,9 @@ def _event(rule, slug, h, who, country):
             return _up(who) + ' pushed toward ' + at + ' this week.'
         if who and at and re.search(r"army|armee|troops|soldiers|fardc|fama|forces", h):
             return 'The army and ' + who + ' fought in ' + at + ' this week.'
-        if slug == 'sudan' and at:
-            return 'There was fighting in ' + at + ' this week.'
-        return 'Fighting broke out in ' + at + ' this week.' if at else ''
+        if at and re.search(r"(?<!\w)(?:breaks? out|broke out|erupt\w*|eclat\w*|estall\w*|eclod\w*)(?!\w)", h) and slug != 'sudan':
+            return 'Fighting broke out in ' + at + ' this week.'
+        return 'There was fighting in ' + at + ' this week.' if at else ''      # "broke out" only when the headline says it began
     if rule == 'abduction':
         m = re.search(r"(?:abduct\w*|kidnap\w*|enlev\w*) (?:%s )?(%s)" % (_ALEAST, _NUMS), h) or re.search(r"(%s)(?: [\w'-]+){0,3} (?:abducted|kidnapped|enleves|secuestrad\w*)" % _NUMS, h)
         n = _WORDNUM.get(m.group(1), m.group(1)) if m else ''
@@ -530,6 +584,8 @@ def _event(rule, slug, h, who, country):
             return 'Two regions, Puntland and Jubaland, told the president to step down by the end of December.' if re.search(r"end of december|deadline", h) else 'Two regions, Puntland and Jubaland, told the president to step down.'
         return ''
     if rule == 'displaced':
+        if _TOTAL.search(h) or re.search(r"(?<!\w)(?:still|remain\w*|continuent|siguen|continuam|total)(?!\w)", h):
+            return ''                                                       # all who fled since the war began, not this week
         m = re.search(r"(?<![\w,.])(\d{1,3}(?:[,. ]\d{3})+|\d{1,3},?000s|milliers|thousands|tens of thousands|dizaines de milliers)", h)
         n = {'milliers': 'thousands of', 'thousands': 'thousands of', 'tens of thousands': 'tens of thousands of', 'dizaines de milliers': 'tens of thousands of', '10,000s': 'tens of thousands of'}.get(m.group(1), m.group(1).replace(' ', ',')) if m else ''
         return 'Violence drove ' + n + ' people from their homes' + spot + ' this week.' if n and re.search(r"flee\w*|fled|fuy|fui|attack\w*|attaqu\w*|violen\w*|combats|fighting", h) else ''
@@ -556,6 +612,9 @@ def _event(rule, slug, h, who, country):
 
 
 _BLOCK = r"blockad\w*|besieg\w*|siege|blocus|encercl\w*|bloque\w*"
+_ARMY_KILLS = re.compile(r"(?<!\w)(?<!rapid support )(?<!allied democratic )(?:army|armed forces|troops|soldiers|military|armee|soldats|militaires|ejercito|exercito|forces armees|fama|fardc|faca|fadm|saf|security forces)(?!\w)"
+                         r"(?: [\w'-]+){0,3}? (?:kill\w*|tu(?:e|ent)|mata\w*|neutrali\w*|eliminat\w*|elimin\w*)(?!\w)|"
+                         r"(?:killed|tues?|mortos|muertos|neutralises?|eliminated)(?: [\w'-]+){0,4}? (?:by|par|pelo|pelas|por) (?:the |l.|les |o |a |el |la )?(?:army|troops|soldiers|military|armee|soldats|forces armees|militaires|ejercito|exercito|fama|fardc|faca|fadm|security forces)(?!\w)")
 _THIAM = 'A court canceled the election of Tidjane Thiam as head of the main opposition party.'
 # A clear event that fits no pattern above: (words that must all be there, sentence).
 _EXACT = {
@@ -601,7 +660,7 @@ def _next_door(slug, a):
 def _count(h):
     """How many dead the headline gives, to put the gravest report first. A count of dead
     fighters is one side's claim, so it does not lead."""
-    if re.search(r"(?:militants|fighters)$", _toll(h)):
+    if re.search(r"(?:militants|fighters|gunmen)$", _toll(h)):
         return 0
     m = re.search(r"\d[\d,]*", _toll(h).replace('dozens of', '24').replace('hundreds of', '200'))
     small = {'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9}
