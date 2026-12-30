@@ -58,6 +58,7 @@ for slug, t, want in (('car', 'Central African Republic army kills 15 gunmen nea
                       ('car', 'Centrafrique : l\'armée tue 15 hommes armés près de la frontière tchadienne', 'The army killed 15 gunmen'),
                       ('mozambique', 'Mozambique: Exército mata 15 homens armados em Cabo Delgado', 'The army killed 15 gunmen'),
                       ('nigeria', 'Nigeria army says it killed 30 gunmen in Zamfara', 'The army says it killed 30 gunmen'),
+                      ('colombia', 'Colombia: Ejército mata a 15 hombres armados del ELN en el Catatumbo', 'The army killed 15 gunmen'),
                       ('car', 'Central African Republic: 15 gunmen killed by troops near Chad border', 'The army killed 15 gunmen'),
                       ('mozambique', 'Gunmen in Mozambique kill at least 8 in Christmas Day attack', 'Armed men killed at least 8 people in Mozambique this week.')):
     check(t, say(t, slug), (lambda w: lambda g: g.startswith(w))(want))

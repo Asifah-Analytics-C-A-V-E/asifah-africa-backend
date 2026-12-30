@@ -407,6 +407,7 @@ def _where(slug, h):
 
 def _toll(h):
     """'at least 30 civilians' when the headline gives a number of dead, else ''."""
+    h = re.sub(r"(?<!\w)((?:mata|matan|mataron|asesina|asesinan|asesinaron)) a (?=\d)", r"\1 ", h)   # Spanish "mata a 15 hombres"
     for rx in (r"(%s )?(?<![\w,.])(%s)(?: (?:de|of))?(?: [\w'-]+){0,5}? (?:%s)(?!\w)" % (_ALEAST, _NUMS, _KILL),
                r"(?<!\w)(?:%s) (?:and (?:wound|injure)\w* )?(%s )?(?<![\w,.])(%s)(?!\w)(?: [\w'-]+){0,3}" % (_KILL, _ALEAST, _NUMS)):
         m = re.search(rx, h)
