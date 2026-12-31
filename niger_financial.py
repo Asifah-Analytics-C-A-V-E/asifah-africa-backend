@@ -809,10 +809,10 @@ def _background_refresh():
     time.sleep(180 + random.randint(0, 180))
     while True:
         try:
-            if _acquire_scan_lock(ttl_sec=600):
+            import scan_turn                 # Dec 31 2026: a taken lock no longer skips a cycle
+            def _scan():
                 get_niger_financial(force=True)
-            else:
-                print('[NE Financial] Another worker owns the refresh window -- skipping')
+            scan_turn.run('niger_financial', _scan)
         except Exception as e:
             print('[NE Financial] Background error: %s' % str(e)[:120])
         time.sleep(REFRESH_SEC + random.randint(0, 600))
