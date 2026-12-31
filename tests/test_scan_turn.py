@@ -1,4 +1,4 @@
-"""Dec 31 2026: one background scan per window (scan_turn.py v1.0.0). A taken lock no longer
+"""Dec 31 2026: one background scan per window (scan_turn.py v1.0.1). A taken lock no longer
 skips a whole 12-hour cycle; two live copies never scan at the same time; several quick
 deploys lead to one scan; the wait is bounded. A fake Redis and a fake clock. The same test
 on every backend that has scan_turn.py."""
@@ -109,6 +109,7 @@ def quiet(*a, **k):
 
 
 def main():
+    os.environ['RENDER_GIT_COMMIT'] = 'aaa111'
     # 1. Without Redis it scans, as before.
     w = World(redis=False)
     w.install()
@@ -122,7 +123,7 @@ def main():
     n = []
     check('normal: scanned', ST.run('x', lambda: n.append(1), log=quiet), 'scanned')
     check('normal: claim given back', ST.CLAIM_KEY % 'x' in w.db, False)
-    check('normal: done saved', float(w.db[ST.DONE_KEY % 'x'][0]), w.t)
+    check('normal: done saved with its commit', w.db[ST.DONE_KEY % 'x'][0], '%r|%s' % (w.t, 'aaa111'))
 
     # 3. A scan 20 minutes ago covers the window (second worker, or a quick redeploy).
     w.advance(20 * 60)
@@ -150,7 +151,7 @@ def main():
     def a_finishes():
         w.live.pop('A', None)
         w.db.pop(ST.CLAIM_KEY % 'x', None)
-        w.db[ST.DONE_KEY % 'x'] = [repr(w.t), None]
+        w.db[ST.DONE_KEY % 'x'] = ['%r|%s' % (w.t, os.environ['RENDER_GIT_COMMIT']), None]
     w.events.append((w.t + 25 * 60, a_finishes))   # A's scan takes 25 minutes
     n = []
     check('live copy: B does not scan', ST.run('x', lambda: n.append(w.t), log=quiet), 'fresh')
@@ -220,6 +221,42 @@ def main():
     check('error: raised', raised, True)
     check('error: claim given back', ST.CLAIM_KEY % 'x' in w.db, False)
     check('error: no done', ST.DONE_KEY % 'x' in w.db, False)
+
+    # 11. A merged fix: a scan 40 minutes ago by the OLD commit does not count. The new
+    #     deploy scans once; its second worker then sees that scan and does not scan.
+    w = World()
+    w.install()
+    w.db[ST.DONE_KEY % 'x'] = ['%r|%s' % (w.t - 40 * 60, 'aaa111'), None]
+    os.environ['RENDER_GIT_COMMIT'] = 'bbb222'
+    n = []
+    check('new commit: scans', ST.run('x', lambda: n.append(1), log=quiet), 'scanned')
+    check('new commit: second worker does not', ST.run('x', lambda: n.append(1), log=quiet), 'fresh')
+    check('new commit: one scan', len(n), 1)
+    os.environ['RENDER_GIT_COMMIT'] = ''
+    check('no commit set: an older commit still does not count', ST.run('x', lambda: n.append(1), log=quiet), 'scanned')
+    check('no commit set: then fresh', ST.run('x', lambda: n.append(1), log=quiet), 'fresh')
+    os.environ['RENDER_GIT_COMMIT'] = 'aaa111'
+
+    # 12. Three quick deploys of three NEW commits, the first two stopped midway: one finished scan.
+    w = World()
+    w.install()
+    finished = []
+    for c in ('c1', 'c2'):
+        os.environ['RENDER_GIT_COMMIT'] = c
+        try:
+            ST.run('x', dies, log=quiet)
+        except SystemExit:
+            pass
+        w.advance(60)
+    os.environ['RENDER_GIT_COMMIT'] = 'c3'
+
+    def ok():
+        w.advance(5 * 60)
+        finished.append(w.t)
+    ST.run('x', ok, log=quiet)
+    ST.run('x', ok, log=quiet)
+    check('new commits, quick deploys: one scan finished', len(finished), 1)
+    os.environ['RENDER_GIT_COMMIT'] = 'aaa111'
 
     # 10. A tracker's own freshness rule (the Asia engine's 6-hour window) also skips.
     w = World()

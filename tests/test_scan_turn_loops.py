@@ -28,7 +28,7 @@ def main():
         check('%s compiles' % f, ok, True)
         check('%s asks scan_turn for its turn' % f, 'scan_turn.run(' in src, True)
         check('%s has no skip-a-cycle branch' % f,
-              bool(re.search(r'if (?:not )?_acquire_scan_lock\(|if self\._own_window\(\)', src)), False)
+              bool(re.search(r'if (?:not )?_acquire(?:_scan)?_lock\(|if self\._own_window\(\)', src)), False)
     print('\n%d failed' % len(FAILS) if FAILS else '\nall passed')
     sys.exit(1 if FAILS else 0)
 

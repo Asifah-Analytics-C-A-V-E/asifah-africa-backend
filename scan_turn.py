@@ -1,6 +1,6 @@
 """
 scan_turn.py -- Asifah Analytics -- one background scan per window, across workers and deploys
-v1.0.0 -- Dec 31 2026  (shared by the Africa, Europe and Asia backends)
+v1.0.1 -- Dec 31 2026  (shared by the Africa, Europe and Asia backends)
 
 THE PROBLEM
   Each background loop took a Redis lock (SET NX EX) and, when the lock was taken, skipped
@@ -11,8 +11,10 @@ THE PROBLEM
 
 WHAT IT DOES
   run() decides whether this copy scans now:
-  * A scan finished less than FRESH ago (1 hour)? Then it does not scan. So several quick
-    deploys lead to one scan, and the second worker of a deploy does not scan again.
+  * A scan finished less than FRESH ago (1 hour) by the SAME code (RENDER_GIT_COMMIT)? Then
+    it does not scan. So the second worker of a deploy does not scan again, and several
+    quick deploys lead to one finished scan. A scan by older code does not count: a merged
+    fix gets its first scan at once.
   * It claims the turn in Redis (SET NX, CLAIM_TTL 2 minutes) with a token of its own and
     renews the claim every BEAT seconds while it scans. A server that dies stops renewing,
     so its claim ends within 2 minutes. Two live copies can never scan at the same time.
@@ -36,7 +38,7 @@ try:
 except ImportError:
     requests = None
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'   # Dec 31 2026: fresh only for the same commit
 
 FRESH = 3600                 # a scan newer than this covers the window
 CLAIM_TTL = 120              # a claim that nobody renews ends after this
@@ -112,10 +114,22 @@ def _at_exit():
 atexit.register(_at_exit)
 
 
+def _commit():
+    """The code this copy runs. A scan by other code never counts as fresh, so a merged fix
+    gets its first scan at once."""
+    return (os.environ.get('RENDER_GIT_COMMIT') or '').strip()
+
+
 def _done_age(name):
+    """Age in seconds of the last finished scan by THIS commit, or None."""
     try:
         v = _cmd(['GET', DONE_KEY % name])
-        return _now() - float(v) if v not in (None, '') else None
+        if v in (None, ''):
+            return None
+        when, _, commit = str(v).partition('|')
+        if commit != _commit():
+            return None
+        return _now() - float(when)
     except Exception:
         return None
 
@@ -138,7 +152,7 @@ def _scan_with_turn(name, key, token, scan, log):
         scan()
         if not _stopping.is_set():
             try:
-                _cmd(['SET', DONE_KEY % name, repr(_now()), 'EX', KEEP])
+                _cmd(['SET', DONE_KEY % name, '%r|%s' % (_now(), _commit()), 'EX', KEEP])
             except Exception:
                 pass
         return 'scanned'
