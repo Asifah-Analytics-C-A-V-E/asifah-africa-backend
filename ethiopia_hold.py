@@ -106,6 +106,8 @@ TOWNS = {
 _TOWN_RX = {k: _rx(r"(?<![\w-])(?:%s)(?![\w-])" % v) for k, v in list(CAPITALS.items()) + list(TOWNS.items())}
 _REGION = r"tigray(?:an|ans)?|amhara|oromia|oromo|afar|benishangul(?:-gumuz)?|gambell?a|somali region|sidama|wollega|wolleg?a|wollo|gojjam|gondar|arsi|bale|borana|guji|shewa|hararghe|irob|wolkait|welkait|raya"
 _REGION_RX = _rx(r"(?<![\w-])(?:%s)(?![\w-])" % _REGION)
+# These names count with no other Ethiopian name beside them. Bale, Borana, Afar, Sidama and Raya do not, because they name other places and people too.
+_REGION_ALONE = _rx(r"\b(?:tigray\w*|amhara|oromia|oromo|benishangul|woll?ega|wollo|gojjam|arsi|guji|(?:north|south|east|west)(?:ern)? shewa|hararghe)\b")
 _ET_RX = _rx(r"\bethiopia-(?:djibouti|sudan|eritrea|kenya|somalia)\b|\b(?:djibouti|sudan|eritrea|kenya|somalia)-ethiopia\b|(?<![\w-])(?:ethiopia(?:n|ns|'s)?|abiy|endf|fano|tplf|olf-ola|oromo liberation army)(?![\w-])")
 # Shire, Rama, Adama, Kobo, Ambo, Awash and Harar name other things too, so they count only beside another Ethiopian name.
 _LOOSE = {'Shire', 'Rama', 'Adama', 'Kobo', 'Ambo', 'Awash', 'Harar', 'Bonga', 'Korem', 'Moyale'}
@@ -121,7 +123,7 @@ def towns_in(t):
 
 def here(t):
     """The headline is about Ethiopia."""
-    return bool(_ET_RX.search(t) or towns_in(t) or _CAMP.search(t) or (_REGION_RX.search(t) and re.search(r"\b(?:tigray\w*|amhara|oromia|oromo|benishangul|wollega|wollo|gojjam)\b", t, re.I)))
+    return bool(_ET_RX.search(t) or towns_in(t) or _CAMP.search(t) or (_REGION_RX.search(t) and _REGION_ALONE.search(t)))
 
 
 def place_of(t):
@@ -265,19 +267,34 @@ def ousted(title):
     return 'the government' if _event(title, _OUSTED, trust=_NEUTRAL, bar=_NOT_COUP) else ''
 
 
-_DAM = r"(?:gerd|(?:the )?(?:grand )?(?:ethiopian )?renaissance dam|(?:the )?(?:ethiopia(?:n|'s) )?(?:nile |mega)?-?dam)"
+# "Egypt strikes dam deal" and "Egypt attacks dam filling" are about talks, not about an attack.
+_DAM_END = r"(?!(?:'s)? (?:deals?|agreements?|accords?|pact|compromise|talks|negotiat\w+|filling|plans?|projects?|polic\w+|disputes?|row|operations?|stance|opening|inauguration|critics?|report|claims?)\b)"
+_BIG = r"(?:(?:giant|huge|massive|grand|great|new|controversial|disputed|flagship|blue|nile|mega|hydropower|hydroelectric|power|ethiopian|renaissance|largest|biggest) )*(?:mega-?)?"
+# Ethiopia's own dam, by name. A dam with no name can be one of Sudan's.
+_THE_DAM = r"(?:(?:the )?gerd|(?:the )?(?:ethiopia(?:n|'s)?|africa's) " + _BIG + r"dam|(?:the )?(?:grand )?(?:ethiopian )?renaissance (?:mega-?)?dam|(?:the )?(?:blue )?nile (?:mega-?)?dam)\b" + _DAM_END
+_DAM = r"(?:" + _THE_DAM + r"|(?:the )?" + _BIG + r"dam\b" + _DAM_END + r")"
 _FOREIGN = r"(?:eritrea(?:n|'s)?|egypt(?:ian|'s)?|sudan(?:ese|'s)?|somalia(?:'s)?|somali)"
-_FOREIGN_RX = [_rx(r"\b(?:air ?strikes?|strikes?|missiles?|jets|warplanes|bombs?|drones?|attack) (?:\w+ ){0,2}?(?:hits?|struck|strikes?|damag\w+|on|against) " + _DAM + r"\b"),
-               _rx(r"\b" + _FOREIGN + r"(?: " + _ARMY + r")? (?:strikes?|struck|bombs?|bombed|hits?|attacks?|attacked) " + _DAM + r"\b"),
+_RAID = r"(?:air ?strikes?|strikes?|air ?raids?|raids?|(?:air |aerial |missile |drone |rocket )?(?:attacks?|bombardment)|bombing(?: raids?)?|bombs?)"
+_PLANES = r"(?:(?:fighter |war ?)?(?:jets|planes)|bombers|air force|missiles?|rockets?|drones?|f-?16s?|rafales?)"
+_BOMBS = r"(?:hits?|struck|strikes?|bomb(?:s|ed)?|bombard(?:s|ed)?|attack(?:s|ed)?|target(?:s|ed)?|pound(?:s|ed)?|pummel(?:s|ed)?|raid(?:s|ed)?|damag\w+|destroy(?:s|ed)?|blast(?:s|ed)?|breach(?:es|ed)?)"
+_FOREIGN_RX = [_rx(r"\b" + _RAID + r" (?:\w+ ){0,2}?(?:" + _BOMBS + r"|on|against|at) " + _THE_DAM), _rx(r"\b" + _PLANES + r" (?:\w+ ){0,2}?" + _BOMBS + " " + _THE_DAM),
+               _rx(_THE_DAM + r"(?: (?:is|was|has been|site|wall))? (?:hit|struck|bombed|bombarded|attacked|targeted|damaged|destroyed|breached|blown up) (?:in|by|during|after) (?:[\w'-]+ ){0,4}?(?:" + _RAID + "|" + _PLANES + r")\b"),
+               _rx(r"\b" + _FOREIGN + r"(?: (?:" + _ARMY + "|" + _PLANES + "|" + _RAID + r"))? (?:strikes?|struck|bombs?|bombed|hits?|attacks?|attacked|destroys?|destroyed) " + _DAM),
+               _rx(r"\b" + _FOREIGN + r"(?: (?:" + _ARMY + "|" + _PLANES + r"))? (?:launch(?:es|ed)?|carr(?:y|ies|ied) out|conduct(?:s|ed)?) (?:[\w'-]+ ){0,3}?" + _RAID + r" (?:on|against|at) " + _DAM),
                _rx(r"\b" + _FOREIGN + r"(?: " + _ARMY + r")?(?: \w+)? (?:enters? the (?:war|fight|fighting|battle)|entered the (?:war|fight|fighting|battle)|joins? (?:the )?(?:\w+ )?(?:war|fight|fighting|battle|offensive)|joined (?:the )?(?:\w+ )?(?:war|fight|fighting|battle|offensive)|fight(?:s|ing)? (?:alongside|beside) (?:the )?(?:tplf|tigray\w*|fano|rebels))\b")]
+
+
+_REACTS = _rx(r"(?:[,;]| as| while) (?:ethiopia(?:n)?|abiy|addis ababa|un|au|african union|world)(?: \w+)? (?:vows?|promises?|threatens?|condemns?|warns?|calls? (?:for|on)|urges?|reacts?|responds?)\b.*$")
 
 
 def foreign(title):
     """'the Nile dam' or the country whose army entered the war."""
-    t = flat(title)
+    # "..., Ethiopia vows response" is a reaction at the end. It does not make the event one side's word.
+    title = _REACTS.sub('', flat(title))
+    t = title
     if not re.search(r"\b(?:ethiopia\w*|tigray\w*|amhara|fano|tplf|gerd|renaissance dam|nile dam)\b", t, re.I) or W._SPOKE.search(W._NO_SPEAKER.sub(' ', t)) or W._speakers(t):
         return ''
-    m = _event(title, _FOREIGN_RX, bar=_rx(r"\b(?:over (?:the )?(?:gerd|dam)|somali region|war of words|diplomatic|in sudan|sudan's (?:civil )?war|against al-?shabaab)\b"))
+    m = _event(title, _FOREIGN_RX, bar=_rx(r"\b(?:over (?:the )?(?:gerd|dam)|somali region|war of words|verbal|cyber\w*|speech|interview|strikes? (?:an? )?(?:\w+ )?(?:tone|note|chord|pose|balance|deal|bargain)|diplomatic|in sudan|sudan's (?:civil )?war|against al-?shabaab)\b"))
     if not m:
         return ''
     if re.search(r"\bdam\b|\bgerd\b", m.group(0), re.I):
@@ -336,11 +353,11 @@ _HITS = r"(?:hits?|struck|strikes?|rocks?|rocked|shakes?|shook|damag(?:es|ed)|ta
 _SEIZED = r"(?:seiz(?:e|es|ed)|captur(?:e|es|ed)|takes? (?:over|control of)|took (?:over|control of)|take over|attack(?:s|ed)?|shell(?:s|ed)|bomb(?:s|ed)|hit)"
 _LINK = r"(?:djibouti-(?:ethiopia|addis(?: ababa)?) (?:railway|rail(?: line| link)?|train|road|highway|corridor|route|line)|(?:railway|rail(?: line| link)?|road|highway) (?:between|linking|connecting) (?:ethiopia|addis ababa) (?:and|to|with) djibouti|(?:addis(?: ababa)?|ethio(?:pia)?)(?:-| to | and )djibouti (?:railway|rail(?: line| link)?|train|road|highway|corridor|route|line)|(?:railway|rail(?: line| link)?|road|highway|corridor|route|line) (?:to|between ethiopia and|from) djibouti|ethiopia's (?:road|rail|railway|rail link|link) to djibouti|djibouti (?:corridor|railway|road|highway))"
 _CITY = r"(?:addis ababa|(?:the )?ethiopian capital|ethiopia's capital)"
-_STRIKE = [('Addis Ababa', [_rx(r"\b" + _BOOM + r"(?: \w+){0,2}? " + _HITS + r" " + _CITY + r"\b"), _rx(_CITY + r"(?: \w+){0,2}? (?:hit|struck|rocked|shaken|shelled|bombed) by " + _BOOM), _rx(r"\b(?:drones?|missiles?|rockets?) (?:\w+ )?(?:attack|strike)s? (?:on )?" + _CITY),
-                            _rx(r"\b(?:(?:grenade |bomb |gun |suicide |car bomb )attacks?|blasts?|explosions?) (?:at|on|in|near|outside) (?:[\w'-]+ ){1,5}?in " + _CITY)])]
+_STRIKE = [('Addis Ababa', [_rx(r"\b" + _BOOM + r"(?: of an? [\w-]+)?(?: \w+){0,2}? " + _HITS + r" " + _CITY + r"\b"), _rx(_CITY + r"(?: \w+){0,2}? (?:hit|struck|rocked|shaken|shelled|bombed) by " + _BOOM), _rx(r"\b(?:drones?|missiles?|rockets?) (?:\w+ )?(?:attack|strike)s? (?:on )?" + _CITY),
+                            _rx(r"\b(?:(?:grenade |bomb |gun |suicide |car bomb )attacks?|blasts?|explosions?) (?:at|on|in|near|outside) (?:[\w'-]+ ){1,5}?in " + _CITY), _rx(_CITY + r" (?:\w+ )?(?:blasts?|explosions?|bombings?|air ?strikes?|(?:drone|missile|grenade|rocket) (?:strikes?|attacks?))\b")])]
 _STRIKE += [("%s airport" % k if k != 'Harar Meda' else 'the Harar Meda air base', [_rx(r"\b" + _BOOM + r"(?: \w+){0,3}? " + _HITS + r" (?:the )?(?:" + v + r")"), _rx(r"\b" + _SEIZED + r" (?:the )?(?:" + v + r")"), _rx(r"(?:" + v + r")(?: \w+){0,2}? (?:hit|struck|shelled|bombed|seized|captured|attacked)\b")]) for k, v in _AIRPORT.items()]
 _STRIKE += [('the road and railway to Djibouti', [_rx(r"\b(?:" + _BOOM + r"|gunmen|rebels?|militia\w*|fighters|saboteurs?|attackers?)(?: \w+){0,3}? (?:blows? up|blew up|sabotage[sd]?|hits?|struck|strikes?|damag\w+|destroys?|destroyed|cuts?|blocks?|blocked|attacks?|attacked|on) (?:the )?" + _LINK), _rx(_LINK + r"(?: \w+){0,2}? (?:attacked|bombed|cut|blocked|hit|struck|damaged|destroyed)\b")])]
-_STRIKE_BAR = _rx(r"\b(?:gas|fuel tank|boiler|construction|fireworks|training|exercise|hunger strikes?|doctors|teachers|general strike|labou?r|strikes? (?:deal|agreement)|visa|tribute|fire at|protest\w*|heart attack|asmara)\b")
+_STRIKE_BAR = _rx(r"\b(?:gas|fuel tank|boiler|construction|fireworks|training|exercise|hunger strikes?|doctors|teachers|general strike|labou?r|strikes? (?:deal|agreement)|visa|tribute|fire at|protest\w*|heart attack|asmara|(?:explosions?|blasts?|bursts?) of (?!(?:an? |the )?(?:[\w-]+ )?(?:bombs?|grenades?|devices?|shells?|mines?|missiles?|rockets?|drones?|ied|munitions|ammunition)\b)|blasts? from (?:the )?past|(?:population|demographic|housing|building|price|cultural|creative|tourism|culinary) (?:explosion|blast)|(?:prices?|rents?|costs?|inflation|demand|fares?) (?:\w+ ){0,2}?rockets?|drones? (?:light )?(?:shows?|displays?|exhibitions?|expo|makers?|factory|plant|start-?ups?|deliver\w+|rac(?:e|es|ing))|bomb (?:scare|hoax)|(?:panic|asthma) attacks?)\b")
 _TOWN_AIRPORTS = _rx(r"\b(?:three|3|several|two|multiple) (?:ethiopian |tigray |key )?airports\b")
 
 

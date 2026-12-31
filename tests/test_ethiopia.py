@@ -229,6 +229,47 @@ border|Mortar from Sudan kills four in Metema, residents say|Sudan
 border|Eritrean shelling kills three in Zalambessa|Eritrea
 border|Ethiopian shells kill six in Sudan's Gallabat|Sudan
 effect|12,000 people flee border fighting in Ethiopia|
+foreign|Egyptian jets bomb Ethiopia's Grand Renaissance Dam|the Nile dam
+foreign|Egypt launches airstrikes on GERD|the Nile dam
+foreign|Ethiopia's mega dam hit in air raid|the Nile dam
+foreign|Egyptian warplanes target Ethiopian mega-dam|the Nile dam
+foreign|Egypt's air force strikes Grand Ethiopian Renaissance Dam|the Nile dam
+foreign|Air raid hits Ethiopia's giant Nile dam|the Nile dam
+foreign|Egypt carries out air raids on the dam in Ethiopia|the Nile dam
+foreign|GERD damaged by missiles in night attack|the Nile dam
+foreign|Egypt strikes dam deal with Ethiopia|
+foreign|Egypt attacks GERD filling at UN|
+foreign|Ethiopia's mega dam hit by drought|
+foreign|Egypt could launch airstrikes on GERD, analyst says|
+foreign|Egyptian air force briefed on GERD|
+foreign|Roseires dam hit by drones as Sudan blames Ethiopia|
+foreign|Drones hit Merowe dam, Sudan's army accuses Ethiopia|
+foreign|Cyber attack on GERD foiled|
+foreign|Egyptian F-16s bomb the GERD, Ethiopia vows response|the Nile dam
+foreign|Egyptian jets hit GERD as Ethiopia warns of war|the Nile dam
+foreign|Ethiopia warns Egypt will bomb GERD|
+foreign|Ethiopia says Egyptian jets bombed GERD|
+foreign|Sisi strikes softer tone on Ethiopia's Nile dam|
+foreign|Egypt attacks Ethiopia's dam in UN speech|
+strike|Three killed in Addis Ababa explosion|Addis Ababa
+strike|Addis Ababa population explosion worries planners|
+mass|At least 17 worshippers killed in attack on church in Arsi|Oromia|17
+mass|Gunmen kill 21 villagers in West Shewa|Oromia|21
+mass|Attack in East Hararghe leaves 14 civilians dead|Oromia|14
+mass|Gunmen kill 12 villagers in Guji zone|Oromia|12
+mass|Gunmen kill 15 people in Bale, Ethiopia|Oromia|15
+mass|Bandits kill 13 villagers in Borana|
+mass|Attack in Bale kills 12 people|
+strike|Explosion of joy in Addis Ababa as Tsegaye wins marathon|
+strike|Blast of colour in Addis Ababa for Timkat|
+strike|Explosion of cheers in Addis Ababa|
+strike|Population explosion in Addis Ababa strains water supply|
+strike|Blast from the past in Addis Ababa: the old railway station reopens|
+strike|Drone show in Addis Ababa marks the new year|
+strike|Rent rockets in Addis Ababa|
+strike|Explosion of a grenade in Addis Ababa wounds five|Addis Ababa
+strike|Blast in Addis Ababa kills three, residents say|Addis Ababa
+strike|Explosion rocks Addis Ababa|Addis Ababa
 '''
 READ = dict(H.READERS, back=H.capital_back, claim=H.claim, embassy=H.embassy)
 for row in HEADLINES.strip().splitlines():
@@ -314,6 +355,12 @@ s, _ = run([art('Ethiopian soldiers attacking Sudan\u2019s Gedaref alongside RSF
 check('witnesses and one side\u2019s word: not L5', s['level'] <= 4, s['info']['events'])
 s, _ = run([art("Egyptian jets strike Ethiopia's Nile dam", 'Reuters'), art('Egyptian air force bombs GERD', 'BBC')])
 check('the Nile dam is hit: L5', s['level'] == 5, s['info']['events'])
+s, _ = run([art("Egyptian jets bomb Ethiopia's Grand Renaissance Dam", 'Reuters'), art('Egypt launches airstrikes on GERD', 'BBC')])
+check('the Nile dam is hit, in other words: L5', s['level'] == 5, s['info']['events'])
+s, _ = run([art('At least 17 worshippers killed in attack on church in Arsi', 'Addis Standard'), art('Church attack in Arsi kills 17', 'AP')])
+check('a mass killing named only by its region: L4', s['level'] == 4, s['info']['events'])
+s, _ = run([art('Explosion of joy in Addis Ababa as Tsegaye wins marathon', 'Reuters'), art('Blast of colour in Addis Ababa for Timkat', 'BBC')])
+check('an explosion of joy: stays at L3', s['level'] == 3, s['info']['events'])
 s, _ = run([art('50,000 Ethiopians flee into Kenya, UNHCR says', 'Reuters'), art('Over 50,000 Flee Ethiopia Violence, Triggering Humanitarian Crisis in Northern Kenya', 'AFP')])
 check('an event outside the list, with a real effect abroad: L4', s['level'] == 4 and s['info']['trigger'] == 'effect', s['info']['events'])
 
