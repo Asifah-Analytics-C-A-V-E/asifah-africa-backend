@@ -46,7 +46,7 @@ CONFLICT % BASE SCORES (higher = worse, calibrated May 24 2026):
   mali         60   -- junta + Wagner, JNIM advance, UN withdrawal aftermath
   niger        58   -- junta, Wagner pivot, uranium/France stress
   nigeria      45   -- Boko Haram, ISWAP, oil delta, currency
-  ethiopia     42   -- Tigray aftershocks, Amhara, Eritrea tension, GERD
+  ethiopia     42   -- war in Tigray again since Sep 2026, Amhara, Eritrea, Sudan border, GERD
   uganda       30   -- ebola spread, succession dynamics
   rwanda       28   -- ebola response + M23 exposure
   kenya        22   -- ebola border, Somalia spillover, Haiti deployment
@@ -1330,11 +1330,12 @@ COUNTRY_CONFIG = {
         'name':              'Ethiopia',
         'flag':              '\U0001f1ea\U0001f1f9',  # 🇪🇹
         'base_conflict_pct': 42,
-        'context': ('Tigray peace agreement implementation lag. Amhara Fano '
-                    'insurgency active. Eritrea tension (TPLF nexus). GERD final '
-                    'phase / Egypt-Sudan downstream dispute.'),
+        # Dec 31 2026: the war in Tigray came back in September 2026. The number above did not change.
+        'context': ('War is back in Tigray since September 2026. Amhara Fano '
+                    'insurgency active. Ties with Eritrea cut in October 2026. Sudan '
+                    'calls Ethiopia an aggressor state (late December 2026). Nile dam dispute with Egypt.'),
         'labels': {
-            'low':    'Routine post-Tigray',
+            'low':    'Quieter week',
             'medium': 'Amhara escalation / GERD friction',
             'high':   'Multi-region insurgency / Eritrea war risk',
             'surge':  'State collapse risk',
