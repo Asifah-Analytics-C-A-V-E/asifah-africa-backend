@@ -1,6 +1,6 @@
 """
 Sudan Rhetoric & Pressure Tracker — Asifah Analytics
-version: 1.4.0 — Dec 31, 2026 (L5 needs an event: sudan_l5.py) | 1.2.0 — Dec 6, 2026 (the new plumbing via tracker_discipline: recency gate, voice-of lane, historical-year guard, two-outlet rule for L3+, L5 only from kinetic vectors, ripple chains) | 1.1.0 — Nov 15, 2026 (spoke:russia:sudan + spoke:uae:sudan) | 1.0.0 — July 24, 2026  |  Africa backend (asifah-africa-backend.onrender.com)
+version: 1.5.0 — Dec 31, 2026 (the corridors to Chad and South Sudan stop at L4; the scan keeps the border lines: border_lines.py) | 1.4.0 — Dec 31, 2026 (L5 needs an event: sudan_l5.py) | 1.2.0 — Dec 6, 2026 (the new plumbing via tracker_discipline: recency gate, voice-of lane, historical-year guard, two-outlet rule for L3+, L5 only from kinetic vectors, ripple chains) | 1.1.0 — Nov 15, 2026 (spoke:russia:sudan + spoke:uae:sudan) | 1.0.0 — July 24, 2026  |  Africa backend (asifah-africa-backend.onrender.com)
 
 Sudan is a HUB, not a peripheral country tracker: four wheels plug into Khartoum
 (Russia state-level + Wagner/Africa Corps, UAE, Egypt/KSA, Iran/Turkey), and
@@ -61,7 +61,7 @@ CROSS-TRACKER READS (compound risk layer):
 
 Endpoint: GET /api/rhetoric/sudan
 """
-SUDAN_TRACKER_VERSION = '1.4.0'   # Dec 31 2026: L5 needs a new front, a city that falls or 100 dead (sudan_l5.py)
+SUDAN_TRACKER_VERSION = '1.5.0'   # Dec 31 2026: L5 needs a new front, a city that falls or 100 dead (sudan_l5.py). The scan also keeps the border lines (border_lines.py)
 
 # ── v1.2.0 (6 Dec 2026): ripple chains -- static, dated, never scored ──
 RIPPLES_AS_OF = '2026-12-06'
@@ -1981,6 +1981,12 @@ def run_sudan_rhetoric_scan(days=3):
         _l5_event = sudan_l5.read(articles, _redis_get, _redis_set)
     except Exception as _l5_err:
         print("[Sudan Rhetoric] L5 rule skipped, L4 at most: %s" % str(_l5_err)[:80])
+    # The two corridors stop at L4 too. An old phrase about Chad or South Sudan could still give L5 alone.
+    # A fight across a border has its own line and its own level (border_lines.py).
+    for _v in ('spillover_south', 'spillover_west'):
+        theatre_summary[_v + '_max'] = min(4, theatre_summary[_v + '_max'])
+        for _ar in actor_results.values():
+            _ar[_v + '_score'] = min(4, _ar.get(_v + '_score') or 0)
     _words = theatre_summary['kinetic_max']
     theatre_summary['kinetic_max'] = 5 if _l5_event else min(4, _words)
     if not _l5_event:
@@ -2022,11 +2028,11 @@ def run_sudan_rhetoric_scan(days=3):
     max_spillover_south = theatre_summary['spillover_south_max']
     max_spillover_west  = theatre_summary['spillover_west_max']
     max_libya_haftar    = theatre_summary['libya_haftar_max']
-    # v1.2.0: L5 only from the KINETIC vectors (the war itself and its spillover into Chad / South Sudan).
-    # Patrons, Russia's base deal, the UAE axis and the Libya route are pressures that stop at L4.
+    # L5 only from the war itself (sudan_l5.py). The corridors to Chad and South Sudan, the patrons,
+    # Russia's base deal, the UAE axis and the Libya route are pressures that stop at L4.
     theatre_escalation_level = max(
-        max_kinetic, max_spillover_south, max_spillover_west,
-        min(4, max(max_russia_plug, max_uae_axis, max_saf_patron, max_libya_haftar)),
+        max_kinetic,
+        min(4, max(max_spillover_south, max_spillover_west, max_russia_plug, max_uae_axis, max_saf_patron, max_libya_haftar)),
     )
 
     spec_scores = theatre_summary.get('specificity_scores', [])
@@ -2182,16 +2188,14 @@ def run_sudan_rhetoric_scan(days=3):
     result['country_display'] = 'Sudan'
     result['discipline'] = _discipline
     result['recency'] = _recency
-    _kin = max(max_kinetic, max_spillover_south, max_spillover_west)
     _says = _why = {}
     if _l5_event:
         _says, _why = sudan_l5.says(_l5_event)
     result['l5_gate'] = {
-        'kinetic': _kin >= 5, 'any': result['theatre_level'] >= 5, 'event': _l5_event,
+        'kinetic': max_kinetic >= 5, 'any': result['theatre_level'] >= 5, 'event': _l5_event,
         'reason': (('%s %s' % (_says[_l5_event['id']], _why[_l5_event['id']])) if _l5_event else
-                   'Two or more outlets reported that the war crossed into Chad or South Sudan.' if _kin >= 5 else
-                   'No L5 event. %s The war holds L4 until a truce lasts for 7 quiet days. The outside powers and the '
-                   'Port Sudan base talks stop at L4.' % getattr(sys.modules.get('sudan_l5'), 'RULE', ''))}
+                   'No L5 event. %s The war holds L4 until a truce lasts for 7 quiet days. The outside powers, the '
+                   'Port Sudan base talks and the borders with Chad and South Sudan stop at L4.' % getattr(sys.modules.get('sudan_l5'), 'RULE', ''))}
     result['standing_fronts'] = ['saf_rsf_war']
     result['voice_of_lane'] = {'label': 'Voice of Moscow -- watched, never scored', 'items': _voice_of,
                                'note': ('Russian state media on Sudan. The army\'s and the RSF\'s own channels join '
@@ -2296,6 +2300,14 @@ def run_sudan_rhetoric_scan(days=3):
     print(f"[Sudan Rhetoric] \u2705 Scan complete — score {rhetoric_score}, "
           f"L{theatre_escalation_level} ({result['theatre_label']}), "
           f"{len(articles)} articles")
+
+    # The lines for the borders around Sudan (border_lines.py). Last, after the level is saved: they
+    # change nothing above, and a search that Google refuses here cannot count against this scan.
+    try:
+        import border_lines
+        border_lines.run(articles, _redis_get, _redis_set)
+    except Exception as _bl_err:
+        print("[Sudan Rhetoric] border lines skipped: %s" % str(_bl_err)[:80])
     return result
 
 
@@ -2342,6 +2354,11 @@ def start_background_refresh(interval_hours=12):
 
 def register_sudan_rhetoric_endpoints(app):
     """Wire Sudan rhetoric endpoints into the Africa backend."""
+    try:
+        import border_lines
+        border_lines.register(app, _redis_get)
+    except Exception as _bl_err:
+        print("[Sudan Rhetoric] border lines endpoint skipped: %s" % str(_bl_err)[:80])
 
     @app.route('/api/rhetoric/sudan', methods=['GET'])
     def sudan_rhetoric():
