@@ -92,7 +92,7 @@ except ImportError:
 # ONE version string, read by the payload, the debug route and every log line.
 # Three hand-maintained copies is how this file spent weeks reporting v1.0.0
 # in /debug while the payload said v1.0.1.
-MODULE_VERSION = '1.3.3'   # Dec 28 2026: a corrected health figure redoes the health line (health_line_refresh). 1.3.2 Dec 27 2026: the South Africa tracker joins. 1.3.1 Dec 26 2026: the Nigeria tracker joins. 1.3.0 Dec 6 2026 (b): Ghana tracker joins the rollup (two northern ladders, gold-cedi, China deal watch; shared coast-reached signal). 1.2.9 Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
+MODULE_VERSION = '1.3.4'   # Dec 31 2026: the Ethiopia tracker joins. 1.3.3 Dec 28 2026: a corrected health figure redoes the health line (health_line_refresh). 1.3.2 Dec 27 2026: the South Africa tracker joins. 1.3.1 Dec 26 2026: the Nigeria tracker joins. 1.3.0 Dec 6 2026 (b): Ghana tracker joins the rollup (two northern ladders, gold-cedi, China deal watch; shared coast-reached signal). 1.2.9 Dec 6 2026: Côte d'Ivoire tracker joins the rollup (no standing front; shield, succession, debt-call). 1.2.8 Dec 5 2026: Mozambique tracker joins the rollup (fence-vs-field; standing insurgency since 2017). 1.2.7 Nov 27 2026 (d): Rwanda HUB tracker joins the rollup. 1.2.6 Nov 27 2026 (c): rebuild early when a new tracker is configured. 1.2.5 Nov 27 2026 (b): DRC tracker live + Uganda resident hub. 1.2.4 Nov 27 2026: no doubled country prefix when a tracker leads with its flag. 1.2.3 Nov 22 2026: CAR tracker live + standing-insurgency entry. 1.2.2 Nov 21 2026: Niger tracker live + standing-insurgency vocabulary. 1.2.1 Nov 15 2026: standing-war vocabulary (Sudan)
 
 UPSTASH_REDIS_URL   = (os.environ.get('UPSTASH_REDIS_URL')
                        or os.environ.get('UPSTASH_REDIS_REST_URL') or '')
@@ -139,7 +139,9 @@ TRACKER_KEYS = {
     'ghana':        'rhetoric:ghana:latest',  # v1.0 Dec 6 2026 -- second coastal tracker. Two northern ladders
                                             # (communal Bawku capped at L4; jihadist -> L5 and "coast reached"),
                                             # gold-cedi axis, China deal-compliance watch, AES bridge.
-    # 'ethiopia':     'rhetoric:ethiopia:latest',
+    'ethiopia':     'rhetoric:ethiopia:latest',  # v1.0 Dec 31 2026 -- rests at L3 while either war goes on; L4 only
+                                            # for five confirmed events, L5 for four (ethiopia_hold.py). Writes spokes on the US,
+                                            # China, Russia and Turkey wheels.
     'nigeria':      'rhetoric:nigeria:latest',  # v1.0 Dec 26 2026 -- rests at L3; L4 only for five confirmed
                                             # events, L5 for three (nigeria_hold.py). Boko Haram and ISWAP are separate
                                             # lines. Writes spokes on the Islamic State, US and China wheels.

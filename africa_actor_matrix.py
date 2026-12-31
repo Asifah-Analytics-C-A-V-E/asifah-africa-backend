@@ -68,7 +68,7 @@ the higher, each capped at its own theatre level.
 import time
 from datetime import datetime, timezone
 
-MATRIX_VERSION = '1.4.0'   # Dec 27 2026: South Africa (8 pairs). 1.3.0 Dec 26 2026: Nigeria (8 pairs)
+MATRIX_VERSION = '1.5.0'   # Dec 31 2026: Ethiopia (11 pairs). 1.4.0 Dec 27 2026: South Africa (8 pairs). 1.3.0 Dec 26 2026: Nigeria (8 pairs)
 CACHE_KEY = 'actor_matrix:africa:latest'
 PREV_KEY = 'actor_matrix:africa:previous_levels'
 CACHE_SEC = 15 * 60
@@ -82,6 +82,7 @@ SD, SO, ML, BF = '🇸🇩', '🇸🇴', '🇲🇱', '🇧🇫'
 RU, AE, US, TR, TD, SS, LY = '🇷🇺', '🇦🇪', '🇺🇸', '🇹🇷', '🇹🇩', '🇸🇸', '🇱🇾'
 CF, CD, RW, MZ, CI, GH = '🇨🇫', '🇨🇩', '🇷🇼', '🇲🇿', '🇨🇮', '🇬🇭'
 NG, CN = '🇳🇬', '🇨🇳'
+ET, ER, EG, DJ = '🇪🇹', '🇪🇷', '🇪🇬', '🇩🇯'
 ZA, IL, ZW = '🇿🇦', '🇮🇱', '🇿🇼'
 UG, BI, TZ = '🇺🇬', '🇧🇮', '🇹🇿'
 GROUP = '🏴'
@@ -258,6 +259,30 @@ PAIRS = [
        [('summary', 'nigeria', 'chad')], 'nigeria', note='Context: it does not lift Nigeria.'),
     _P('sahel>nigeria', 'spillover', 'The Sahel war (Niger border)', GROUP, 'North-west Nigeria', NG, ['nigeria', 'niger'],
        [('summary', 'nigeria', 'niger')], 'nigeria', note='Context: it does not lift Nigeria.'),
+
+    # ---------------- ETHIOPIA ----------------
+    _P('tigray>ethiopia', 'offensive', 'Tigrayan forces', GROUP, 'Ethiopian army (Tigray)', ET, ['ethiopia'],
+       [('front', 'ethiopia', 'tigray')], 'ethiopia', note='At war again since September 2026.'),
+    _P('fano>ethiopia', 'offensive', 'Fano militias', GROUP, 'Ethiopian army (Amhara)', ET, ['ethiopia'],
+       [('front', 'ethiopia', 'amhara')], 'ethiopia', note='A second war. A peace in Tigray would not end it.'),
+    _P('ola>oromia', 'offensive', 'OLA & other armed groups', GROUP, 'Towns & army (Oromia)', ET, ['ethiopia'],
+       [('front', 'ethiopia', 'oromia')], 'ethiopia', note='Who attacked is often disputed. The page names each claim.'),
+    _P('sudan<>ethiopia', 'spillover', 'The war in Sudan', SD, 'Metema & Gedaref (the border)', ET, ['ethiopia', 'sudan'],
+       [('front', 'ethiopia', 'sudan_border')], 'ethiopia', note='Each side accuses the other. Each denies it.'),
+    _P('sudan>ethiopia', 'counter', 'Sudan (army government)', SD, 'Ethiopian government', ET, ['ethiopia', 'sudan'],
+       [('summary', 'ethiopia', 'sudan')], 'ethiopia', note='Words and closed doors, not strikes.'),
+    _P('eritrea>ethiopia', 'counter', 'Eritrea', ER, 'Ethiopian government', ET, ['ethiopia'],
+       [('summary', 'ethiopia', 'eritrea')], 'ethiopia', note='Accused of helping the Tigrayan forces. It denies that.'),
+    _P('egypt>ethiopia', 'counter', 'Egypt', EG, 'Ethiopia, over the Nile', ET, ['ethiopia', 'egypt'],
+       [('summary', 'ethiopia', 'egypt')], 'ethiopia'),
+    _P('uae>ethiopia', 'patron', 'UAE (accused)', AE, 'Ethiopian government', ET, ['ethiopia', 'uae'],
+       [('summary', 'ethiopia', 'uae')], 'ethiopia', note='Accused of arming the RSF through Ethiopia. It denies that.'),
+    _P('turkey>ethiopia', 'patron', 'Turkey', TR, 'Ethiopian army', ET, ['ethiopia'],
+       [('summary', 'ethiopia', 'turkey')], 'ethiopia', note='Its drones fly for Ethiopia and for Sudan.'),
+    _P('russia>ethiopia', 'patron', 'Russia', RU, 'Ethiopian army', ET, ['ethiopia', 'russia'],
+       [('summary', 'ethiopia', 'russia')], 'ethiopia', note='Fighter jets, and cover at the UN.'),
+    _P('ethiopia>djibouti', 'spillover', 'The wars in Ethiopia', ET, 'Djibouti (the way to the sea)', DJ, ['ethiopia'],
+       [('summary', 'ethiopia', 'djibouti')], 'ethiopia', note='Quiet most weeks.'),
 
     # ---------------- SOUTH AFRICA ----------------
     _P('marchgroups>migrants', 'offensive', 'Anti-migrant groups & mobs', GROUP, 'Migrants in South African towns', ZA, ['south_africa'],

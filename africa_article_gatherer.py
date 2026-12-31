@@ -226,7 +226,7 @@ COUNTRY_CONFIG = {
     'ethiopia': {
         'display_name': 'Ethiopia',
         'gdelt_terms':  'Ethiopia OR "Addis Ababa" OR ENDF',
-        'sub_themes':   ['Tigray Pretoria', 'Amhara Fano', 'Oromia OLA', 'Abiy Ahmed', 'GERD dam'],
+        'sub_themes':   ['Tigray TPLF', 'Amhara Fano', 'Sudan border Metema', 'Eritrea', 'Oromia OLA', 'GERD dam'],
         'capital':      'Addis Ababa',
         'franco':       False,
     },
@@ -786,6 +786,8 @@ def _build_match_terms(country_id):
         # Dec 27 2026: 'south' and 'africa' alone match every story on the continent.
         terms -= {'south', 'africa'}
         terms.update(['south africa', 'johannesburg', 'pretoria', 'sandf'])
+    elif country_id == 'ethiopia':
+        terms.update(['tigray', 'tplf', 'mekelle', 'amhara', 'oromia', 'metema', 'abiy ahmed'])
     elif country_id == 'south_sudan':
         terms.update(['south sudan', 'juba', 'unmiss'])
         # exclude plain "sudan" matches that aren't south sudan
@@ -820,6 +822,17 @@ def filter_articles_for_country(articles, country_id):
                 matched.append(art_copy)
                 break
     return matched
+
+
+def keep_ethiopia(articles):
+    """Dec 31 2026: the headline must be about Ethiopia, and not about running or an airline's new route.
+    Same gate as its rhetoric tracker."""
+    try:
+        from rhetoric_tracker_ethiopia import passes_country_gate
+        return [a for a in articles if passes_country_gate(a) == 'ethiopia']
+    except Exception as e:
+        print(f"[africa_articles]   Ethiopia headline gate skipped: {str(e)[:80]}")
+        return articles
 
 
 def keep_south_africa(articles):
@@ -986,6 +999,8 @@ def run_gather(force=False):
         combined = discard_old_articles(combined)
         if country_id == 'south_africa':
             combined = keep_south_africa(combined)
+        elif country_id == 'ethiopia':
+            combined = keep_ethiopia(combined)
         combined = news_list.keep(combined, country_id)   # before the cap, so the list stays full
         combined = sort_articles_by_date(combined)
         combined = combined[:MAX_ARTICLES_PER_COUNTRY]

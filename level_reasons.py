@@ -32,7 +32,7 @@ import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-VERSION = '1.4.0'   # Dec 27 2026: South Africa | 1.3.0 Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
+VERSION = '1.5.0'   # Dec 31 2026: Ethiopia | 1.4.0 Dec 27 2026: South Africa | 1.3.0 Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
 
 _WORD = {0: 'monitoring', 1: 'rhetoric', 2: 'warning', 3: 'confrontation', 4: 'coercion', 5: 'active conflict',
          6: 'red line breached'}
@@ -50,6 +50,7 @@ _C = {
     'niger': ('Niger', r"\bniger\b|\bnigerien\w*|niamey|tillaberi|tahoua|agadez|diffa|tiani|dosso"),
     'nigeria': ('Nigeria', r"nigerian?s?\b|abuja|lagos|borno|maiduguri|zamfara|katsina|sokoto|kaduna|kebbi|plateau state|benue|yobe|tinubu|boko haram|iswap"),
     'rwanda': ('Rwanda', r"rwand\w*|kigali|kagame|\brdf\b"),
+    'ethiopia': ('Ethiopia', r"ethiopia\w*|addis ababa|\babiy\b|tigray\w*|\btplf\b|mekell?e|amhara|\bfano\b|oromia|oromo|metema|bahir dar|gondar"),
     'south_africa': ('South Africa', r"south africa\w*|pretoria|johannesburg|soweto|durban|kwazulu-?natal|cape town|ramaphosa|gauteng|limpopo"),
     'somalia': ('Somalia', r"somali\w*|mogadishu|puntland|jubaland|kismayo|baidoa|al-?shabaab|hassan sheikh|beledweyne|الصومال|مقديشو"),
     'sudan': ('Sudan', r"\bsudan\w*|soudan\w*|khartoum|darfur|kordofan|el ?fasher|al-?fashir|omdurman|port sudan|burhan|hemedti|\brsf\b|السودان|الخرطوم|دارفور|كردفان"),
@@ -332,6 +333,8 @@ _AT = {
                 (r"kebbi", 'Kebbi State in the north-west'), (r"borno|maiduguri", 'Borno State in the north-east'), (r"yobe", 'Yobe State in the north-east'), (r"plateau", 'Plateau State in the Middle Belt'),
                 (r"benue", 'Benue State in the Middle Belt'), (r"niger state", 'Niger State in the west'), (r"abuja", 'Abuja'), (r"lagos", 'Lagos'), (r"north-?west\w*", 'the north-west'), (r"north-?east\w*", 'the north-east')],
     'rwanda': [(r"kigali", 'Kigali')],
+    'ethiopia': [(r"metema", 'Metema on the border with Sudan'), (r"mekell?e", 'Mekelle in Tigray'), (r"a[xk]s?um", 'Axum in Tigray'), (r"adigrat", 'Adigrat in Tigray'), (r"zalambess?a", 'Zalambessa on the border with Eritrea'), (r"bahir ?dar", 'Bahir Dar in Amhara'),
+                 (r"gond[ae]r", 'Gondar in Amhara'), (r"dessie", 'Dessie in Amhara'), (r"addis ababa", 'Addis Ababa'), (r"tigray", 'Tigray'), (r"amhara|fano", 'Amhara'), (r"oromia", 'Oromia'), (r"afar region", 'the Afar region')],
     'south_africa': [(r"durban", 'Durban'), (r"soweto", 'Soweto'), (r"johannesburg|joburg", 'Johannesburg'), (r"cape town", 'Cape Town'), (r"pretoria|tshwane", 'Pretoria'), (r"kwazulu-?natal|\bkzn\b", 'KwaZulu-Natal'), (r"limpopo|musina", 'Limpopo'), (r"gauteng", 'Gauteng')],
     'somalia': [(r"wajid", 'Wajid in the south-west'), (r"baidoa", 'Baidoa'), (r"mogadishu|\u0645\u0642\u062f\u064a\u0634\u0648", 'Mogadishu'), (r"kismayo", 'Kismayo'), (r"hiiraan", 'the Hiiraan region'),
                 (r"beledweyne", 'Beledweyne'), (r"bakool", 'the Bakool region'), (r"puntland", 'Puntland')],
@@ -347,7 +350,7 @@ _AT = {
     'cuba': [(r"havana|habana", 'Havana')], 'peru': [(r"\blima\b", 'Lima')], 'bolivia': [(r"la paz", 'La Paz'), (r"santa cruz", 'Santa Cruz')],
 }
 _AT = {k: [(re.compile(('%s' if '\\u06' in rx and not re.search(r"[a-z]{4}", rx) else r"(?<!\w)(?:%s)") % rx), say) for rx, say in v] for k, v in _AT.items()}
-_LEADER = {'south_africa': (r"ramaphosa", 'President Ramaphosa'), 'nigeria': (r"tinubu", 'President Tinubu'), 'niger': (r"tiani", 'President Tiani'), 'mali': (r"goita", 'President Go\u00efta'), 'burkina_faso': (r"traore", 'President Traor\u00e9'),
+_LEADER = {'ethiopia': (r"abiy", 'Prime Minister Abiy'), 'south_africa': (r"ramaphosa", 'President Ramaphosa'), 'nigeria': (r"tinubu", 'President Tinubu'), 'niger': (r"tiani", 'President Tiani'), 'mali': (r"goita", 'President Go\u00efta'), 'burkina_faso': (r"traore", 'President Traor\u00e9'),
            'car': (r"touadera", 'President Touad\u00e9ra'), 'rwanda': (r"kagame", 'President Kagame'), 'drc': (r"tshisekedi|kinshasa", 'The Congolese government'),
            'argentina': (r"milei", 'President Milei'), 'cuba': (r"diaz-?canel", 'President D\u00edaz-Canel'), 'venezuela': (r"delcy|rodriguez", 'President Delcy Rodr\u00edguez'),
            'mexico': (r"sheinbaum", 'President Sheinbaum'), 'canada': (r"carney|ottawa", 'The Canadian government'), 'ghana': (r"mahama", 'President Mahama'),

@@ -53,6 +53,8 @@ FEEDS = {
         'aka': ('vanguardngr.com', 'Vanguard News', 'Vanguard Nigeria')},
     'africanews': {'name': 'Africanews', 'url': 'https://www.africanews.com/feed/rss', 'lang': 'en', 'region': True,
         'aka': ('africanews.com', 'Africanews English')},
+    'ethobserver': {'name': 'Ethiopia Observer', 'url': 'https://www.ethiopiaobserver.com/feed/', 'lang': 'en',
+        'aka': ('ethiopiaobserver.com', 'The Ethiopia Observer')},
     'topafrica': {'name': 'Top Africa News', 'url': 'https://www.topafricanews.com/feed/', 'lang': 'en', 'region': True,
         'aka': ('topafricanews.com',)},
     'okapi': {'name': 'Radio Okapi', 'url': 'https://www.radiookapi.net/feed', 'lang': 'fr',
@@ -151,6 +153,11 @@ COUNTRIES = {
                   'الخرطوم', 'دارفور'],
         'local': ['rsf', 'saf'],
         'without': ['south sudan*', 'soudan du sud', 'جنوب السودان']},
+    'ethiopia': {
+        'feeds': ['ethobserver', 'dabanga', 'africanews', 'aje'],
+        'words': ['ethiopia*', 'addis ababa', 'abiy', 'tigray*', 'tplf', 'mekelle', 'mekele', 'amhara', 'fano', 'bahir dar', 'gondar', 'oromia',
+                  'oromo', 'metema', 'gallabat', 'gerd', 'renaissance dam'],
+        'local': ['ola', 'endf']},
     'south_africa': {
         'feeds': ['maverick', 'iol', 'citizen', 'africanews'],
         'words': ['south africa*', 'ramaphosa', 'anc', 'mk party', 'pretoria', 'johannesburg', 'gauteng', 'kwazulu-natal', 'kzn',

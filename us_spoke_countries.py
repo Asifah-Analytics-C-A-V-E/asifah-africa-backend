@@ -1,6 +1,6 @@
 """
 us_spoke_countries.py -- Asifah Analytics -- Africa backend
-v1.1.0 -- 27 December 2026 (South Africa; v1.0.0 24 December 2026)
+v1.2.0 -- 31 December 2026 (Ethiopia; v1.1.0 27 December 2026 South Africa; v1.0.0 24 December 2026)
 
 US lines for the Africa trackers: what kind of tie each one is, and why it
 matters. us_spokes.py (shared) does the reading and grading, on articles each
@@ -30,7 +30,16 @@ us_spokes._LOCAL_THREADS.setdefault('south_africa', {
     'friction': [re.compile(r"\bboycott\w*|\bsnub\w*|\bdisinvit\w*|\bnot invited\b|\bbarred\b|\bpersona non grata\b|\bexpel\w*|\brow\b|\bfeud\b|\brift\b|\bgenocide claims?\b|\bhits back\b", re.I)],
 })
 
+# Ethiopia: its own words, for its own line only. A dam, a front or the prime minister names the country.
+us_spokes._LOCAL_HOME.setdefault('ethiopia', re.compile(
+    r"\bethiopian?s?\b|\bethiopia\b|\baddis ababa\b|\babiy\b|\btigray\w*|\btplf\b|\bamhara\b|\bfano\b|\bgerd\b", re.I))
+
 COUNTRIES = {
+    'ethiopia': {
+        'node_class': 'pressed_partner',
+        'why': ('The US asks Ethiopia and Sudan to end attacks across their border, and its ambassador went to Tigray in December 2026. Its voice counts for the loans and '
+                'the food aid that Ethiopia needs.'),
+    },
     'south_africa': {
         'node_class': 'trade_dispute',
         'why': ('The US ends South Africa\u2019s trade preferences on January 1, 2027, limits visas for some officials, and takes in white South Africans as refugees. '

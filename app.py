@@ -46,7 +46,7 @@ CONFLICT % BASE SCORES (higher = worse, calibrated May 24 2026):
   mali         60   -- junta + Wagner, JNIM advance, UN withdrawal aftermath
   niger        58   -- junta, Wagner pivot, uranium/France stress
   nigeria      45   -- Boko Haram, ISWAP, oil delta, currency
-  ethiopia     42   -- war in Tigray again since Sep 2026, Amhara, Eritrea, Sudan border, GERD
+  ethiopia     42   -- war in Tigray again since Sep 2026, Amhara, Eritrea, Sudan border, GERD (rhetoric tracker since Dec 31 2026)
   uganda       30   -- ebola spread, succession dynamics
   rwanda       28   -- ebola response + M23 exposure
   kenya        22   -- ebola border, Somalia spillover, Haiti deployment
@@ -409,6 +409,14 @@ try:   # Dec 27 2026: South Africa tracker (rests at L2; south_africa_hold.py ho
 except ImportError as e:
     SOUTH_AFRICA_RHETORIC_AVAILABLE = False
     print(f"[Africa] ⚠️ rhetoric_tracker_south_africa not yet available: {e}")
+
+try:   # Dec 31 2026: Ethiopia tracker (rests at L3 while its wars go on; ethiopia_hold.py holds the agreed level rules)
+    from rhetoric_tracker_ethiopia import register_ethiopia_rhetoric_routes
+    ETHIOPIA_RHETORIC_AVAILABLE = True
+    print("[Africa] ✅ rhetoric_tracker_ethiopia loaded")
+except ImportError as e:
+    ETHIOPIA_RHETORIC_AVAILABLE = False
+    print(f"[Africa] ⚠️ rhetoric_tracker_ethiopia not yet available: {e}")
 
 
 # ============================================================
@@ -1006,7 +1014,7 @@ _PI_EXTRA_TERMS = {
     'south_sudan': ('juba', 'south sudanese'),
     'kenya': ('kenyan', 'nairobi', 'ruto'),
     'tanzania': ('tanzanian', 'dodoma', 'dar es salaam', 'zanzibar'),
-    'ethiopia': ('ethiopian', 'addis ababa', 'tigray', 'amhara', 'abiy'),
+    'ethiopia': ('ethiopian', 'addis ababa', 'tigray', 'amhara', 'abiy', 'oromia', 'mekelle', 'metema', 'tplf'),
     'somalia': ('somali', 'mogadishu', 'shabaab', 'puntland', 'somaliland', 'jubaland'),
     'nigeria': ('nigerian', 'abuja', 'lagos', 'boko haram', 'iswap', 'tinubu'),
     'mali': ('malian', 'bamako', 'jnim', 'goita'),
@@ -1331,34 +1339,39 @@ COUNTRY_CONFIG = {
         'flag':              '\U0001f1ea\U0001f1f9',  # 🇪🇹
         'base_conflict_pct': 42,
         # Dec 31 2026: the war in Tigray came back in September 2026. The number above did not change.
-        'context': ('War is back in Tigray since September 2026. Amhara Fano '
-                    'insurgency active. Ties with Eritrea cut in October 2026. Sudan '
-                    'calls Ethiopia an aggressor state (late December 2026). Nile dam dispute with Egypt.'),
+        'context': ('War is back in Tigray since September 2026, and the war in Amhara goes on. In late '
+                    'December the war in Sudan reached the border at Metema, and Sudan calls Ethiopia an '
+                    'aggressor state. Ties with Eritrea are cut. Egypt fears the Nile dam. Abiy Ahmed is '
+                    'due to become president with full powers on April 9, 2027.'),
         'labels': {
-            'low':    'Quieter week',
-            'medium': 'Amhara escalation / GERD friction',
-            'high':   'Multi-region insurgency / Eritrea war risk',
-            'surge':  'State collapse risk',
+            'low':    'A quieter week in two wars',
+            'medium': 'Heavy fighting or a border clash',
+            'high':   'Close to a war with a neighbor',
+            'surge':  'War between states / the capital at risk',
         },
         'gdelt_queries_en': [
             'ethiopia amhara fano', 'ethiopia tigray TPLF',
-            'ethiopia eritrea border', 'ethiopia GERD egypt',
-            'ethiopia abiy ahmed', 'ethiopia somali region',
+            'ethiopia sudan border metema', 'ethiopia eritrea border',
+            'ethiopia GERD egypt', 'ethiopia oromia attack',
         ],
         'newsapi_queries': [
-            'Ethiopia Amhara Fano insurgency',
-            'Ethiopia Tigray TPLF',
-            'Ethiopia GERD Egypt Sudan',
+            'Ethiopia Tigray Amhara war',
+            'Ethiopia Sudan border attack',
+            'Ethiopia Eritrea Egypt',
         ],
         'rss_feeds': [
-            'https://news.google.com/rss/search?q=ethiopia+OR+addis+ababa+OR+abiy&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=(ethiopia+OR+%22addis+ababa%22+OR+tigray)+(war+OR+attack+OR+sudan+OR+eritrea+OR+talks+OR+abiy)+when:7d&hl=en&gl=US&ceid=US:en',
         ],
+        # Phrases that headlines use. The list before Dec 31 2026 held exact phrases such as
+        # "tigray returns to war", and it matched none of 79 stories about this war.
         'keywords_escalation': [
-            'eritrea war ethiopia', 'GERD egypt strike', 'ethiopia mass atrocity',
-            'tigray returns to war', 'amhara takes city',
+            'aggressor state', 'recalls ambassador', 'cuts ties with ethiopia', 'all-out invasion', 'eritrean troops', 'eritrean soldiers',
+            'ethiopian soldiers attack', 'shelling killed', 'shelling kills', 'drone strike kills', 'airstrike kills', 'scores of civilians',
+            'massacre', 'rebels take', 'forces capture', 'forces seize', 'state of emergency', 'declares war', 'flee to sudan', 'flee to kenya', 'famine',
         ],
         'keywords_deescalation': [
-            'ethiopia ceasefire', 'amhara talks', 'eritrea border de-escalation',
+            'ethiopia ceasefire', 'tigray ceasefire', 'fano ceasefire', 'peace talks begin', 'peace deal signed', 'reopen embassy', 'restore ties',
+            'reopens border', 'buffer zone agreed', 'aid convoy reaches tigray',
         ],
     },
 
@@ -2977,6 +2990,13 @@ if SOUTH_AFRICA_RHETORIC_AVAILABLE:
         print('[Africa] ✅ South Africa rhetoric endpoints registered (12h scheduler ON)')
     except Exception as e:
         print(f'[Africa] ⚠️ South Africa rhetoric registration failed: {e}')
+
+if ETHIOPIA_RHETORIC_AVAILABLE:
+    try:
+        register_ethiopia_rhetoric_routes(app, start_background=True)
+        print('[Africa] ✅ Ethiopia rhetoric endpoints registered (12h scheduler ON)')
+    except Exception as e:
+        print(f'[Africa] ⚠️ Ethiopia rhetoric registration failed: {e}')
 
 
 # ============================================================
