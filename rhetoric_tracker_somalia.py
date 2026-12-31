@@ -2000,10 +2000,8 @@ def _bg_rhetoric_scan():
             return
         _rhetoric_running = True
     try:
-        if not _acquire_scan_lock():
-            print("[Somalia Rhetoric] Another worker holds the scan lock — skipping")
-            return
-        run_somalia_rhetoric_scan(days=3)
+        import scan_turn                 # Dec 31 2026: a taken lock no longer skips a cycle
+        scan_turn.run('rhetoric_tracker_somalia', lambda: run_somalia_rhetoric_scan(days=3))
     except Exception as e:
         print(f"[Somalia Rhetoric] Background scan error: {str(e)[:120]}")
     finally:
