@@ -1,6 +1,6 @@
 """
 Sudan Rhetoric & Pressure Tracker — Asifah Analytics
-version: 1.2.0 — Dec 6, 2026 (the new plumbing via tracker_discipline: recency gate, voice-of lane, historical-year guard, two-outlet rule for L3+, L5 only from kinetic vectors, ripple chains) | 1.1.0 — Nov 15, 2026 (spoke:russia:sudan + spoke:uae:sudan) | 1.0.0 — July 24, 2026  |  Africa backend (asifah-africa-backend.onrender.com)
+version: 1.4.0 — Dec 31, 2026 (L5 needs an event: sudan_l5.py) | 1.2.0 — Dec 6, 2026 (the new plumbing via tracker_discipline: recency gate, voice-of lane, historical-year guard, two-outlet rule for L3+, L5 only from kinetic vectors, ripple chains) | 1.1.0 — Nov 15, 2026 (spoke:russia:sudan + spoke:uae:sudan) | 1.0.0 — July 24, 2026  |  Africa backend (asifah-africa-backend.onrender.com)
 
 Sudan is a HUB, not a peripheral country tracker: four wheels plug into Khartoum
 (Russia state-level + Wagner/Africa Corps, UAE, Egypt/KSA, Iran/Turkey), and
@@ -61,7 +61,7 @@ CROSS-TRACKER READS (compound risk layer):
 
 Endpoint: GET /api/rhetoric/sudan
 """
-SUDAN_TRACKER_VERSION = '1.3.0'   # Dec 26 2026: L4 holds while the war goes on (war_floor.py)
+SUDAN_TRACKER_VERSION = '1.4.0'   # Dec 31 2026: L5 needs a new front, a city that falls or 100 dead (sudan_l5.py)
 
 # ── v1.2.0 (6 Dec 2026): ripple chains -- static, dated, never scored ──
 RIPPLES_AS_OF = '2026-12-06'
@@ -138,6 +138,7 @@ VOICE_OF_EXTRA = {}
 import os
 import group_quote
 import json
+import sys
 import threading
 import time
 import requests
@@ -1972,6 +1973,24 @@ def run_sudan_rhetoric_scan(days=3):
     except Exception as e:
         print("[Sudan Rhetoric] Co-occurrence error: %s" % str(e)[:120])
 
+    # ── L5 (Dec 31 2026) ── the words above stop at L4. L5 comes only from an event in sudan_l5.py
+    # that two or more outlets report: a new front, a city that changes hands or 100 dead in one attack.
+    _l5_event = None
+    try:
+        import sudan_l5
+        _l5_event = sudan_l5.read(articles, _redis_get, _redis_set)
+    except Exception as _l5_err:
+        print("[Sudan Rhetoric] L5 rule skipped, L4 at most: %s" % str(_l5_err)[:80])
+    _words = theatre_summary['kinetic_max']
+    theatre_summary['kinetic_max'] = 5 if _l5_event else min(4, _words)
+    if not _l5_event:
+        for _ar in actor_results.values():
+            for _f in ('kinetic_score', 'escalation_level'):
+                _ar[_f] = min(4, _ar.get(_f) or 0)
+    if theatre_summary['kinetic_max'] != _words:
+        print("[Sudan Rhetoric] L5 rule: kinetic L%d -> L%d (%s)" % (
+            _words, theatre_summary['kinetic_max'], ('%s: %s' % (_l5_event['id'], _l5_event['name'])) if _l5_event else 'no L5 event'))
+
     # ── TRAJECTORY (Jul 25 2026) ──────────────────────────────────────
     # Sudan carries THREE hubs and is the platform's clearest EXPANDING case:
     # the Port Sudan agreement is what a hub gaining ground looks like, which
@@ -2164,14 +2183,15 @@ def run_sudan_rhetoric_scan(days=3):
     result['discipline'] = _discipline
     result['recency'] = _recency
     _kin = max(max_kinetic, max_spillover_south, max_spillover_west)
+    _says = _why = {}
+    if _l5_event:
+        _says, _why = sudan_l5.says(_l5_event)
     result['l5_gate'] = {
-        'kinetic': _kin >= 5, 'any': result['theatre_level'] >= 5,
-        'reason': ('The war ladder reached L5 on two or more outlets (a city falls, an offensive on a new region, or '
-                   'a mass atrocity).' if _kin >= 5 else
-                   'No L5. For Sudan, L5 needs a city falling, a new offensive or a mass atrocity reported by two or '
-                   'more outlets. The war is long-running (since April 2023): it holds L4 until a truce holds for 7 quiet '
-                   'days, and its tempo alone does not pass L4. Patrons, the '
-                   'Port Sudan base talks, the UAE axis and the Libya route stop at L4.')}
+        'kinetic': _kin >= 5, 'any': result['theatre_level'] >= 5, 'event': _l5_event,
+        'reason': (('%s %s' % (_says[_l5_event['id']], _why[_l5_event['id']])) if _l5_event else
+                   'Two or more outlets reported that the war crossed into Chad or South Sudan.' if _kin >= 5 else
+                   'No L5 event. %s The war holds L4 until a truce lasts for 7 quiet days. The outside powers and the '
+                   'Port Sudan base talks stop at L4.' % getattr(sys.modules.get('sudan_l5'), 'RULE', ''))}
     result['standing_fronts'] = ['saf_rsf_war']
     result['voice_of_lane'] = {'label': 'Voice of Moscow -- watched, never scored', 'items': _voice_of,
                                'note': ('Russian state media on Sudan. The army\'s and the RSF\'s own channels join '
@@ -2193,7 +2213,14 @@ def run_sudan_rhetoric_scan(days=3):
     # raw level stays in result['level_gate'].
     try:
         import level_gate
-        result = level_gate.apply(result, 'sudan', ladder=ESCALATION_LEVELS, floor=_floor, floor_reason=_floor_reason, articles=articles)
+        import act_watch
+        result = level_gate.apply(result, 'sudan', ladder=ESCALATION_LEVELS, floor=_floor, floor_reason=_floor_reason, articles=articles,
+                                  act=act_watch.as_act(_l5_event, 4) if _l5_event else None)
+        # The new front, the city or the attack is the reason for the level, on the page and in the summaries.
+        if _l5_event and result.get('theatre_escalation_level') in (4, 5) and not result.get('level_act'):
+            _lv = result['theatre_escalation_level']
+            result = act_watch.explain(result, 'Sudan', _l5_event, _says, _why, _lv)
+            result['top_signals'] = [act_watch.signal('sudan', 'Sudan', '\U0001f1f8\U0001f1e9', _l5_event, _says, _why, _lv)] + list(result.get('top_signals') or [])
         # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
         import threat_pairs
         result = threat_pairs.apply(result, 'sudan', articles, ladder=ESCALATION_LEVELS)
