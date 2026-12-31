@@ -1339,9 +1339,10 @@ COUNTRY_CONFIG = {
         'flag':              '\U0001f1ea\U0001f1f9',  # 🇪🇹
         'base_conflict_pct': 42,
         # Dec 31 2026: the war in Tigray came back in September 2026. The number above did not change.
-        'context': ('War is back in Tigray since September 2026. Amhara Fano '
-                    'insurgency active. Ties with Eritrea cut in October 2026. Sudan '
-                    'calls Ethiopia an aggressor state (late December 2026). Nile dam dispute with Egypt.'),
+        'context': ('War is back in Tigray since September 2026, and the war in Amhara goes on. In late '
+                    'December the war in Sudan reached the border at Metema, and Sudan calls Ethiopia an '
+                    'aggressor state. Ties with Eritrea are cut. Egypt fears the Nile dam. Abiy Ahmed is '
+                    'due to become president with full powers on April 9, 2027.'),
         'labels': {
             'low':    'A quieter week in two wars',
             'medium': 'Heavy fighting or a border clash',

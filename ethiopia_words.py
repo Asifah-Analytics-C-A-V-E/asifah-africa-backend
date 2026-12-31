@@ -52,7 +52,7 @@ TOPICS = [
     {'id': 'sea', 'name': 'Access to the sea', 'icon': '\U0001F6A2',
      'topic': _rx(r"\bassab\b|\bmassawa\b|\b(?:sea|red sea|maritime|port|coastal) access\b|\baccess to (?:the |a )?(?:sea|red sea|port|ports|coast)\b|\b(?:outlet|corridor|route|gateway|return) to the (?:red )?sea\b|\b(?:need|want|deserve|claim|lost|regain|our)\w* (?:the |a |our )?(?:red sea|sea|port)\b|\bred sea (?:ambition|claim|port|coast|question|diplomacy)\w*|\bsovereign port\b|\blandlocked\b|\bport of (?:its|our) own\b"),
      'who': ('Ethiopia', 'Eritrea', 'Egypt', 'Somalia', 'Djibouti', 'Saudi Arabia'), 'need': ('Ethiopia', 'Eritrea'),
-     'means': 'Ethiopia has no coast since 1993. When its leaders speak more often of Assab, an Eritrean port, they prepare people at home for a move on it.',
+     'means': 'Ethiopia has had no coast since 1993. When its leaders speak more often of Assab, an Eritrean port, they prepare people at home for a move on it.',
      'watch': 'Watch for the word \u201cassets\u201d or \u201cright\u201d in place of \u201cdialogue\u201d, and for troops in Afar, the region next to Assab.'},
     {'id': 'nile', 'name': 'The Nile', 'icon': '\U0001F30A',
      'topic': _rx(r"\bgerd\b|\brenaissance dam\b|\bnile\b(?<!blue nile)(?<!white nile)|\bnile (?:waters?|dams?|basin)\b|\bdams?\b.{0,30}\b(?:egypt|ethiopia)\w*\b|\b(?:egypt|ethiopia)\w*\b.{0,30}\bdams?\b"),
