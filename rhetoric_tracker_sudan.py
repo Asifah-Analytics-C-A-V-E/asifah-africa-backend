@@ -136,6 +136,7 @@ VOICE_OF_EXTRA = {}
 
 
 import os
+import group_quote
 import json
 import threading
 import time
@@ -1747,7 +1748,8 @@ def _write_hub_spokes(theatre_summary, result):
             else:
                 top = 'Sudan: ' + cfg['quiet'] + ' Unread, not calm.'
             tj = _tj.get(hub, {}) or {}
-            _redis_set('spoke:%s:sudan' % hub, {
+            # Dec 31 2026: the headline shows its outlet and its link (group_quote.py).
+            _redis_set('spoke:%s:sudan' % hub, group_quote.sourced({
                 'ts': datetime.now(timezone.utc).isoformat(),
                 'hub': hub, 'country': 'sudan', 'level': lvl,
                 'node_class': cfg['node_class'], 'relationship': cfg['node_class'],
@@ -1756,7 +1758,7 @@ def _write_hub_spokes(theatre_summary, result):
                 'trajectory': {'direction': tj.get('direction', 'holding'), 'level': lvl,
                                'confidence': tj.get('confidence', 'reported' if titles else 'no_evidence')},
                 'source': 'rhetoric_tracker_sudan v%s' % SUDAN_TRACKER_VERSION,
-            }, ttl=SPOKE_TTL)
+            }, next((x for x in sigs if x.get('title')), {})), ttl=SPOKE_TTL)
             print(f"[Sudan Rhetoric] spoke:{hub}:sudan written (L{lvl})")
         except Exception as e:
             print(f"[Sudan Rhetoric] spoke:{hub}:sudan write error: {str(e)[:120]}")

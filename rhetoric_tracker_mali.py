@@ -51,6 +51,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 import os
 import re
 import army_toll
+import group_quote
 import tracker_discipline
 import json
 import time
@@ -1525,6 +1526,9 @@ def _spoke_level(hub, cfg, actor_summaries, S):
     return lvl
 
 
+_GROUP_LINES = {'aq': ('jnim', 'JNIM, al-Qaeda\u2019s branch in the Sahel,'), 'isis': ('is_sahel', 'The Islamic State\u2019s branch in the Sahel')}
+
+
 def _write_spokes(actor_summaries, S, ts, articles=None):
     written = []
     traj = S['trajectory']
@@ -1565,6 +1569,13 @@ def _write_spokes(actor_summaries, S, ts, articles=None):
             payload['trajectory'] = {'hub': 'russia', 'direction': traj.get('direction'), 'level': traj.get('level', 0),
                                      'confidence': traj.get('confidence'),
                                      'evidence_classes': traj.get('evidence_classes')}
+        # Dec 31 2026: a lit line shows a headline, its outlet and its link (group_quote.py).
+        # An armed group's line without one is held at L1.
+        if hub in _GROUP_LINES:
+            group, who = _GROUP_LINES[hub]
+            payload = group_quote.put(payload, articles or s.get('top_articles'), group, 'mali', 'Mali', who)
+        else:
+            payload = group_quote.sourced(payload, ta)
         if _redis_set('spoke:%s:%s' % (hub, SLUG), payload, ttl_hours=SPOKE_TTL_HOURS):
             written.append(hub)
     if written:

@@ -78,6 +78,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 import os
 import re
 import army_toll
+import group_quote
 import tracker_discipline
 import json
 import time
@@ -1829,6 +1830,8 @@ def _write_spokes(actor_summaries, theatre_level, deal, ts, articles=None):
                    'theatre_level': theatre_level, 'deal_state': deal['state'],
                    'ripple_globe': (RIPPLES.get(cfg['actor']) or {}).get('globe'),
                    'source': 'rhetoric_tracker_drc v%s' % MODULE_VERSION}
+        # Dec 31 2026: the headline shows its outlet and its link (group_quote.py).
+        payload = group_quote.sourced(payload, ta)
         if _redis_set('spoke:%s:drc' % hub, payload, ttl_hours=SPOKE_TTL_HOURS):
             written.append(hub)
     if written:
@@ -1956,14 +1959,17 @@ def scan_drc_rhetoric(force=False, days=7):
         _ga = [a for a in S['gated'] if any(w in (' %s %s ' % (a.get('title', ''), a.get('description', ''))).lower()
                                          for w in [' adf ', 'adf rebels', 'adf fighters', 'allied democratic forces', 'iscap', 'islamic state central africa', 'islamic state'])]
         _gl = front_ladder(_ga)
-        _redis_set('spoke:isis:drc', {
+        _line = {
             'ts': now, 'hub': 'isis', 'country': 'drc', 'level': min(4, _gl['level']), 'node_class': 'province',
             'relationship': 'province', 'why': "The ADF is the Islamic State's Central Africa province, active in North Kivu and Ituri.", 'items': len(_ga),
-            'top_signal': ('DRC: group named in %d report(s), kinetic L%d' % (len(_ga), _gl['level'])) if _ga else
-                          'DRC: no reporting naming the group this window. Unread, not calm.',
-            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_drc v%s' % MODULE_VERSION},
-            ttl_hours=SPOKE_TTL_HOURS)
-        result.setdefault('group_spokes', {})['isis'] = {'level': min(4, _gl['level']), 'items': len(_ga)}
+            'top_signal': ('DR Congo: %d report(s) name the group, with no act on two outlets.' % len(_ga)) if _ga else
+                          'DR Congo: no report names the group this week. That does not mean calm.',
+            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_drc v%s' % MODULE_VERSION}
+        # Dec 31 2026: a lit line shows a headline, its outlet and its link (group_quote.py). Without one it is held at L1.
+        _line = group_quote.put(_line, _ga, 'adf', 'drc', 'DR Congo', 'The ADF', plain='The ADF, the Islamic State\u2019s branch in Central Africa, is in the news in the DR Congo this week.')
+        _redis_set('spoke:isis:drc', _line,
+                   ttl_hours=SPOKE_TTL_HOURS)
+        result.setdefault('group_spokes', {})['isis'] = {'level': _line['level'], 'items': len(_ga)}
     except Exception as _e:
         print('group spoke isis failed (non-fatal): %s' % str(_e)[:80])
     save_cache(result)

@@ -77,6 +77,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 import os
 import re
 import army_toll
+import group_quote
 import tracker_discipline
 import json
 import time
@@ -1535,14 +1536,14 @@ def _write_spokes(actor_summaries, theatre_level, ts, articles=None):
             top = 'Niger: %s -- background mentions only (L%d).' % (ACTORS[cfg['actor']]['name'], lvl)
         else:
             top = 'Niger: no %s reporting this window. Unread, not calm.' % ACTORS[cfg['actor']]['name']
-        ok = _redis_set('spoke:%s:niger' % hub, {
+        ok = _redis_set('spoke:%s:niger' % hub, group_quote.sourced({
             'ts': ts, 'hub': hub, 'country': 'niger', 'level': lvl,
             'node_class': cfg['node_class'], 'relationship': cfg['node_class'],
             'top_signal': top[:180], 'why': cfg['why'], 'items': s.get('article_count', 0),
             'theatre_level': theatre_level,
             'rumour_tier': hub == 'iran',
             'source': 'rhetoric_tracker_niger v%s' % MODULE_VERSION,
-        }, ttl_hours=SPOKE_TTL_HOURS)
+        }, ta), ttl_hours=SPOKE_TTL_HOURS)
         if ok:
             written.append(hub)
     if written:
@@ -1701,14 +1702,17 @@ def scan_niger_rhetoric(force=False, days=7):
         _ga = [a for a in S['gated'] if any(w in (' %s %s ' % (a.get('title', ''), a.get('description', ''))).lower()
                                          for w in ['jnim', 'gsim', 'nusrat', 'al-qaeda', 'al qaeda'])]
         _gl = front_ladder(_ga)
-        _redis_set('spoke:aq:niger', {
+        _line = {
             'ts': now, 'hub': 'aq', 'country': 'niger', 'level': min(4, _gl['level']), 'node_class': 'affiliate',
             'relationship': 'affiliate', 'why': 'JNIM (al-Qaeda) in the tri-border and the south-west.', 'items': len(_ga),
-            'top_signal': ('NIGER: group named in %d report(s), kinetic L%d' % (len(_ga), _gl['level'])) if _ga else
-                          'NIGER: no reporting naming the group this window. Unread, not calm.',
-            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_niger v%s' % MODULE_VERSION},
-            ttl_hours=SPOKE_TTL_HOURS)
-        result.setdefault('group_spokes', {})['aq'] = {'level': min(4, _gl['level']), 'items': len(_ga)}
+            'top_signal': ('Niger: %d report(s) name the group, with no act on two outlets.' % len(_ga)) if _ga else
+                          'Niger: no report names the group this week. That does not mean calm.',
+            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_niger v%s' % MODULE_VERSION}
+        # Dec 31 2026: a lit line shows a headline, its outlet and its link (group_quote.py). Without one it is held at L1.
+        _line = group_quote.put(_line, _ga, 'jnim', 'niger', 'Niger', 'JNIM, al-Qaeda\u2019s branch in the Sahel,')
+        _redis_set('spoke:aq:niger', _line,
+                   ttl_hours=SPOKE_TTL_HOURS)
+        result.setdefault('group_spokes', {})['aq'] = {'level': _line['level'], 'items': len(_ga)}
     except Exception as _e:
         print('group spoke aq failed (non-fatal): %s' % str(_e)[:80])
 
@@ -1716,14 +1720,17 @@ def scan_niger_rhetoric(force=False, days=7):
         _ga = [a for a in S['gated'] if any(w in (' %s %s ' % (a.get('title', ''), a.get('description', ''))).lower()
                                          for w in ['is sahel', 'islamic state sahel', 'issp', 'isgs', 'iswap', 'islamic state west africa', 'état islamique'])]
         _gl = front_ladder(_ga)
-        _redis_set('spoke:isis:niger', {
+        _line = {
             'ts': now, 'hub': 'isis', 'country': 'niger', 'level': min(4, _gl['level']), 'node_class': 'province',
             'relationship': 'province', 'why': 'IS Sahel in Tillabéri and ISWAP around Lake Chad -- Islamic State provinces.', 'items': len(_ga),
-            'top_signal': ('NIGER: group named in %d report(s), kinetic L%d' % (len(_ga), _gl['level'])) if _ga else
-                          'NIGER: no reporting naming the group this window. Unread, not calm.',
-            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_niger v%s' % MODULE_VERSION},
-            ttl_hours=SPOKE_TTL_HOURS)
-        result.setdefault('group_spokes', {})['isis'] = {'level': min(4, _gl['level']), 'items': len(_ga)}
+            'top_signal': ('Niger: %d report(s) name the group, with no act on two outlets.' % len(_ga)) if _ga else
+                          'Niger: no report names the group this week. That does not mean calm.',
+            'theatre_level': theatre_level, 'source': 'rhetoric_tracker_niger v%s' % MODULE_VERSION}
+        # Dec 31 2026: a lit line shows a headline, its outlet and its link (group_quote.py). Without one it is held at L1.
+        _line = group_quote.put(_line, _ga, 'is_sahel', 'niger', 'Niger', 'The Islamic State')
+        _redis_set('spoke:isis:niger', _line,
+                   ttl_hours=SPOKE_TTL_HOURS)
+        result.setdefault('group_spokes', {})['isis'] = {'level': _line['level'], 'items': len(_ga)}
     except Exception as _e:
         print('group spoke isis failed (non-fatal): %s' % str(_e)[:80])
     save_cache(result)
