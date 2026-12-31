@@ -370,6 +370,10 @@ _PEOPLE = [(r"civilians?|civils?|civiles|civis", 'civilians'), (r"soldiers?|troo
            (r"villagers?|villageois", 'villagers'), (r"miners?|mining workers|mineurs|workers", 'miners'), (r"fighters|combattants|(?<=\d )(?:suspected |armed )?bandits?", 'fighters'), (r"militants?|terroristes?|terrorists?|insurgents?", 'militants'),
            (r"gunmen|armed men|hommes armes|homens armados|hombres armados|pistoleros|assailants?|assaillants", 'gunmen')]
 _PEOPLE = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in _PEOPLE]
+# Words after "by" / "par" / "por" name who did it, not who was hit.
+_BY_AGENT = re.compile(r"(?<!\w)(?:by|par|por|pelo|pela|pelos|pelas)(?: (?:des|de|les|la|le|une?|suspected|presumed|presumes|unidentified|non identifies|armed|armes|alleged|des presumes))*(?: [\w'-]+){0,3}")
+_CLERIC = re.compile(r"(?<!\w)(pastor|pasteur|priest|pretre|cure|padre|imam|bishop|eveque|cleric|reverend|abbe)(?!\w)")
+_CLERIC_NAME = {'pasteur': 'pastor', 'pretre': 'priest', 'cure': 'priest', 'padre': 'priest', 'eveque': 'bishop', 'abbe': 'priest', 'reverend': 'priest'}
 _KILLN = re.compile(r"(?<!\w)(?:%s)(?!\w)" % _KILL)
 _ALEAST = r"(?:at least|au moins|pelo menos|al menos)"
 # A count for a whole war, not for this week: "Cabo Delgado passes 6,600 dead" is the toll since 2017 (Dec 30 2026).
@@ -548,7 +552,15 @@ def _event(rule, slug, h, who, country):
     if rule == 'abduction':
         m = re.search(r"(?:abduct\w*|kidnap\w*|enlev\w*) (?:%s )?(%s)" % (_ALEAST, _NUMS), h) or re.search(r"(%s)(?: [\w'-]+){0,3} (?:abducted|kidnapped|enleves|secuestrad\w*)" % _NUMS, h)
         n = _WORDNUM.get(m.group(1), m.group(1)) if m else ''
-        who_l = next((name for prx, name in _PEOPLE if prx.search(h)), 'people')
+        # The ones taken, not the ones who took them: "un influent pasteur enleve par des hommes armes a Ouagadougou"
+        # (Dec 25 2026) read as "Attackers abducted gunmen in Ouagadougou".
+        taken = _BY_AGENT.sub(' ', h)
+        cleric = _CLERIC.search(taken)
+        who_l = next((name for prx, name in _PEOPLE if name not in ('gunmen', 'militants') and prx.search(taken)), '')
+        if cleric and not who_l and not n:
+            n, who_l = 'a', cleric.group(1)
+            who_l = _CLERIC_NAME.get(who_l, who_l)
+        who_l = who_l or 'people'
         church = ' from a church' if re.search(r"church|eglise|igreja", h) else ''
         return 'Attackers abducted ' + ((n + ' ') if n else '') + who_l + church + spot + ' this week.' if (n or church or at) else ''
     if rule == 'freed':

@@ -55,7 +55,7 @@ from datetime import datetime, timedelta, timezone
 
 import banner_gate
 
-__version__ = '1.1.0'
+__version__ = '1.1.1'
 
 KEY = 'nigeria:hold_state'
 RESTING_LEVEL = 3
@@ -516,17 +516,41 @@ def _clean(articles, now):
     return sorted(out, key=lambda r: r[1])
 
 
+# A report that names only a part of the country: "Gunmen kill at least 21 in Nigeria's northwest" (Dec 28 2026)
+# joined a Benue attack in the Middle Belt and made "killed 10 to 21 people in Benue State".
+_ZONES = (('north-west', _c(r"\bnorth[ -]?west(?:ern)?\b")), ('north-east', _c(r"\bnorth[ -]?east(?:ern)?\b")),
+          ('Middle Belt', _c(r"\bmiddle belt\b|\bnorth[ -]?central\b")), ('south-east', _c(r"\bsouth[ -]?east(?:ern)?\b")),
+          ('south-west', _c(r"\bsouth[ -]?west(?:ern)?\b")))
+
+
+def zone_of(t):
+    """The part of Nigeria that a headline names, or ''."""
+    return next((z for z, rx in _ZONES if rx.search(fold(t or ''))), '')
+
+
+def _zone_fits(r, g):
+    """A report with no state joins an event only where the part of the country that it names fits."""
+    z = zone_of(str((r[5] or {}).get('title') or '')) if not r[0] else ''
+    if not z:
+        return True
+    if g['place']:
+        return z in say_place(g['place'])
+    return g.get('zone', z) == z
+
+
 def _groups(rows):
     """rows: [(place, toll, extra, time, outlet, article)] -> one list per event. The same
-    place within SAME_STORY_DAYS is one event; a report with no place joins the event nearest in time."""
+    place within SAME_STORY_DAYS is one event; a report with no place joins the event nearest in time,
+    unless it names a part of the country where that event is not."""
     out = []
     for r in [x for x in rows if x[0]] + [x for x in rows if not x[0]]:
-        fit = [g for g in out if (not r[0] or not g['place'] or g['place'] == r[0]) and abs(g['at'] - r[3]) <= timedelta(days=SAME_STORY_DAYS)]
+        fit = [g for g in out if (not r[0] or not g['place'] or g['place'] == r[0]) and _zone_fits(r, g) and abs(g['at'] - r[3]) <= timedelta(days=SAME_STORY_DAYS)]
         if fit:
             g = min(fit, key=lambda x: abs(x['at'] - r[3]))
             g['rows'].append(r)
         else:
-            out.append({'place': r[0], 'at': r[3], 'rows': [r]})
+            z = zone_of(str((r[5] or {}).get('title') or '')) if not r[0] else ''
+            out.append(dict({'place': r[0], 'at': r[3], 'rows': [r]}, **({'zone': z} if z else {})))
     return out
 
 
@@ -728,7 +752,7 @@ def _l3(got):
             continue
         tolls = [r[1] for r in g['rows'] if r[1] >= NOTABLE]
         taken = max(int(r[2] or 0) for r in g['rows'])
-        where = say_place(g['place'])
+        where = say_place(g['place']) if g['place'] or not g.get('zone') else '%s Nigeria' % g['zone'].replace('Middle Belt', 'the Middle Belt of')
         if tolls:
             say = 'Armed men killed %s people in %s this week.' % (_range(tolls), where)
         else:
