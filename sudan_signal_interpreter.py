@@ -2,6 +2,7 @@
 sudan_signal_interpreter.py
 Asifah Analytics -- Africa Backend Module
 v1.0.0 -- July 24, 2026
+v1.0.1 -- Dec 31, 2026: no "baseline" sentence at L3+ or with a live patron red line
 
 Signal interpretation engine for the Sudan Rhetoric & Pressure Tracker.
 
@@ -382,6 +383,14 @@ def _match_historical(scan_data):
 # ============================================================
 # SO WHAT (estimative voice)
 # ============================================================
+def _red_line_status(red_lines_triggered, rl_id):
+    """BREACHED, APPROACHING or QUIET for one red line."""
+    for r in red_lines_triggered or []:
+        if r.get('id') == rl_id:
+            return r.get('status') or 'QUIET'
+    return 'QUIET'
+
+
 def _build_so_what(scan_data, red_lines_triggered, historical_matches):
     vectors   = scan_data.get('vector_levels', {}) or {}
     compound  = scan_data.get('compound_convergence', {}) or {}
@@ -439,6 +448,12 @@ def _build_so_what(scan_data, red_lines_triggered, historical_matches):
             "escalation-by-absence: the observable off-ramp is not merely stalled, it is "
             "unobserved. Mediation silence during active kinetic tempo has historically "
             "preceded escalation rather than stalemate.")
+    elif kinetic >= 4:
+        # Dec 31 2026: war tempo with a weak (L1-L2) mediation track had no sentence, so
+        # an L5 page fell through to the "baseline" fallback.
+        parts.append(
+            f"War tempo is high in this cycle and the mediation track is weak (L{peace}). "
+            f"In this war, weak mediation during heavy fighting has not slowed the fighting.")
 
     # ── 3. The Russia two-plug contradiction ──
     if compound.get('russia_contradiction_active'):
@@ -472,6 +487,17 @@ def _build_so_what(scan_data, red_lines_triggered, historical_matches):
             "UAE-attributed support to the RSF is at attribution tempo. Note the "
             "measurement: this vector reads REPORTING and attribution cadence, not "
             "adjudicated fact -- sensor, not referee.")
+    elif max(uae, saf_patron) >= 3:
+        # Dec 31 2026: one patron axis alone moves the patron red line (red_lines above),
+        # so the assessment says so instead of "no patron-axis hardening".
+        axes = [t for t, v in (("UAE-attributed support to the RSF", uae),
+                               ("the SAF patron composite", saf_patron)) if v >= 3]
+        status = _red_line_status(red_lines_triggered, 'patron_axis_hardening')
+        parts.append(
+            f"One patron axis is active: {axes[0]}. The patron red line reads "
+            f"{status.lower()}: the reporting shows support, not confirmed direct involvement."
+            if status in ('APPROACHING', 'BREACHED') else
+            f"One patron axis is active: {axes[0]}.")
 
     # ── 5. Spillover ──
     ss = vectors.get('spillover_south', 0)
@@ -525,9 +551,19 @@ def _build_so_what(scan_data, red_lines_triggered, historical_matches):
         cold_txt = (f" Note: {' and '.join(cold_layers)} sensor layer(s) returned no data "
                     f"this cycle, so the compound read is incomplete rather than negative.") \
                    if cold_layers else ''
+        # Dec 31 2026: "baseline" only when the country is below L3 and no war floor holds it,
+        # and "no patron-axis hardening" only when that red line is quiet.
+        absent = ['no compound convergence']
+        if _red_line_status(red_lines_triggered, 'patron_axis_hardening') not in ('APPROACHING', 'BREACHED'):
+            absent.append('no patron-axis hardening')
+        absent.append('no claiming-actor anomaly detected')
+        absent_txt = (', '.join(absent[:-1]) + ', and ' + absent[-1]) if len(absent) > 2 else ' and '.join(absent)
+        absent_txt = absent_txt[0].upper() + absent_txt[1:] + '.'
+        at_war = level >= 3 or (scan_data.get('war_floor') or {}).get('floor') == 4
+        lead = ("No new compound signal stands out in this scan, but the war goes on. " if at_war else
+                "Signals are at baseline for this cycle. ")
         parts.append(
-            "Signals are at baseline for this cycle. No compound convergence, no patron-axis "
-            "hardening, and no claiming-actor anomaly detected." + cold_txt +
+            lead + absent_txt + cold_txt +
             " Watch for kinetic tempo co-occurring with humanitarian compression as the "
             "lead compound indicator.")
 
