@@ -50,6 +50,9 @@ READS = [
     ('Egypt Warns Attack on Sudan Would Be Treated as Assault on Egypt', 'egypt_sudan', 3),
     ('Egypt\'s drone deployment to border raises stakes in Sudan\'s civil war', 'egypt_sudan', 2),
     ('Egypt beat Sudan 2-0 in Africa Cup qualifier', 'egypt_sudan', 0),                                       # made
+    # From the first live scan: the south of Sudan is not South Sudan
+    ('RSF steps up offensive with drone attacks in eastern and southern Sudan', 'sudan_south_sudan', 0),
+    ('Ethiopia spy chief warns of Egyptian military presence near border', 'nile', 2),
     # The Nile
     ('Egyptian jets strike the Renaissance Dam', 'nile', 5),                                                  # made
     ('Ethiopia rejects Egypt\'s demands in Nile dam dispute', 'nile', 2),                                     # made
@@ -108,6 +111,19 @@ class Levels(unittest.TestCase):
         _, rec = level([art(self.HARM, 'Reuters'), art(self.HARM, 'BBC')], 'sudan_ethiopia')
         _, rec2 = level([art(self.HARM, 'Reuters', 5), art(self.HARM, 'BBC', 5)], 'sudan_ethiopia', record=rec)
         self.assertEqual(rec2['sudan_ethiopia']['harm']['last'], rec['sudan_ethiopia']['harm']['last'])
+
+    def test_a_corrected_misreading_leaves_the_record(self):
+        old = {'sudan_south_sudan': {'step': {'last': NOW.isoformat(), 'outlets': ['the national'], 'count': 1,
+               'item': {'title': 'RSF steps up offensive with drone attacks in eastern and southern Sudan - The National', 'outlet': 'The National'}}}}
+        self.assertEqual(level([], 'sudan_south_sudan', record=old)[0]['level'], 1)
+
+    def test_a_good_event_stays_in_the_record(self):
+        _, rec = level([art(self.HARM, 'Reuters'), art(self.HARM, 'BBC')], 'sudan_ethiopia')
+        self.assertEqual(level([], 'sudan_ethiopia', record=rec)[0]['level'], 4)
+
+    def test_the_outlet_is_named_once(self):
+        l, _ = level([art(self.HARM, 'Reuters'), art(self.HARM, 'BBC')], 'sudan_ethiopia')
+        self.assertEqual(l['item']['title'], self.HARM)
 
     def test_who_did_it_is_not_stated_as_fact(self):
         l, _ = level([art(self.HARM, 'Reuters'), art(self.HARM, 'BBC')], 'sudan_ethiopia')
