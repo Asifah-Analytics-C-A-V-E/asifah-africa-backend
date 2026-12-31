@@ -185,6 +185,50 @@ effect|Abiy Ahmed killed in attack on convoy|leader
 ousted|Abiy flees Addis Ababa as rebels close in|the government
 ousted|Abiy Ahmed sworn in as president|
 strike|Fano fighters block highway linking Addis Ababa to Djibouti|the road and railway to Djibouti
+mass|Drone strike on school in Amhara kills 21 pupils and teachers|Amhara|21
+mass|At least 30 killed as gunmen storm church in Ethiopia's Arsi zone, priest says|Oromia|30
+mass|UN says 45 civilians killed in shelling of Adigrat|Adigrat|45
+mass|Ethiopia: OLA kills 17 villagers in Wollega, regional government says|
+mass|Twelve Sudanese refugees killed in attack on camp in Ethiopia's Amhara region|Amhara|12
+mass|Fano kill 40 Ethiopian soldiers near Bahir Dar|
+mass|Ethiopia marks anniversary of massacre that killed 750 in Axum|
+mass|Hospital in Woldia receives 13 bodies after airstrike|Woldia|13
+strike|Explosion near African Union headquarters in Addis Ababa injures 14|Addis Ababa
+strike|Drones shot down over Addis Ababa|
+strike|Ethiopian Airlines cargo jet makes emergency landing at Bole airport|
+strike|Rockets hit Bahir Dar airport, flights suspended|Bahir Dar airport
+strike|Djibouti-Addis railway bombed, freight halted|the road and railway to Djibouti
+strike|Ethiopian drones strike Khartoum airport, Sudan army says|
+armies|Sudan and Ethiopia exchange artillery fire across border|Sudan's
+armies|Heavy fighting between Ethiopian, Eritrean forces at Badme|Eritrea's
+armies|Ethiopian jets bomb Eritrean positions near Assab|Eritrea's
+armies|Eritrea says it repelled Ethiopian attack at Bure|
+armies|Ethiopia warns Eritrea against attack|
+armies|Sudan army kills Ethiopian militiamen in al-Fashaga|
+armies|Ethiopian and Eritrean troops fight side by side in Tigray|
+capital|Fano rebels seize Bahir Dar as army withdraws|Bahir Dar
+capital|Rebels say Mekelle under their control|
+capital|OLA fighters enter Asosa|Asosa
+capital|Tigray's capital Mekelle falls again to TPLF|Mekelle
+town|TPLF forces capture Alamata and Korem|Alamata
+town|Ethiopian army enters Shire without a fight|Shire
+town|Fano fighters briefly seize Lalibela|Lalibela
+effect|Kenya closes Moyale border crossing after attack|
+effect|More than 12,000 flee Ethiopia's Gambella for South Sudan|flight
+effect|Sudan says 30,000 Ethiopians crossed border in days|
+effect|UN says 30,000 Ethiopians crossed border in days|flight
+effect|40,000 return to Ethiopia from Sudan|
+effect|Ethiopia shuts down airspace over north after missile threat|closure
+foreign|Eritrean tanks roll into Tigray to back rebels|
+foreign|Egypt bombs Ethiopian dam|the Nile dam
+foreign|Dam in Sudan struck by drones|
+ousted|Ethiopian parliament ousts prime minister Abiy|
+ousted|Coup attempt in Ethiopia fails|
+ousted|Abiy resigns|
+border|Mortar from Sudan kills four in Metema, residents say|Sudan
+border|Eritrean shelling kills three in Zalambessa|Eritrea
+border|Ethiopian shells kill six in Sudan's Gallabat|Sudan
+effect|12,000 people flee border fighting in Ethiopia|
 '''
 READ = dict(H.READERS, back=H.capital_back, claim=H.claim, embassy=H.embassy)
 for row in HEADLINES.strip().splitlines():
@@ -349,6 +393,8 @@ if T:
     check('the claim is shown with its speaker', [c['who'] for c in r['claims']] and all(c['item']['title'] for c in r['claims']), r['claims'])
     check('no outside line is above L3', max(r['actor_summaries'][k]['level'] for k in T.MAIN + T.LIGHT) <= 3)
     check('Ethiopian soldiers in Sudan: one outlet, so a report and not a confirmation', next(w for w in r['early_warnings'] if w['id'] == 'side_by_side')['status'] == 'REPORTED')
+    vote = T.warning_rows([art('Ethiopian parliament ousts prime minister Abiy', 'Reuters'), art('Lawmakers remove Ethiopian prime minister in no-confidence vote', 'BBC')])
+    check('a vote against the prime minister is an early warning, not a level', next(w for w in vote if w['id'] == 'leader')['status'] == 'ACTIVE', [w for w in vote if w['id'] == 'leader'])
     one = [w for w in (r['executive_summary'] + ' '.join(b['bullet'] for b in r['so_what']) + ' '.join(x['short_text'] for x in r['top_signals'])).split() if w in ('None', 'nan', '%s', '%d')]
     check('no empty words in the text', not one, one)
     S = T.score_articles([], NOW, lambda k: None, lambda *a: True)

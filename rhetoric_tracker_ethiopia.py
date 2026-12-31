@@ -497,6 +497,8 @@ WARNINGS = [
      _c(r"\beritrean? (?:soldiers?|troops|army|forces|brigades?)\b.{0,60}\b(?:inside|in|into|enter\w*|cross\w*|advance\w*|spotted)\b.{0,40}\b(?:ethiopia\w*|tigray|afar|adigrat|zalambessa)\b|\bincursions?\b.{0,40}\btigray\b")),
     ('build_up', 'Troops mass on a border', 'This is a step before an act. It does not move the level.',
      _c(r"\b(?:amass\w*|mass(?:es|ed|ing)|redeploy\w*|troop build-?up|reinforc\w+|mobili[sz]\w*)\b.{0,60}\b(?:border|troops|forces)\b")),
+    ('leader', 'Abiy Ahmed leaves office before the planned date, or is removed by a vote', 'The ripple sets the level, not the act. The level moves only if the government is forced out by arms, or if the effects reach other countries.',
+     _c(r"\babiy(?: ahmed)?\b.{0,20}\b(?:resigns?|resigned|steps? down|stepped down|quits)\b|\b(?:parliament|lawmakers|house of (?:peoples?'? )?representatives|no-confidence vote)\b.{0,40}\b(?:ousts?|ousted|removes?|removed|topples?|dismiss\w*)\b.{0,40}\b(?:abiy|prime minister|government)\b")),
     ('jets', 'New jets, drones or air defense reach Ethiopia', 'Russia and China sell these weapons. Cargo flights alone prove nothing.',
      _c(r"\bethiopia\w*\b.{0,80}\b(?:su-35s?|s-400s?|wing loong\w*|fighter jets?|akinci|bayraktar|air defen[cs]e)\b|\b(?:su-35s?|s-400s?|wing loong\w*|fighter jets?)\b.{0,80}\bethiopia\w*\b")),
     ('hunger', 'Hunger is used as a weapon, or famine is near', 'Hunger moves people over borders months later.',

@@ -180,7 +180,7 @@ def _two_armies():
         for a, b in ((_ETN, f), (f, _ETN)):
             out.append(_rx(r"\b%s %s(?: \w+)? (?:shells?|shelled|attacks?|attacked|bombs?|bombed|strikes?|struck|fires? on|fired on)\b.{0,50}\b%s(?: %s)? (?:returns?|returned|fires? back|fired back|hits? back|hit back|respond\w* with)\b" % (a, _ARMY, b, _ARMY)))
         for a, b in ((_ETN, f), (f, _ETN)):
-            out += [_rx(r"\b%s(?: %s)?(?:,| and|-) ?%s %s(?: \w+)? %s" % (a, _ARMY, b, _ARMY, _CLASH)), _rx(r"\b%s(?: %s)? and %s(?: \w+)? (?:are at war|go to war|trade (?:fire|strikes)|exchange (?:fire|strikes))" % (a, _ARMY, b)),
+            out += [_rx(r"\b%s(?: %s)?(?:,| and|-) ?%s %s(?: \w+)? %s" % (a, _ARMY, b, _ARMY, _CLASH)), _rx(r"\b%s(?: %s)? and %s(?: \w+)? (?:are at war|go to war|(?:trade|exchange|traded|exchanged) (?:heavy |artillery |gun)?(?:fire|gunfire|strikes))" % (a, _ARMY, b)),
                     _rx(r"\b%s %s(?: \w+)? (?:clash(?:es|ed)? with|fights?|fought|battl(?:e|es|ed)|strikes?|struck|bombs?|bombed|shells?|shelled|attacks?|attacked|kills?|killed) (?:the )?%s %s" % (a, _ARMY, b, _ARMY)),
                     _rx(r"\b(?:clashes|fighting|battles?|war|combat) (?:erupts? |breaks? out |broke out |rages? )?between (?:the )?%s(?: %s)?(?:,| and) (?:the )?%s(?: %s)?\b" % (a, _ARMY, b, _ARMY))]
     # One army goes into the other country by force, or fights beside the other side of its war.
@@ -191,7 +191,7 @@ def _two_armies():
 
 
 _ARMIES = _two_armies()
-_ARMIES_BAR = _rx(r"\b(?:tplf|tigray(?:an)? (?:rebels?|forces|fighters)|fano|rebels?|militias?|proxy|word|words|diplomatic|peacekeep\w*|south sudan\w*|smugglers?|farmers?|1998|2000|border war (?:of|anniversary))\b")
+_ARMIES_BAR = _rx(r"\b(?:side by side|together|jointly|tplf|tigray(?:an)? (?:rebels?|forces|fighters)|fano|rebels?|militias?|proxy|word|words|diplomatic|peacekeep\w*|south sudan\w*|smugglers?|farmers?|1998|2000|border war (?:of|anniversary))\b")
 # One of the two armies admits the fight. Then the other one's word is no longer the only one.
 _ADMITS = _rx(r"\b(?:%s|%s|%s)(?: \w+){0,2}? (?:admits?|admitted|acknowledges?|acknowledged|confirms?|confirmed)\b.{0,40}\b(?:troops|soldiers|army|forces|its|strikes?|attacks?)\b.{0,50}\b(?:fighting|fought|fight|inside|in|on|against|struck|hit|attacked)\b.{0,25}\b(?:sudan\w*|eritrea\w*|ethiopia\w*|gedaref|gallabat|assab|tigray)\b" % (_ETN, _ER, _SD))
 
@@ -211,7 +211,7 @@ def armies(title):
 _TAKES = r"(?:(?:has |have |had |now |fully )?(?:recaptur(?:e|es|ed)|retak(?:e|es|en)|retook|seiz(?:e|es|ed)(?: control of)?|captur(?:e|es|ed)|overr[ua]ns?|storms?|stormed|occup(?:y|ies|ied)|takes?(?: (?:full )?control of| over)?|took(?: (?:full )?control of| over)?|taken(?: control of)?|enters?|entered))"
 _RETAKES = r"(?:(?:has |have |had |now |fully )?(?:seiz(?:e|es|ed)(?: control of)?|captur(?:e|es|ed)|recaptur(?:e|es|ed)|re-?tak(?:e|es|en)|retook|takes?(?: back)?(?: (?:full )?control of)?|took(?: back)?(?: (?:full )?control of)?|regain(?:s|ed)?(?: control of)?|liberat(?:e|es|ed)|wins? back|won back|enters?|entered))"
 _FULL = r"(?:the )?(?:(?:key|strategic|historic|holy|ancient|northern|border|regional|northern ethiopian|amhara|tigray(?:an)?) )*(?:(?:capital|city|town)(?: of)? )?"
-_ENDS = r"(?=(?:'s)?(?: city| town| region)?(?:\W*$|[,;:.!)(]| - | (?:after|as|in|from|with|amid|while|when|despite|following|under|overnight|today|on|by|leaving|killing|forcing|and|residents|witnesses|say|says|region)\b))"
+_ENDS = r"(?=(?:'s)?(?: city| town| region)?(?:\W*$|[,;:.!)(]| - | (?:after|as|in|from|with|amid|while|when|despite|following|under|overnight|today|on|by|leaving|killing|forcing|without|again|unopposed|and|residents|witnesses|say|says|region)\b))"
 _PART = _rx(r"\b(?:airports?|air ?base|base|garrison|village\w*|districts?|parts? of|suburbs?|outskirts|road (?:to|near)|near|weapons?|vehicles?|drones?|fighters captured|soldiers captured|look to|prepares?|embassy|office|stadium|2021|2020)\b")
 
 
@@ -230,7 +230,7 @@ def _changes_hands(title, who, names, take):
         if name in _LOOSE and name not in towns_in(t):
             continue
         place = r"(?:%s)" % rx
-        pats = [_rx(r"\b" + who + r"(?: \w+){0,2}? " + take + " " + _FULL + place + _ENDS), _rx(r"(?<!\w)" + place + r"(?: city| town)? (?:falls?|fell|has fallen|(?:is |was |has been )?(?:seized|captured|overrun|taken|retaken|recaptured)) (?:to|by) (?:the )?" + who),
+        pats = [_rx(r"\b" + who + r"(?: \w+){0,2}? " + take + " " + _FULL + place + _ENDS), _rx(r"(?<!\w)" + place + r"(?: city| town)? (?:falls?(?: again| back)?|fell(?: again| back)?|has fallen|(?:is |was |has been )?(?:seized|captured|overrun|taken|retaken|recaptured)) (?:to|by) (?:the )?" + who),
                 _rx(r"\b(?:rebels?|tplf|fano|tigrayan forces|insurgents) (?:abandon|abandoned|withdraw from|withdrew from|flee|fled|pull out of|leave|left) " + _FULL + place) if who is _STATE else _rx(r"(?!)")]
         if W.done(t, pats, trust=_NEUTRAL, dateline=_DATELINE, bar=_PART):
             return name
@@ -294,7 +294,7 @@ _SOME = r"(?:(?:at least|more than|over|nearly|almost|about|around|some|up to|as
 _DEAD = r"(?:killed|dead|die|died|slain|massacred|shot dead|slaughtered)"
 _WHAT = r"(?:(?!injur|wound|hurt|officer|security|soldier|troop|fighter|rebel|militant|insurgent|combatant|policemen|police)[a-z'-]+ ){0,5}?"
 _TOLL = [_rx(r"\b(?:kill(?:s|ed|ing)?|massacres?|slaughters?|left|leaves?|leaving) " + _SOME + _N + r"\b(?! (?:\w+ )?(?:injur\w*|wound\w*|hurt|soldiers?|troops|fighters?|rebels?|militants?|insurgents?|police|km|kilomet\w+|miles|days|people injured|displaced|homeless|others? (?:injur|wound)))"),
-         _rx(r"\b" + _SOME + _N + r" " + _WHAT + _DEAD + r"\b"), _rx(r"\bdeath toll\b.{0,40}? (?:to|at|hits|reaches|passes|tops) " + _SOME + _N + r"\b")]
+         _rx(r"\b" + _SOME + _N + r" " + _WHAT + _DEAD + r"\b"), _rx(r"\b(?:receives?|received|counts?|counted) " + _SOME + _N + r" (?:bodies|dead)\b"), _rx(r"\bdeath toll\b.{0,40}? (?:to|at|hits|reaches|passes|tops) " + _SOME + _N + r"\b")]
 _BY = _rx(r"\b(?:attack\w*|strikes?|struck|shell\w*|drones?|bomb\w*|massacres?|massacred|raids?|gunmen|fighters|militia\w*|artillery|air ?strikes?|airstrikes?|mortars?|killings?|killed|clash\w*|violence|shoot\w*|shot|slaughter\w*|blasts?|explosions?)\b")
 _FOES = _rx(r"\b(?:officers?|security (?:forces|personnel|guards)|soldiers?|troops|fighters?|militants?|rebels?|insurgents?|terrorists?|commanders?|police|combatants?|militiamen)\b")
 _CIVIL = _rx(r"\b(?:civilians?|people|villagers?|residents?|christians?|worshippers?|muslims?|farmers?|children|women|displaced|camp|market|church|mosque|school|hospital|wedding|bus|passengers|refugees|students|pupils|orthodox|amharas?|oromos?|tigrayans?|patients)\b")
@@ -337,7 +337,7 @@ _SEIZED = r"(?:seiz(?:e|es|ed)|captur(?:e|es|ed)|takes? (?:over|control of)|took
 _LINK = r"(?:djibouti-(?:ethiopia|addis(?: ababa)?) (?:railway|rail(?: line| link)?|train|road|highway|corridor|route|line)|(?:railway|rail(?: line| link)?|road|highway) (?:between|linking|connecting) (?:ethiopia|addis ababa) (?:and|to|with) djibouti|(?:addis(?: ababa)?|ethio(?:pia)?)(?:-| to | and )djibouti (?:railway|rail(?: line| link)?|train|road|highway|corridor|route|line)|(?:railway|rail(?: line| link)?|road|highway|corridor|route|line) (?:to|between ethiopia and|from) djibouti|ethiopia's (?:road|rail|railway|rail link|link) to djibouti|djibouti (?:corridor|railway|road|highway))"
 _CITY = r"(?:addis ababa|(?:the )?ethiopian capital|ethiopia's capital)"
 _STRIKE = [('Addis Ababa', [_rx(r"\b" + _BOOM + r"(?: \w+){0,2}? " + _HITS + r" " + _CITY + r"\b"), _rx(_CITY + r"(?: \w+){0,2}? (?:hit|struck|rocked|shaken|shelled|bombed) by " + _BOOM), _rx(r"\b(?:drones?|missiles?|rockets?) (?:\w+ )?(?:attack|strike)s? (?:on )?" + _CITY),
-                            _rx(r"\b(?:grenade |bomb |gun |suicide |car bomb )(?:attack|blast|explosion) (?:at|on|in|near|outside) (?:[\w'-]+ ){1,5}?in " + _CITY)])]
+                            _rx(r"\b(?:(?:grenade |bomb |gun |suicide |car bomb )attacks?|blasts?|explosions?) (?:at|on|in|near|outside) (?:[\w'-]+ ){1,5}?in " + _CITY)])]
 _STRIKE += [("%s airport" % k if k != 'Harar Meda' else 'the Harar Meda air base', [_rx(r"\b" + _BOOM + r"(?: \w+){0,3}? " + _HITS + r" (?:the )?(?:" + v + r")"), _rx(r"\b" + _SEIZED + r" (?:the )?(?:" + v + r")"), _rx(r"(?:" + v + r")(?: \w+){0,2}? (?:hit|struck|shelled|bombed|seized|captured|attacked)\b")]) for k, v in _AIRPORT.items()]
 _STRIKE += [('the road and railway to Djibouti', [_rx(r"\b(?:" + _BOOM + r"|gunmen|rebels?|militia\w*|fighters|saboteurs?|attackers?)(?: \w+){0,3}? (?:blows? up|blew up|sabotage[sd]?|hits?|struck|strikes?|damag\w+|destroys?|destroyed|cuts?|blocks?|blocked|attacks?|attacked|on) (?:the )?" + _LINK), _rx(_LINK + r"(?: \w+){0,2}? (?:attacked|bombed|cut|blocked|hit|struck|damaged|destroyed)\b")])]
 _STRIKE_BAR = _rx(r"\b(?:gas|fuel tank|boiler|construction|fireworks|training|exercise|hunger strikes?|doctors|teachers|general strike|labou?r|strikes? (?:deal|agreement)|visa|tribute|fire at|protest\w*|heart attack|asmara)\b")
@@ -358,12 +358,12 @@ def strike(title):
 
 
 _BIG = r"(\d{2,3},\d{3}|\d{5,6}|tens of thousands|hundreds of thousands)"
-_NEXT = r"(?:kenya\w*|sudan\w*|south sudan\w*|djibouti\w*|somalia\w*|somaliland|eritrea\w*|(?:the )?(?:neighbou?ring|nearby) (?:countries|country|kenya|sudan|djibouti)|(?:the |over |across )+borders?)"
+_NEXT = r"(?:kenya\w*|sudan\w*|south sudan\w*|djibouti\w*|somalia\w*|somaliland|eritrea\w*|(?:the )?(?:neighbou?ring|nearby) (?:countries|country|kenya|sudan|djibouti)|(?:the |over |across )*borders?(?! (?:fighting|clash\w*|towns?|areas?|regions?|attack\w*|war|violence|unrest)))"
 _FLEES = [_rx(_BIG + r"\b.{0,40}?\b(?:flee(?:s|ing)?|fled|cross(?:es|ed|ing)?|escape[sd]?|pour(?:s|ed|ing)?)\b.{0,75}?\b" + _NEXT), _rx(r"\b(?:fleeing|flee|fled|refugees)\b.{0,50}?\b" + _NEXT + r"\b.{0,40}?\b(?:rises? to|reach(?:es|ed)|passes|tops|hits) " + _BIG)]
 _SHUT = [_rx(r"\bdjibouti-ethiopia (?:border|road|railway|rail line|corridor|highway)(?: \w+){0,2}? (?:closed|shut|blocked|halted|suspended|severed|cut)\b"),
          _rx(r"\b(?:embassy|embassies|state department|foreign office|foreign ministry) (?:orders?|ordered|tells?|told) (?:the )?(?:departure of |its |all |non-?essential |non-?emergency |us |american |british )*(?:staff|personnel|employees|citizens|nationals|families)(?: to leave| out of| from| out)?(?: from| of)? (?:addis ababa|ethiopia)\b"),
          _rx(r"\b(?:addis(?: ababa)?|ethio(?:pia)?)?-?djibouti (?:border|road|railway|rail line|corridor|highway)(?: \w+){0,2}? (?:closed|shut|blocked|halted|suspended|severed|cut)\b"), _rx(r"\bdjibouti (?:closes|shuts|seals|closed|shut) (?:its |the )?(?:border|port|ports)\b.{0,40}\bethiopia\w*"),
-         _rx(r"\bethiopia(?:n|'s)? (?:airspace|air space) (?:closed|shut|is closed|closes)\b|\bethiopia (?:closes|shuts) (?:its )?airspace\b"), _rx(r"\bethiopian airlines (?:halts|suspends|grounds) all\b"),
+         _rx(r"\bethiopia(?:n|'s)? (?:airspace|air space) (?:closed|shut|is closed|closes)\b|\bethiopia (?:closes|shuts)(?: down)? (?:its )?(?:northern )?airspace\b"), _rx(r"\bethiopian airlines (?:halts|suspends|grounds) all\b"),
          _rx(r"\bafrican union\b.{0,40}\b(?:evacuat\w+|moves? (?:its )?(?:headquarters|summit) (?:from|out of))\b.{0,30}\baddis ababa\b"), _rx(r"\b(?:embassies|embassy|un staff|diplomats) (?:evacuate|evacuates|evacuated|leave|pull out|close|closes) (?:\w+ ){0,3}?(?:addis ababa|ethiopia)\b"),
          _rx(r"\bethiopia(?:n|'s)? (?:troops|forces|army) (?:abruptly |suddenly |begin to |start to )?(?:leave|left|withdraw|withdrew|pull out of|quit)s? (?:all of )?somalia\b")]
 
