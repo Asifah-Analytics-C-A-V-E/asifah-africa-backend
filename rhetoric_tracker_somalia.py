@@ -102,6 +102,7 @@ VOICE_OF_EXTRA = {'radio andalus': 'voice_of_shabaab', 'shahada news agency': 'v
 
 
 import os
+import group_quote
 import json
 import threading
 import time
@@ -1413,7 +1414,7 @@ def _detect_wheel_convergence(turkey_spoke, russia_spoke, bab_el_mandeb, israel_
     }
 
 
-def _write_crosstheater_signal(result, theatre_summary):
+def _write_crosstheater_signal(result, theatre_summary, articles=None):
     """Triple emission (emit once, consume many):
       1. collective dict  rhetoric:crosstheater:fingerprints['somalia']  (Africa BLUF)
       2. canonical key    crosstheater:somalia:fingerprint               (hubs)
@@ -1489,7 +1490,7 @@ def _write_crosstheater_signal(result, theatre_summary):
                                         ('isis', 'isis_max', 'province', 'IS-Somalia (Islamic State province)')):
             _lv = int(theatre_summary.get(_vec, 0) or 0)
             _sil = shabaab_silent if _hub == 'aq' else False
-            _redis_set('spoke:%s:somalia' % _hub, {
+            _line = {
                 'ts': _now, 'hub': _hub, 'country': 'somalia', 'level': _lv,
                 'node_class': _cls, 'relationship': _cls,
                 'top_signal': ('Somalia: %s at L%d%s' % (_name, _lv,
@@ -1498,7 +1499,13 @@ def _write_crosstheater_signal(result, theatre_summary):
                         'IS-Somalia, based in Puntland\'s Cal Miskaad mountains, is an Islamic State province.'),
                 'theatre_level': theatre_level, 'silent': _sil,
                 'source': 'rhetoric_tracker_somalia',
-            }, ttl=30 * 3600)
+            }
+            # Dec 31 2026: a lit line shows a headline, its outlet and its link (group_quote.py).
+            # Without one it is held at L1. The country's own level is already set and does not move.
+            _line = group_quote.put(_line, articles, 'shabaab' if _hub == 'aq' else 'is_somalia', 'somalia', 'Somalia',
+                                    'Al-Shabaab, al-Qaeda\u2019s local branch,' if _hub == 'aq' else 'The Islamic State\u2019s local branch',
+                                    plain='Al-Shabaab claims far fewer attacks than usual. Its silence can come before an attack.' if _sil else '')
+            _redis_set('spoke:%s:somalia' % _hub, _line, ttl=30 * 3600)
 
         print(f"[Somalia Rhetoric] \u2705 Junction fingerprint written "
               f"(collective + canonical); wheels active: "
@@ -1973,7 +1980,7 @@ def run_somalia_rhetoric_scan(days=3):
     result['delta'] = _compute_delta()
 
     # ── Triple emission (junction fingerprints) ──
-    convergence = _write_crosstheater_signal(result, theatre_summary)
+    convergence = _write_crosstheater_signal(result, theatre_summary, articles)
     result['wheel_convergence'] = convergence
     result['crosstheater_coordination'] = _detect_crosstheater_coordination()
 

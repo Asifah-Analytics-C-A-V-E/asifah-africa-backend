@@ -68,6 +68,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import os
 import re
+import group_quote
 import tracker_discipline
 import json
 import time
@@ -1671,6 +1672,8 @@ def _write_spokes(actor_summaries, theatre_level, frontier, gold, deal, ts, arti
                    'gold_cedi_state': gold['state'], 'deal_state': deal['state'],
                    'ripple_globe': (RIPPLES.get(cfg['actor']) or {}).get('globe'),
                    'source': 'rhetoric_tracker_ghana v%s' % MODULE_VERSION}
+        # Dec 31 2026: the headline shows its outlet and its link (group_quote.py).
+        payload = group_quote.sourced(payload, ta)
         if _redis_set('spoke:%s:ghana' % hub, payload, ttl_hours=SPOKE_TTL_HOURS):
             written.append(hub)
     if written:

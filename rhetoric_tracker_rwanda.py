@@ -71,6 +71,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import os
 import re
+import group_quote
 import tracker_discipline
 import json
 import time
@@ -1611,6 +1612,8 @@ def _write_spokes(actor_summaries, theatre_level, export, ts, articles=None):
                    'theatre_level': theatre_level, 'export_state': export['state'],
                    'ripple_globe': (RIPPLES.get(cfg['actor']) or {}).get('globe'),
                    'source': 'rhetoric_tracker_rwanda v%s' % MODULE_VERSION}
+        # Dec 31 2026: the headline shows its outlet and its link (group_quote.py).
+        payload = group_quote.sourced(payload, ta)
         if _redis_set('spoke:%s:rwanda' % hub, payload, ttl_hours=SPOKE_TTL_HOURS):
             written.append(hub)
     if written:

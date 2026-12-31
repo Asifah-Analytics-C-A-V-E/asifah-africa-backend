@@ -95,6 +95,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 import os
 import re
 import army_toll
+import group_quote
 import tracker_discipline
 import json
 import time
@@ -1769,6 +1770,9 @@ def score_articles(articles, today=None):
             'l5_gate': l5_gate, 'fence_axis': axis, 'fid_gate': fid, 'field_spread': spread}
 
 
+_GROUP_LINES = {'isis': ('is_mozambique', 'The Islamic State\u2019s local branch')}
+
+
 def _write_spokes(actor_summaries, theatre_level, axis, fid, ts, articles=None):
     """spoke:<hub>:mozambique for each wheel MOZAMBIQUE sits on. Russia is
     written every scan at its real level, quiet or not."""
@@ -1804,6 +1808,13 @@ def _write_spokes(actor_summaries, theatre_level, axis, fid, ts, articles=None):
                    'theatre_level': theatre_level, 'fence_state': axis['state'], 'fid_state': fid['state'],
                    'ripple_globe': (RIPPLES.get(cfg['actor']) or {}).get('globe'),
                    'source': 'rhetoric_tracker_mozambique v%s' % MODULE_VERSION}
+        # Dec 31 2026: a lit line shows a headline, its outlet and its link (group_quote.py).
+        # An armed group's line without one is held at L1.
+        if hub in _GROUP_LINES:
+            group, who = _GROUP_LINES[hub]
+            payload = group_quote.put(payload, articles or s.get('top_articles'), group, 'mozambique', 'Mozambique', who)
+        else:
+            payload = group_quote.sourced(payload, ta)
         if _redis_set('spoke:%s:mozambique' % hub, payload, ttl_hours=SPOKE_TTL_HOURS):
             written.append(hub)
     if written:

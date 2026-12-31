@@ -45,6 +45,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 import os
 import re
 import army_toll
+import group_quote
 import tracker_discipline
 import json
 import time
@@ -1670,6 +1671,9 @@ def _wheel_presence(actor_summaries):
     return wp
 
 
+_GROUP_LINES = {'aq': ('jnim', 'JNIM, al-Qaeda\u2019s branch in the Sahel,'), 'isis': ('is_sahel', 'The Islamic State\u2019s branch in the Sahel')}
+
+
 def _write_spokes(actor_summaries, S, ts, articles=None):
     written = []
     for hub, cfg in SPOKES_OUT.items():
@@ -1702,6 +1706,13 @@ def _write_spokes(actor_summaries, S, ts, articles=None):
                    'coast_edge_state': S['coast_edge']['state'], 'commercial_axis_state': S['commercial_axis']['state'],
                    'ripple_globe': (RIPPLES.get(cfg['actor']) or {}).get('globe'),
                    'source': 'rhetoric_tracker_burkina_faso v%s' % MODULE_VERSION}
+        # Dec 31 2026: a lit line shows a headline, its outlet and its link (group_quote.py).
+        # An armed group's line without one is held at L1.
+        if hub in _GROUP_LINES:
+            group, who = _GROUP_LINES[hub]
+            payload = group_quote.put(payload, articles or s.get('top_articles'), group, 'burkina_faso', 'Burkina Faso', who)
+        else:
+            payload = group_quote.sourced(payload, ta)
         if _redis_set('spoke:%s:%s' % (hub, SLUG), payload, ttl_hours=SPOKE_TTL_HOURS):
             written.append(hub)
     if written:
