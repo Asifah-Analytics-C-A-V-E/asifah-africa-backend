@@ -1,6 +1,6 @@
 """
 border_lines.py -- Asifah Analytics -- Africa backend
-v1.0.0 -- 31 December 2026
+v1.0.1 -- 31 December 2026 (first live scan: "southern Sudan" is a part of Sudan, not South Sudan; the page says no outlet twice)
 
 FIVE LINES FOR THE BORDERS OF SUDAN, SOUTH SUDAN, ETHIOPIA AND EGYPT
 
@@ -43,7 +43,7 @@ from datetime import datetime, timedelta, timezone
 
 import act_watch as W
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'
 
 KEY = 'border_lines:latest'
 TTL = 45 * 86400
@@ -57,9 +57,10 @@ def _rx(p):
 
 
 def _plain(title):
-    """act_watch.flat() without quote marks. "South Sudan" becomes one word, so that "Sudan" is only Sudan."""
+    """act_watch.flat() without quote marks. "South Sudan" becomes one word, so that "Sudan" is only Sudan.
+    "Southern Sudan" stays: today it means the south of Sudan."""
     t = re.sub(r"[\"\u00ab\u00bb\u0640\u201e]|(?<!\w)'|'(?!\w)", ' ', W.flat(title))
-    t = re.sub(r"\bsouth(?:ern)? sudan(?:ese)?\b(?:'s)?|\bs\. ?sudan(?:ese)?\b|\bjuba\b|\bsspdf\b|جنوب السودان", ' SOUTHSUDAN ', t, flags=re.I)
+    t = re.sub(r"\bsouth sudan(?:ese)?\b(?:'s)?|\bs\. ?sudan(?:ese)?\b|\bjuba\b|\bsspdf\b|جنوب السودان", ' SOUTHSUDAN ', t, flags=re.I)
     return ' '.join(t.split())
 
 
@@ -350,6 +351,13 @@ def score(articles, record=None, now=None):
     """The record of events per line, brought up to date with these stories."""
     now = now or datetime.now(timezone.utc)
     record = {k: dict(v) for k, v in (record or {}).items() if k in IDS and isinstance(v, dict)}
+    # An event that these rules no longer read as one is dropped, so a corrected misreading leaves the page at the next scan.
+    for line, rec in record.items():
+        for kind in [k for k, v in rec.items() if isinstance(v, dict)]:
+            item = rec[kind].get('item') or {}
+            title = str(item.get('title') or '')
+            if 0 < len(title) < 240 and not read_headline(W._headline({'title': title}), line)[0] and not read_headline(title, line)[0]:
+                del rec[kind]
     found = {}
     for a in articles or []:
         if not isinstance(a, dict) or not a.get('title'):
@@ -380,8 +388,14 @@ def score(articles, record=None, now=None):
     return record
 
 
-def _day(iso):
-    return W.day(iso)
+def _shown(item):
+    """The story for the page, without the outlet's name at the end of its title: the page names the outlet itself."""
+    item, name = dict(item or {}), str((item or {}).get('outlet') or '').strip()
+    title = str(item.get('title') or '')
+    cut = re.sub(r"\s+[-\u2013|]\s+" + re.escape(name) + r"\s*$", '', title, flags=re.I) if name else title
+    if cut:
+        item['title'] = cut
+    return item
 
 
 SAYS = {
@@ -397,7 +411,7 @@ SAYS_LINE = {
     ('egypt_sudan', 'harm'): 'Egyptian forces struck in Sudan or were hit there.',
     ('nile', 'armies'): 'Egypt and Ethiopia are fighting, or the dam was hit.',
     ('nile', 'words'): 'Egypt or Ethiopia made a threat over the Nile.',
-    ('nile', 'step'): 'Egypt and Ethiopia dispute the Nile dams. No one uses force.',
+    ('nile', 'step'): 'Egypt and Ethiopia accuse or warn each other, over the Nile or over troops. No one uses force.',
     ('nile', ''): 'No new dispute over the Nile is reported now.',
 }
 # What it could set off. Our analysis, dated, never scored.
@@ -440,7 +454,7 @@ def lines(record, now=None):
         if kind in ('harm', 'attack', 'claim'):
             says += ' Who did it is each side\u2019s word, until both agree or outsiders confirm it.'
         until = _ts(last) + timedelta(days=QUIET_DAYS if kind == 'quiet' else KEEP_DAYS) if last else None
-        out.append({'id': l['id'], 'name': l['name'], 'countries': l['countries'], 'level': level, 'color': COLORS[level], 'kind': kind, 'says': says, 'item': item, 'outlets': count,
+        out.append({'id': l['id'], 'name': l['name'], 'countries': l['countries'], 'level': level, 'color': COLORS[level], 'kind': kind, 'says': says, 'item': _shown(item), 'outlets': count,
                     'last': last, 'until': until.isoformat() if until else '', 'means': RIPPLES[l['id']], 'watch': WATCH[l['id']]})
     return out
 
