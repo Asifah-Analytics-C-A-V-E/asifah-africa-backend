@@ -260,6 +260,26 @@ mass|Gunmen kill 12 villagers in Guji zone|Oromia|12
 mass|Gunmen kill 15 people in Bale, Ethiopia|Oromia|15
 mass|Bandits kill 13 villagers in Borana|
 mass|Attack in Bale kills 12 people|
+mass|Militants kill 21 villagers in western Ethiopia|Ethiopia|21
+mass|OLA militants kill 21 villagers in Oromia|Oromia|21
+mass|Rebels kill 18 civilians in Oromia, residents say|Oromia|18
+mass|Insurgents kill 15 worshippers at church in Oromia|Oromia|15
+mass|Fano militants kill 12 civilians in Amhara|Amhara|12
+mass|Suspected rebels shoot dead 11 civilians in Ethiopia's Oromia|Oromia|11
+mass|Militants kill 21 civilians and two soldiers in Oromia|Oromia|21
+mass|Ethiopian soldiers kill 20 civilians in Amhara|Amhara|20
+mass|Militants kill 5 villagers in Oromia|
+mass|Militants kill 21 in western Ethiopia|
+mass|Ethiopian army kills 21 militants|
+mass|Ethiopian army kills 21 militants in Oromia|
+mass|Militants kill 21 soldiers in Ethiopia|
+mass|OLA militants kill 21 soldiers in Oromia|
+mass|Ethiopian army kills 21 militants who attacked villagers in Oromia|
+mass|Army kills 21 suspected OLA militants, rescues residents in Oromia|
+mass|Militants kill 21 soldiers and two civilians in Oromia|
+mass|21 militants killed in Oromia after attack on village|
+mass|Ethiopian army says OLA militants killed 21 villagers|
+mass|Fano says it killed 21 soldiers near market in Amhara|
 strike|Explosion of joy in Addis Ababa as Tsegaye wins marathon|
 strike|Blast of colour in Addis Ababa for Timkat|
 strike|Explosion of cheers in Addis Ababa|
@@ -359,6 +379,10 @@ s, _ = run([art("Egyptian jets bomb Ethiopia's Grand Renaissance Dam", 'Reuters'
 check('the Nile dam is hit, in other words: L5', s['level'] == 5, s['info']['events'])
 s, _ = run([art('At least 17 worshippers killed in attack on church in Arsi', 'Addis Standard'), art('Church attack in Arsi kills 17', 'AP')])
 check('a mass killing named only by its region: L4', s['level'] == 4, s['info']['events'])
+s, _ = run([art('Militants kill 21 villagers in western Ethiopia', 'AFP'), art('OLA militants kill 21 villagers in Oromia', 'Addis Standard')])
+check('militants kill villagers: L4', s['level'] == 4, s['info']['events'])
+s, _ = run([art('Ethiopian army kills 21 militants in Oromia', 'AFP'), art('OLA militants kill 21 soldiers in Oromia', 'Addis Standard')])
+check('fighters and soldiers killed: stays at L3', s['level'] == 3, s['info']['events'])
 s, _ = run([art('Explosion of joy in Addis Ababa as Tsegaye wins marathon', 'Reuters'), art('Blast of colour in Addis Ababa for Timkat', 'BBC')])
 check('an explosion of joy: stays at L3', s['level'] == 3, s['info']['events'])
 s, _ = run([art('50,000 Ethiopians flee into Kenya, UNHCR says', 'Reuters'), art('Over 50,000 Flee Ethiopia Violence, Triggering Humanitarian Crisis in Northern Kenya', 'AFP')])
