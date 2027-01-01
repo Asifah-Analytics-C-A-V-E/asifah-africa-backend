@@ -1906,6 +1906,7 @@ def run_somalia_rhetoric_scan(days=3):
     # trackers (spokes, fingerprints): volume reaches L2; L3 needs changing
     # rhetoric or converging threads; L4+ needs two kinds of support. The
     # raw level stays in result['level_gate'].
+    _act = None
     try:
         import level_gate
         import act_watch
@@ -1929,7 +1930,13 @@ def run_somalia_rhetoric_scan(days=3):
     # rules. L2 needs a peace between the two sides and then 30 quiet days (war_floor.py).
     try:
         import war_floor
-        result = war_floor.hold(result, 'somalia', articles, _redis_get, _redis_set, ladder=ESCALATION_LEVELS)
+        import l4_memory
+        import piracy_act
+        import somaliland_act
+        _own_rule = (SHABAAB_TRIGGERS, ISIS_TRIGGERS, FRACTURE_TRIGGERS, AUSSOM_TRIGGERS)
+        result = war_floor.hold(result, 'somalia', articles, _redis_get, _redis_set, ladder=ESCALATION_LEVELS,
+                                # Jan 1 2027: a confirmed L4 stays for 48 hours through a scan that lost it (l4_memory.py)
+                                own=_act, reads=l4_memory.phrases(*_own_rule), rule=_own_rule + (piracy_act, somaliland_act))
         theatre_escalation_level = result.get('theatre_escalation_level', theatre_escalation_level)
     except Exception as _wf_err:
         print(f"[War Floor] somalia skipped: {str(_wf_err)[:80]}")

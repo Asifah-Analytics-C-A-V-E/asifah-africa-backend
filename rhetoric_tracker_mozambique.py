@@ -1931,7 +1931,9 @@ def scan_mozambique_rhetoric(force=False, days=7):
     try:
         import war_floor
         result = war_floor.hold(result, 'mozambique', articles, _redis_get, lambda k, v, ttl: _redis_set(k, v, ttl_hours=ttl / 3600.0),
-                                ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()})
+                                ladder={k: {'label': v} for k, v in PLATFORM_LABELS.items()},
+                                # Jan 1 2027: a confirmed L4 stays for 48 hours through a scan that lost it (l4_memory.py)
+                                reads=lambda t: max(field_rung(t), fence_rung(t)), rule=(_FIELD_RX, _FENCE_RX))
         theatre_level = result.get('theatre_level', theatre_level)
         # The summary was written before these rules. It must name the level that the page shows.
         result['executive_summary'] = re.sub(r'reads L\d \([^)]*\)\.', 'reads L%d (%s).' % (

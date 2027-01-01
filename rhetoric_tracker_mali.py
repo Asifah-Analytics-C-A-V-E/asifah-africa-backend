@@ -1737,10 +1737,14 @@ def scan_mali_rhetoric(force=False, days=7):
     _floor, _floor_reason = 3, 'the war between the army and armed groups, which began in 2012, goes on'
     try:
         import war_floor
-        import confirmed_act
+        import l4_memory
+        # Jan 1 2027: the 48-hour memory of a confirmed L4 has the same limits in every country at war (l4_memory.py)
+        _mark, _mtr = l4_memory.fingerprint((FRONT_LADDER_RX,)), _redis_get('mali:truce_state') or {}
+        _hit = l4_memory.pick(S['gated'], 'mali', datetime.now(timezone.utc), void=_mtr.get('four_void'),
+                              reads=lambda t: max(_rung(FRONT_LADDER_RX[f], t) for f in FRONT_PLACES)) if S['kinetic_level'] >= 4 else None
         _floor, _floor_reason, result['war_floor'] = war_floor.rest(
             'mali', S['gated'], _redis_get, lambda k, v, ttl: _redis_set(k, v, ttl_hours=ttl / 3600.0),
-            raw=S['kinetic_level'], act=confirmed_act.find(S['gated'], 'mali'), loud=S['kinetic_level'] >= 3)
+            raw=S['kinetic_level'], act=_hit, loud=S['kinetic_level'] >= 3, rule=_mark)
     except Exception as _wf_err:
         print('%s war floor check skipped, L3 holds: %s' % (LOG, str(_wf_err)[:80]))
     try:
