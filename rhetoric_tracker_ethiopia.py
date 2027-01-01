@@ -396,7 +396,7 @@ def lines_of(a):
 def rung(aid, t):
     """1 a mention, 2 a move, a threat or an accusation, 3 fighting on a front or an open break between two states."""
     if aid in FRONTS:
-        if _FIGHTING.search(t) and not _PAST_FIGHT.search(t) and not hold.claim(t):
+        if _FIGHTING.search(t) and not _PAST_FIGHT.search(t) and not hold.one_side(t):
             return 3
         return 2 if _MOVE.search(t) else 1
     if aid in ('sudan', 'eritrea', 'egypt', 'somalia', 'djibouti') and _BREAK.search(t) and not _CALM.search(t) and not re.search(r"\?", t):

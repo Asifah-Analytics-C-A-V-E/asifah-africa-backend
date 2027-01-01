@@ -1,5 +1,6 @@
 """
 ethiopia_hold.py -- Asifah Analytics -- Africa backend
+v1.0.1 -- 1 January 2027: a claim belongs to whoever speaks, not to whoever acts.
 v1.0.0 -- 31 December 2026
 
 ETHIOPIA'S LEVEL, by the rules that the site owner approved on December 31, 2026.
@@ -52,7 +53,7 @@ from datetime import datetime, timedelta, timezone
 import act_watch as W
 import war_floor
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'
 
 KEY = 'ethiopia:hold_state'
 TTL = 400 * 86400
@@ -443,12 +444,36 @@ _SIDES = [('Ethiopia', _rx(r"^\W*(?:the )?(?:ethiopia\w*|endf|abiy|addis ababa)\
           ('the Fano', _rx(r"^\W*(?:the )?(?:amhara )?(?:fano|afnm)\b")), ('the OLA', _rx(r"^\W*(?:the )?(?:ola|oromo liberation army)\b")), ('the RSF', _rx(r"^\W*(?:the )?(?:rsf|rapid support)\b"))]
 
 
-def claim(title):
-    """The side that makes a claim about the fighting, or ''."""
+# "Ethiopia's Tigray rebels say" is the TPLF, and "Ethiopia's Fano militia says" is the Fano: the armed group is read before the country.
+_SPEAKS = [('the TPLF', _rx(r"\b(?:tplf|tdf|tigray\w* (?:forces|rebels?|party|leaders?|fighters))\b")), ('the Fano', _rx(r"\b(?:fanos?|afnm)\b")), ('the OLA', _rx(r"\b(?:ola|olf-ola|oromo liberation army)\b")), ('the RSF', _rx(r"\b(?:rsf|rapid support)\b"))]
+# "The army says", with no country: the side that the headline starts with.
+_BARE = _rx(r"^\W*(?:the )?(?:army|military|government|govt|ministry|minister|foreign ministry|state media|police|officials?|spokes\w+|commander|general)\W*$")
+# These people are not a side, also when a country's name stands before them.
+_NO_SIDE = _rx(_NEUTRAL + r"|\b(?:analysts?|experts?|scholars?|academics?|researchers?|think ?tank|activists?|journalists?|opposition|lawyers?|rights groups?|ngos?|trackers?|observers?|survivors?|civilians?|refugees?)\b")
+
+
+def one_side(title):
+    """A headline on the fighting that starts with one side and quotes somebody. What it tells is not a report of a fight.
+    The tracker reads this for the lines of the four fronts."""
     t = flat(title)
     if '?' in t or not here(t) or not _CLAIMS_TOPIC.search(t) or not W._SPOKE.search(t):
         return ''
     return next((n for n, rx in _SIDES if rx.search(t)), '')
+
+
+def claim(title):
+    """The side that makes a claim about the fighting, or ''. The side is whoever speaks, not whoever acts: in "Ethiopian
+    soldiers attack Gedaref, witnesses say" the witnesses speak, so it is nobody's claim."""
+    t = flat(title)
+    if '?' in t or not here(t) or not _CLAIMS_TOPIC.search(t) or not W._SPOKE.search(t):
+        return ''
+    t = re.sub(r"^\W*(?:news|breaking|update|video|exclusive)\s*:\s*", '', t, flags=re.I)
+    who = W._speakers(W._NO_SPEAKER.sub(' ', t))
+    if not who or any(_NO_SIDE.search(w) for w in who):
+        return ''
+    w = who[0]
+    got = next((n for n, rx in _SPEAKS if rx.search(w)), '') or next((n for n, rx in _SIDES if rx.search(w)), '')
+    return got or (next((n for n, rx in _SIDES if rx.search(t)), '') if _BARE.search(w) else '')
 
 
 # ── from headlines to events ────────────────────────────────────────────
