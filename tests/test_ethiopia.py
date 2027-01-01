@@ -140,6 +140,18 @@ effect|50,000 Sudanese refugees flee into Ethiopia|
 effect|Sudan closes Gallabat border crossing with Ethiopia|
 claim|Ethiopia says Sudan's army shelled Metema|Ethiopia
 claim|TDF claims 25 soldiers killed in ambush near Axum|the TPLF
+claim|Ethiopian soldiers attacking Sudan’s Gedaref alongside RSF, witnesses say|
+claim|Ethiopian drone strike kills 8 in Fogera, residents say|
+claim|Ethiopian forces attack village, rights commission says|
+claim|Ethiopian opposition party says troops killed civilians|
+claim|Sudanese Analyst Accuses Egypt of Pushing Sudan to attack Ethiopia|
+claim|Ethiopian airstrike kills 20 in Amhara, Fano says|the Fano
+claim|Ethiopia's Tigray rebels say they captured Adwa|the TPLF
+claim|Sudan's army shelled Metema, Ethiopia says|Ethiopia
+claim|Ethiopian attack on Gedaref killed five, according to Sudan's army|Sudan
+claim|Ethiopian troops kill 30 Fano fighters, army says|Ethiopia
+claim|RSF says it seized Gallabat near Ethiopia|the RSF
+claim|Sudan accuses Ethiopia of arming RSF|Sudan
 embassy|Ethiopia and Eritrea restore diplomatic relations, reopen embassies|Eritrea
 mass|Gunmen kill at least 34 in attack on village in western Oromia, officials say|Oromia|34
 mass|Ethiopian officials say TPLF attack killed 34 civilians|
@@ -375,6 +387,8 @@ s, _ = run([art('Ethiopian soldiers attacking Sudan\u2019s Gedaref alongside RSF
 check('witnesses and one side\u2019s word: not L5', s['level'] <= 4, s['info']['events'])
 s, _ = run([art("Egyptian jets strike Ethiopia's Nile dam", 'Reuters'), art('Egyptian air force bombs GERD', 'BBC')])
 check('the Nile dam is hit: L5', s['level'] == 5, s['info']['events'])
+s, _ = run([art('Ethiopian soldiers attacking Sudan’s Gedaref alongside RSF, witnesses say', 'Middle East Eye'), art("Ethiopia says Sudan's army shelled Metema", 'Reuters')])
+check('a witness report is nobody\'s claim', [(c['who'], c['item']['title'][:13]) for c in s['info']['claims']] == [('Ethiopia', 'Ethiopia says')], s['info']['claims'])
 s, _ = run([art("Egyptian jets bomb Ethiopia's Grand Renaissance Dam", 'Reuters'), art('Egypt launches airstrikes on GERD', 'BBC')])
 check('the Nile dam is hit, in other words: L5', s['level'] == 5, s['info']['events'])
 s, _ = run([art('At least 17 worshippers killed in attack on church in Arsi', 'Addis Standard'), art('Church attack in Arsi kills 17', 'AP')])
