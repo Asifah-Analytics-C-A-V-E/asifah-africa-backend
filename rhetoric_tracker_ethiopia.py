@@ -69,7 +69,7 @@ except ImportError:
     feedparser = None
     print('[Ethiopia Rhetoric] feedparser unavailable -- RSS disabled')
 
-MODULE_VERSION = '1.0.0'
+MODULE_VERSION = '1.0.1'
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')

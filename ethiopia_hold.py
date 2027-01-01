@@ -1,5 +1,6 @@
 """
 ethiopia_hold.py -- Asifah Analytics -- Africa backend
+v1.0.2 -- 1 January 2027: "units reported attacking" is a report about a side, not its claim.
 v1.0.1 -- 1 January 2027: a claim belongs to whoever speaks, not to whoever acts.
 v1.0.0 -- 31 December 2026
 
@@ -53,7 +54,7 @@ from datetime import datetime, timedelta, timezone
 import act_watch as W
 import war_floor
 
-__version__ = '1.0.1'
+__version__ = '1.0.2'
 
 KEY = 'ethiopia:hold_state'
 TTL = 400 * 86400
@@ -451,6 +452,9 @@ _BARE = _rx(r"^\W*(?:the )?(?:army|military|government|govt|ministry|minister|fo
 # These people are not a side, also when a country's name stands before them.
 _NO_SIDE = _rx(_NEUTRAL + r"|\b(?:analysts?|experts?|scholars?|academics?|researchers?|think ?tank|activists?|journalists?|opposition|lawyers?|rights groups?|ngos?|trackers?|observers?|survivors?|civilians?|refugees?)\b")
 
+# "Fano units reported attacking", "troops reportedly cross": a report about a side, and not its own word.
+_ABOUT = _rx(r"\b(?:reportedly|allegedly)\b|\b(?:reported|said|alleged)\s+(?:to\b|in\b|near\b|\w+ing\b|killed\b|dead\b|wounded\b|injured\b|captured\b|missing\b)")
+
 
 def one_side(title):
     """A headline on the fighting that starts with one side and quotes somebody. What it tells is not a report of a fight.
@@ -464,7 +468,7 @@ def one_side(title):
 def claim(title):
     """The side that makes a claim about the fighting, or ''. The side is whoever speaks, not whoever acts: in "Ethiopian
     soldiers attack Gedaref, witnesses say" the witnesses speak, so it is nobody's claim."""
-    t = flat(title)
+    t = _ABOUT.sub(' ', flat(title))
     if '?' in t or not here(t) or not _CLAIMS_TOPIC.search(t) or not W._SPOKE.search(t):
         return ''
     t = re.sub(r"^\W*(?:news|breaking|update|video|exclusive)\s*:\s*", '', t, flags=re.I)

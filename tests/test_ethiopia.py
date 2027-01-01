@@ -141,6 +141,14 @@ effect|Sudan closes Gallabat border crossing with Ethiopia|
 claim|Ethiopia says Sudan's army shelled Metema|Ethiopia
 claim|TDF claims 25 soldiers killed in ambush near Axum|the TPLF
 claim|Ethiopian soldiers attacking Sudan’s Gedaref alongside RSF, witnesses say|
+claim|Amhara Fano National Movement Units Reported Attacking Yismala in West Gojjam|
+claim|Ethiopian troops reported crossing into Sudan|
+claim|Fano fighters reported killed in Gojjam|
+claim|TPLF forces reportedly seize Adwa|
+claim|Fano reports attack on army base in Gojjam|the Fano
+claim|Fano reported that it attacked an army base|the Fano
+claim|Ethiopia says Fano fighters reportedly crossed into Sudan to attack|Ethiopia
+claim|Sudan's Burhan says attacks on eastern border launched from Ethiopian territory|Sudan
 claim|Ethiopian drone strike kills 8 in Fogera, residents say|
 claim|Ethiopian forces attack village, rights commission says|
 claim|Ethiopian opposition party says troops killed civilians|
