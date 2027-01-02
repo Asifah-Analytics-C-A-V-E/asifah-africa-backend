@@ -1,5 +1,5 @@
 """
-Asifah Analytics -- Airspace Closures  v1.1.0  (SHARED MODULE -- byte-identical on all five backends)
+Asifah Analytics -- Airspace Closures  v1.2.0  (SHARED MODULE -- byte-identical on all five backends)
 January 2, 2027
 
 WHAT IT DOES
@@ -20,6 +20,8 @@ RULES
   * A main airport that stops its flights has a row too, with its own words: it is not called closed. Weather,
     accidents and staff walkouts do not count, and neither does one airline or one route.
   * "Partly closed" when two outlets say that only a part is closed.
+  * The airspace around one city is a part: "Azerbaijan closes Baku airspace". Such a closure usually lasts
+    hours (Baku on January 2 2027: two hours), so with no stated end its reports count for 6 hours only.
   * Two outlets that report a reopening end the row, unless 3 outlets report a closure again later.
   * A row ends when its stated end passes. With no stated end it lasts 48 hours after the last
     report (an airport: 24 hours). An expired closure is never shown as a closure.
@@ -46,10 +48,11 @@ try:
 except Exception:
     _ET = timezone.utc
 
-CLOSURES_VERSION = '1.1.0'
+CLOSURES_VERSION = '1.2.0'
 GNEWS_URL = 'https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en'
 WINDOW_HOURS = 48          # reports this old still count
 AIRPORT_HOURS = 24         # an airport row with no stated end
+CITY_HOURS = 6             # the airspace around one city, with no stated end
 FAA_DAYS = 7               # an FAA ban known only from the news, with no stated end
 NEED, NEED_WITH_EASA = 3, 2
 CHUNK = 8                  # countries OR'd per search
@@ -157,14 +160,16 @@ def _rx_names(names):
 
 
 _ALL = [(reg, c) for b in _P.values() for reg, cs in b.items() for c in cs]
-_COUNTRY_OF, _CITY_OF, _ADJ_OF, _AIRPORT_OF = {}, {}, {}, {}
+_COUNTRY_OF, _CITY_OF, _ADJ_OF, _AIRPORT_OF, _LABEL = {}, {}, {}, {}, {}
 for _reg, (_c, _f, _n, _a, _ap) in _ALL:
     for _x in _n:
         (_CITY_OF if _x.startswith('~') else _COUNTRY_OF)[_x.lstrip('~').lower()] = _c
+        _LABEL[_x.lstrip('~').lower()] = _x.lstrip('~')
     for _x in _a:
         _ADJ_OF[_x.lower()] = _c
     for _x in _ap:
         _AIRPORT_OF[_x.lower()] = _c
+        _LABEL[_x.lower()] = _x
 # Countries outside the watched sets, so that "US and Israel" or "Qatar, Germany" still reads as a list.
 _OTHERS = ['US', 'U.S.', 'United States', 'UK', 'Britain', 'France', 'Germany', 'Italy', 'Spain']
 _NAME = _rx_names(list(_COUNTRY_OF) + list(_CITY_OF) + [o.lower() for o in _OTHERS])
@@ -239,11 +244,32 @@ _P_LIMITED = re.compile(rf"(?<![\w-])(?P<who>{_NAME}|{_ADJ})(?:'s)?\s+(?:{_ADV}\
                         rf"[^,;:]{{0,30}}?\b(?:to|for|on|against|by)\s+(?:all\s+)?(?P<them>{_ADJ})(?:[- ]\w+)?\s+(?:aircrafts?|airlines?|planes?|flights?|carriers?|jets?|airliners?)\b", re.I)
 _AT_AIRPORT = re.compile(r"\bairspace\s+clos\w+\s+(?:at|near|around|over)\s+(?!the\b)", re.I)
 
+# The airspace around one city: "Baku airspace closed", "closes Baku airspace", "airspace around Baku airport shut"
+_CITY = _rx_names([*_AIRPORT_OF, *_CITY_OF])
+_ROUND = r"(?:over|around|near|above)"
+_CITY_SKY = [
+    re.compile(rf"(?<![\w-])(?P<apt>{_CITY})(?:'s)?{_APT}?(?:'s)?\s+{_AIRSPACE}\s+(?:{_ADV}\s+)*(?:{_CLOSE_V}|closures?|shutdown)\b", re.I),
+    re.compile(rf"\b{_CLOSE_V}\s+(?:{_ADV}\s+)*(?P<apt>{_CITY})(?:'s)?{_APT}?(?:'s)?\s+{_AIRSPACE}\b", re.I),
+    re.compile(rf"\b{_AIRSPACE}\s+{_ROUND}\s+(?P<apt>{_CITY}){_APT}?\s+(?:{_ADV}\s+)*{_CLOSE_V}\b", re.I),
+    re.compile(rf"\b{_AIRSPACE}\s+(?:{_ADV}\s+)*{_CLOSE_V}\s+(?:{_ROUND}|at)\s+(?P<apt>{_CITY})\b", re.I),
+]
+_CITY_OPEN = [
+    re.compile(rf"(?<![\w-])(?P<apt>{_CITY})(?:'s)?{_APT}?(?:'s)?\s+{_AIRSPACE}\s+(?:{_ADV}\s+)*re-?open\w*\b", re.I),
+    re.compile(rf"\bre-?open\w*\s+(?:{_ADV}\s+)*(?:(?P<apt>{_CITY})(?:'s)?{_APT}?(?:'s)?\s+{_AIRSPACE}|{_AIRSPACE}\s+{_ROUND}\s+(?P<apt2>{_CITY}))\b", re.I),
+]
+_CITY_AFTER = re.compile(rf"^\s+{_ROUND}\s+(?:the\s+)?(?:capital\s+)?(?P<apt>{_CITY})\b", re.I)
+_PLANNED = re.compile(r"\b(?:air ?shows?|parades?|rehears\w+|summit|drills?|exercises?|celebrations?|ceremony|visits?|VIP|launch(?:es)?|marathon|olympics?|world cup|fireworks)\b", re.I)
+
 _P_FAA = re.compile(r"\bFAA\b|\bFederal Aviation Administration\b", re.I)
 _FAA_BAN = re.compile(r"\b(?:prohibit\w*|bans?|banned|bars?|barred|forbids?|blocks?|restricts?|restricted|orders? (?:US|U\.S\.|American) (?:airlines|carriers|operators)[^,;:]{0,20}(?:avoid|not)|no-fly|tells? [^,;:]{0,25}(?:avoid|not to fly)|"
                       r"halts?|suspends?|warns?)\b", re.I)
 _FAA_LIFT = re.compile(r"\b(?:lifts?|lifted|ends?|ended|removes?|removed|eases?|eased|rescinds?)\b", re.I)
 _FAA_TO = re.compile(r"\b(?:over|in|into|to|from|through|near|avoid|above|for|across|prohibits?|restricts?|limits?|bans?|bars?)\s+(?:the\s+)?(?P<who>" + _LIST + r")(?:'s)?\b|(?P<own>" + _NAME + '|' + _ADJ + rf")(?:'s)?\s+{_AIRSPACE}\b", re.I)
+
+
+def _city_country(name):
+    k = name.lower()
+    return _AIRPORT_OF.get(k) or _CITY_OF[k]
 
 
 def _who(text):
@@ -320,8 +346,8 @@ _PART_AFTER = re.compile(r'^\s*(?:near|along|in (?:the )?(?:south|north|east|wes
 
 
 def read_headline(title):
-    """-> [{'country', 'kind', 'side', 'against'}]
-    kind: closed | partial | airport | halted | limited | reopened | airport_open | open | faa | faa_lifted"""
+    """-> [{'country', 'kind', 'side', 'against', 'city'}]
+    kind: closed | partial | airport | halted | limited | reopened | city_open | airport_open | open | faa | faa_lifted"""
     t = re.sub(r'\s+', ' ', _html.unescape(title or '')).replace('\u2019', "'").replace('\u2018', "'").strip()
     t = re.sub(r'\s+\|\s+[^|]{2,40}$', '', t)
     if not t or _TOLD_BEFORE.search(t):
@@ -329,8 +355,8 @@ def read_headline(title):
     asks = bool(_QUESTION.match(t)) and not _YES.search(t)
     out = {}
 
-    def add(country, kind, side=None, against=None):
-        out.setdefault((country, kind), {'country': country, 'kind': kind, 'side': side, 'against': against})
+    def add(country, kind, side=None, against=None, city=None):
+        out.setdefault((country, kind), {'country': country, 'kind': kind, 'side': side, 'against': against, 'city': city})
 
     if _P_FAA.search(t):
         if not asks and not re.search(r'\b(?:drones?|space ?x|rocket|launch)\b', t, re.I):
@@ -371,6 +397,11 @@ def read_headline(title):
         for m in _P_INHERIT_REOPEN.finditer(text):
             for c, city in ([] if out else _head(t, m.start(), m.group('verb'))):
                 add(c, 'partial' if _PART_RX.search(m.group(0)) else 'reopened')
+        for rx in _CITY_OPEN:
+            for m in rx.finditer(text):
+                a = m.groupdict().get('apt') or m.groupdict().get('apt2')
+                out.pop((_city_country(a), 'reopened'), None)       # one city is not the whole country
+                add(_city_country(a), 'city_open', city=_LABEL[a.lower()])
         for rx in (_P_AIRPORT_OPEN, _P_RESUME):
             for m in rx.finditer(text):
                 add(_AIRPORT_OF[(m.group('apt') or m.group('apt2')).lower()], 'airport_open')
@@ -384,8 +415,21 @@ def read_headline(title):
         after = text[m.end():m.end() + 40]
         part = bool(_PART_RX.search(seg)) or bool(_PART_AFTER.match(after))
         side = _SIDE_RX.search(seg)
+        near = _CITY_AFTER.match(after)
         for c, city in who:
+            if city and in_city:                       # read above, with the name of the city
+                continue
+            if near:                                   # "Azerbaijan closes airspace around Baku"
+                if _city_country(near.group('apt')) == c and not _PLANNED.search(text):
+                    add(c, 'partial', city=_LABEL[near.group('apt').lower()])
+                continue
             add(c, 'partial' if part or city else 'closed', side.group(1).lower() if side else None)
+
+    in_city = [m for rx in _CITY_SKY for m in rx.finditer(text)]
+    for m in ([] if _PLANNED.search(text) or _NOT_SECURITY.search(text) else in_city):
+        c, by = _city_country(m.group('apt')), _before(t, m)
+        if not by or c in {b for b, _city in by}:
+            add(c, 'partial', city=_LABEL[m.group('apt').lower()])
 
     if not _AT_AIRPORT.search(text):
         for rx in (_P_SUBJECT, _P_OWN, _P_IN):
@@ -398,7 +442,7 @@ def read_headline(title):
                 closure(m, _head(t, m.start(), m.group('verb')))
     for m in _P_AIRPORT.finditer(text):
         a = m.group('apt') or m.group('apt2')
-        if a and m.group('apt') and re.match(rf"\s+{_AIRSPACE}", text[m.end('apt'):], re.I):
+        if a and re.match(rf"(?:'s)?{_APT}?(?:'s)?\s+{_AIRSPACE}", text[m.end('apt' if m.group('apt') else 'apt2'):], re.I):
             continue
         if a:
             add(_AIRPORT_OF[a.lower()], 'airport')
@@ -420,6 +464,7 @@ def read_headline(title):
 
 
 _HOURS = re.compile(r"\b(?:for|next|a)\s+(?:the next\s+|another\s+|at least\s+|a further\s+)?(\d{1,3}|six|twelve|twenty[- ]four|48|72)[- ]?(?:hours?|hrs?)\b", re.I)
+_CLOCK = re.compile(r"\b(?:until|till)\s+(\d{1,2})[:.](\d{2})\s*\(?(?:UTC|GMT|Z)\b", re.I)     # a clock with no zone is not read
 _NUM = {'six': 6, 'twelve': 12, 'twenty-four': 24, 'twenty four': 24}
 
 
@@ -431,6 +476,12 @@ def read_end(title, pub):
         n = int(_NUM.get(m.group(1).lower(), m.group(1)))
         if 1 <= n <= 240:
             return {'at': pub + timedelta(hours=n), 'text': f'{n} hours', 'hours': n, 'maybe': maybe}
+    m = _CLOCK.search(title)
+    if m and int(m.group(1)) < 24 and int(m.group(2)) < 60:
+        at = pub.astimezone(timezone.utc).replace(hour=int(m.group(1)), minute=int(m.group(2)), second=0, microsecond=0)
+        if at < pub - timedelta(hours=3):               # a clock that passed long ago is tomorrow's
+            at += timedelta(days=1)
+        return {'at': at, 'text': _when(at), 'hours': None, 'maybe': maybe, 'clock': True}
     if parse_until:
         d, _label, kind = parse_until(title, pub)
         if kind == 'date' and d and d - pub < timedelta(days=200):
@@ -562,7 +613,7 @@ def _pick_end(reps, first):
     at = min(_dt(r['end']['at']) for r in best)
     if best[0]['end']['hours'] and not ext:             # the clock starts with the first report of the closure
         at = min(at, _dt(first['at']) + timedelta(hours=best[0]['end']['hours']))
-    return {'at': at.isoformat(), 'text': text, 'hours': best[0]['end']['hours'],
+    return {'at': at.isoformat(), 'text': text, 'hours': best[0]['end']['hours'], 'clock': bool(best[0]['end'].get('clock')),
             'maybe': all(r['end']['maybe'] for r in best), 'outlets': len(_outlets(best))}
 
 
@@ -580,6 +631,9 @@ def rows_from(reports, backend, now, easa_countries=(), prev=None):
             base = {'region': region, 'country': country, 'flag': flag}
 
             sky = [r for r in mine if r['kind'] in ('closed', 'partial')]
+            city_open = _nth_outlet_time([r for r in mine if r['kind'] == 'city_open'], 2)
+            sky = [r for r in sky if not r.get('city') or ((not city_open or _dt(r['at']) > city_open) and
+                                                          (r.get('end') or now - _dt(r['at']) <= timedelta(hours=CITY_HOURS)))]
             if opened:
                 sky = [r for r in sky if _dt(r['at']) > opened]
                 if len(_outlets(sky)) < NEED:
@@ -597,6 +651,9 @@ def rows_from(reports, backend, now, easa_countries=(), prev=None):
                 sides = [r['side'] for r in part if r.get('side')]
                 if status == 'partial' and sides:
                     row['side'] = max(set(sides), key=sides.count)
+                cities = [r['city'] for r in part if r.get('city')]
+                if status == 'partial' and not sides and len(cities) * 2 > len(part):
+                    row['city'] = max(set(cities), key=cities.count)
                 _fill(row, sky, now)
             elif sky:
                 loose.append({**base, 'lane': 'airspace', 'outlets': len(_outlets(sky)), 'title': sky[-1]['title'],
@@ -687,6 +744,8 @@ def end_text(row):
         return f"It may stay {'without flights' if row['status'] == 'halted' else 'closed'} until at least {e['text'] if e['hours'] is None else _when(at)}."
     if e['hours']:
         return f"The stated length is {e['hours']} hours, so it should end by about {_when(at)}."
+    if e.get('clock'):
+        return f"The stated end is {e['text']}."
     return f"The stated end is {e['text']}. The reports do not give the hour."
 
 
@@ -696,7 +755,7 @@ def row_text(row):
     if st == 'closed':
         s = f"{c} closed its airspace to civil flights."
     elif st == 'partial':
-        s = f"{c} closed its {row['side']} airspace." if row.get('side') else f"{c} closed a part of its airspace. The rest stays open."
+        s = f"{c} closed its {row['side']} airspace." if row.get('side') else f"{c} closed the airspace around {row['city']}. The rest stays open." if row.get('city') else f"{c} closed a part of its airspace. The rest stays open."
     elif st == 'airport':
         s = f"The main airport in {_the(row['country'])} is closed."
     elif st == 'halted':

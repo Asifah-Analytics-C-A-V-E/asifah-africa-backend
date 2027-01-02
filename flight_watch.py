@@ -1,6 +1,9 @@
 """
-Asifah Analytics -- Flight Watch  v1.3.0  (SHARED MODULE -- byte-identical on all five backends)
+Asifah Analytics -- Flight Watch  v1.3.1  (SHARED MODULE -- byte-identical on all five backends)
 November 1, 2026; v1.1.0 and v1.2.0 December 26, 2026
+
+v1.3.1 (January 2, 2027): a closed sky is not an airline's own stop. "Baku airspace closure disrupts Azerbaijan
+  Airlines flights" stood on the board as "Azerbaijan Airlines has suspended Baku service".
 
 v1.3.0 (January 2, 2027): FIXES FROM THE DAY OF THE NEW IRAN STRIKES
   * A war is no route. "US-Iran conflict disrupts flights as Air India suspends services" stood on the board
@@ -94,7 +97,7 @@ except Exception as _fr_err:                      # the scan runs without the "w
     print(f"[Flights] flight_reasons not loaded: {type(_fr_err).__name__}: {str(_fr_err)[:100]}")
     attach_reasons = cause_kind = other_cause = None
 
-FLIGHT_WATCH_VERSION = '1.3.0'
+FLIGHT_WATCH_VERSION = '1.3.1'
 FLIGHT_USER_AGENT = (f'AsifahAnalytics-Flights/{FLIGHT_WATCH_VERSION} '
                      f'(OSINT monitoring tool; +https://asifahanalytics.com)')
 
@@ -400,6 +403,8 @@ _SUSPEND_RX = re.compile(r'\b(?:suspend(?:s|ed|ing)?|suspension|halt(?:s|ed|ing)
                          r'ground(?:s|ed)|stops? (?:all )?flights|stopped flights|clos(?:e|es|ed|ure)\b[^.]{0,25}\b(?:airport|airspace)|'
                          r'(?:airport|airspace)\b[^.]{0,25}\bclos(?:e|es|ed|ure)|drops? (?:route|service)|'
                          r'ban(?:s|ned)? (?:flights|overflights))', re.I)
+# only the closing of a sky, not of an airport or a route
+_SKY_SHUT_RX = re.compile(r'\bclos(?:e|es|ed|ure|ures|ing)\b[^.,;:]{0,25}\bairspace\b|\bairspace\b[^.,;:]{0,25}\bclos(?:e|es|ed|ure|ures|ing)\b', re.I)
 _REROUTE_RX = re.compile(r'\b(?:divert(?:s|ed|ing)?|reroute(?:s|d)?|rerouting|avoid(?:s|ing)? (?:\w+ )?airspace)\b', re.I)
 
 
@@ -918,6 +923,11 @@ def parse_headline(raw_title, link, pub_str, now=None):
         return []
     if not airlines and _airspace_news(title):
         return []
+    if airlines and status == 'Suspended':
+        # "Baku airspace closure disrupts Azerbaijan Airlines flights": the sky closed, the airline suspended nothing.
+        status = classify_status(_SKY_SHUT_RX.sub(' ', title))
+        if not status:
+            return []
     had = rest
     rest = _blank(rest, _PLACE_WAR_RX)
     dests, also = choose_destinations(rest, find_destinations(rest))
