@@ -823,6 +823,7 @@ def is_cache_fresh(data):
 # MATCHING
 # ════════════════════════════════════════════════════════════
 _WB_CACHE = {}
+_RUSSE = re.compile(r'(?<![a-z0-9à-ÿ])russes?(?![a-z0-9à-ÿ])')
 
 
 def _kw_in(kw, body):
@@ -832,6 +833,8 @@ def _kw_in(kw, body):
     every third word. Long or multi-word keywords use plain containment,
     which is what we want for 'coup plot' and 'gold refinery'.
     """
+    if kw == 'russe':          # Jan 2 2027: it stands inside "Brussels"; The Brussels Times is no Russian voice
+        return _RUSSE.search(body) is not None
     if (' ' in kw) or ('-' in kw) or len(kw) > 4:
         return kw in body
     pat = _WB_CACHE.get(kw)
