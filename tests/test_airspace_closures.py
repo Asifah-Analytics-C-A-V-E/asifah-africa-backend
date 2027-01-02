@@ -1,4 +1,4 @@
-"""Tests for airspace_closures v1.0.0 and airspace_watch v3.3.0. No network, no Redis.
+"""Tests for airspace_closures v1.1.0 and airspace_watch v3.3.0. No network, no Redis.
 The headlines are the ones Google News gave on Jan 2 2027, and the EASA and Federal Register rows are
 what both sites showed that morning. Run: python tests/test_airspace_closures.py"""
 import os
@@ -61,7 +61,7 @@ BOARD = """3.7|Haaretz|Ben-Gurion airport shuts down as Israel's airspace closes
 7.2|Live From A Lounge|Middle East Airspace Standoff: Dubai Airspace Closed; 10+ Air India Long-Haul Flights Diverted, IndiGo Warns of Cancellations as Airlines Face Major Disruption|UAE partial
 8.6|Open Magazine|How Iran War Disrupts Dubai Flights: Impact on Air India, IndiGo, and Indian Passengers|
 1.3|Caspian Post|UAE Partially Closes Airspace, Introduces Four Flight Corridors|UAE partial
-13.2|IntelliNews|Iran halts all flights at main Tehran airport, shuts airspace|Iran closed
+13.2|IntelliNews|Iran halts all flights at main Tehran airport, shuts airspace|Iran closed, Iran halted
 13.3|Nacionale|Are flights to Israel cancelled after the Iran strikes? Yes, Ben Gurion is shut; Dubai flights disrupted|Israel airport
 3.1|Breakingthenews.net|Iran extends airspace closure to January 3|Iran closed
 10.2|Airways Magazine|Israel Suspends Civil Aviation, Iran and Iraq Close Airspace|Iran closed, Iraq closed
@@ -72,7 +72,7 @@ BOARD = """3.7|Haaretz|Ben-Gurion airport shuts down as Israel's airspace closes
 5.7|TodayPress.tv|Israel closes its airspace|Israel closed"""
 
 # Shapes that the board does not hold
-MORE = """Syria closes southern airspace, suspends flights at Damascus airport|Syria partial southern
+MORE = """Syria closes southern airspace, suspends flights at Damascus airport|Syria halted, Syria partial southern
 Syria shuts southern air corridors for 24 hours|Syria partial southern
 Israel, Iran and Syria close airspace as strikes resume|Iran closed, Israel closed, Syria closed
 Jordan denies closing its airspace|Jordan open
@@ -87,6 +87,12 @@ Denmark closes airspace to civilian drones during EU summit|
 Poland closes part of its airspace along the eastern border|Poland partial
 Lithuania closes Vilnius airport over balloons from Belarus|Lithuania airport
 Kuwait airport closed after drone attack|Kuwait airport
+Kuwait closes airspace|Kuwait closed
+Kuwait closes its airspace after drone attack|Kuwait closed
+Dubai closes schools after missile alert|
+Kuwait closes border crossing with Iraq|
+Dubai reopens schools|
+Ben Gurion is shut until Wednesday|Israel airport
 Iraq reopens airspace after 24-hour closure|Iraq reopened
 Qatar reopens airspace hours after Iranian missile attack|Qatar reopened
 Israel partially reopens airspace for rescue flights|Israel partial
@@ -99,6 +105,105 @@ FAA issues NOTAM prohibiting US flights in Tehran airspace, restricts Jordan and
 FAA bars US carriers from Israeli airspace after Iran strikes|Israel faa
 FAA lifts ban on US flights to Israel|Israel faa_lifted
 FAA restricts airspace for SpaceX launch over Mexico|"""
+
+
+# One country attacks another, and somebody closes its sky. The closure belongs to the one that closes.
+# A headline that can be read two ways counts for nobody.
+ATTACKS = """Israel strikes Iran, closes its airspace|Israel closed
+Israel strikes Iran, closes airspace|Israel closed
+Israel strikes Iran and closes its airspace|Israel closed
+Israel strikes Iran, then closes airspace|Israel closed
+Israel attacks Iran, shuts airspace for 24 hours|Israel closed
+Israel bombs Tehran, seals its airspace|Israel closed
+Breaking: Israel strikes Iran, closes airspace|Israel closed
+Iran fires at Israel, shuts its airspace|Iran closed
+Iran fires missiles at Israel, closes its airspace|Iran closed
+Iran launches missiles at Israel and closes airspace|Iran closed
+Iran hit by Israeli strikes, closes airspace|Iran closed
+Israel on high alert after Iranian attack, closes airspace|Israel closed
+Israel strikes Iran, partially closes its airspace|Israel partial
+Russia hits Ukraine, closes airports|
+Russia strikes Ukraine, closes its airspace|Russia closed
+Ukraine attacks Moscow, closes Lviv airport|
+India strikes Pakistan, closes airspace|India closed
+Pakistan hits back at India, closes its airspace|Pakistan closed
+India and Pakistan exchange fire, close airspace|India closed, Pakistan closed
+US strikes Iran, Iraq closes airspace|Iraq closed
+US strikes Iran and Iraq closes airspace|Iraq closed
+US strikes Iran, Iraq and Jordan close airspace|Iraq closed, Jordan closed
+US and Israel strike Iran, close airspace|Israel closed
+Israel strikes Iran, Jordan closes its airspace|Jordan closed
+Israel strikes Iran, Syria, Iraq closes airspace|Iraq closed
+After strikes on Iran, Iraq closes airspace|Iraq closed
+After strikes on Iran, Iraq and Kuwait close airspace|Iraq closed, Kuwait closed
+Iran warns Israel, Jordan closes airspace|Jordan closed
+Israel strikes Iran; Tehran shuts airspace|Iran partial
+Iraq closes airspace after Israel strikes Iran|Iraq closed
+Iraq closes airspace as US strikes Iran|Iraq closed
+Israel closes airspace, strikes Iran|Israel closed
+Israel strikes Iran as Iraq, Jordan close airspace|Iraq closed, Jordan closed
+Israel strikes Iran: Iranian airspace closed|Iran closed
+US strikes Iran: Iran closes airspace|Iran closed
+Israel strikes Iran, shuts down Ben Gurion airport|Israel airport
+Israel strikes Iran, closes Tehran airport|Iran airport
+Iran strikes Israel but Jordan airspace remains open|Jordan open
+Iran strikes Israel, Jordan denies closing airspace|Jordan open
+Israel strikes Iran, reopens airspace|Israel reopened
+Israel strikes Iran and reopens its airspace|Israel reopened
+Israel strikes Iran, Iraq reopens airspace|Iraq reopened
+Israel strikes Iran, airspace closed|
+Israel strikes Iran, closing airspace|
+Israel strikes Iran closes airspace|
+Israel strikes on Iran, closes airspace|
+Israel strikes on Iran close airspace|
+Iran-Israel war closes airspace|
+Iran war: closes airspace|
+War with Iran closes airspace|
+US strikes on Iran and Iraq close airspace|
+US, Israel strike Iran, closes airspace|
+After Israel strikes Iran, closes airspace|
+Israel says Iran fires missiles, closes airspace|
+Jordan watches as Iran fires at Israel, closes airspace|
+Israel strikes Iran, Iran fires back, closes airspace|
+Israel strikes Iran, which closes its airspace|
+Israel strikes Iran, prompting Iraq to act, closes airspace|
+Israel strikes Iran, both close airspace|
+Hezbollah fires at Israel, closes airspace|
+Israel attacks in Iran - airspace closed|
+Iranian missiles hit Israel, closes airspace|"""
+
+# A main airport that stops its flights. One airline, one route, weather and plans do not count.
+HALTS = """Kuwait airport suspends flights|Kuwait halted
+Kuwait International Airport suspends all flights after drone attack|Kuwait halted
+Kuwait's main airport halts flights|Kuwait halted
+Flights suspended at Kuwait airport|Kuwait halted
+All flights halted at Dubai International Airport after missile alert|UAE halted
+Kuwait suspends flights at its main airport|Kuwait halted
+Syria suspends flights at Damascus airport|Syria halted
+Copenhagen airport halts take-offs and landings after drone sightings|Denmark halted
+Damascus airport flights suspended for 12 hours|Syria halted
+Kuwait airport closed, all flights suspended|Kuwait airport
+Kuwait airport resumes flights|Kuwait airport_open
+Flights resume at Kuwait airport|Kuwait airport_open
+Israel strikes Iran, suspends flights at Ben Gurion airport|Israel halted
+Kuwait airport suspends flights to Iran|
+Kuwait airport suspends some flights|
+Kuwait Airways suspends flights|
+Emirates suspends flights from Dubai airport|
+Lufthansa suspends flights from Kuwait airport|
+Lufthansa flights suspended at Kuwait airport|
+Kuwait airport may suspend flights|
+Dubai Airport Closed? What's the status of Emirates flights. Here's what we know so far|
+US, Israel Strike Iran: Is Dubai Airport Closed? Here's What We Know So Far|
+Israel airspace closed? Here is what we know|
+Israel closes airspace: what happens to your flight?|Israel closed
+Israel closes its airspace, what should travelers do?|Israel closed
+Emirates resumes Dubai check-in at Dubai Airport after brief suspension; full list of flight cancellations|
+Airlines Cancel Flights Across The Middle East As Iran Attacks Trigger Airspace Closures|
+Kuwait airport to suspend flights on Sunday|
+Kuwait airport suspends flights over fog|
+Brussels airport suspends flights as snow covers runway|
+Kuwait airport suspends flights for Air India|"""
 
 
 def reading(title):
@@ -114,9 +219,24 @@ def item(hours, outlet, title, now=NOW):
 BOARD_ROWS = [x.split('|') for x in BOARD.split('\n')]
 for h, outlet, title, want in BOARD_ROWS:
     check('reads: ' + title[:80], reading(title), ', '.join(sorted(want.split(', '))))
-for line in MORE.split('\n'):
+for line in (MORE + '\n' + ATTACKS + '\n' + HALTS).split('\n'):
     title, want = line.rsplit('|', 1)
     check('reads: ' + title[:80], reading(title), want)
+
+# The same sentence with many countries and verbs: a closure never goes to the wrong country.
+wrong, missed, n = [], 0, 0
+for a, b, c in (('Israel', 'Iran', 'Iraq'), ('Iran', 'Israel', 'Jordan'), ('Russia', 'Ukraine', 'Poland'), ('India', 'Pakistan', 'Afghanistan'),
+                ('Saudi Arabia', 'Yemen', 'Oman'), ('Ethiopia', 'Eritrea', 'Sudan'), ('US', 'Venezuela', 'Colombia')):
+    for hit in ('strikes', 'attacks', 'bombs', 'hits', 'fires missiles at', 'fires at', 'launches drones at', 'retaliates against', 'carries out strikes on'):
+        for close in ('closes airspace', 'shuts its airspace', 'partially closes airspace', 'seals its airspace', 'reopens airspace'):
+            for title, who in ((f'{a} {hit} {b}, {close}', a), (f'{a} {hit} {b} and {close}', a), (f'{a} {hit} {b}, {c} {close}', c),
+                               (f'{c} {close} after {a} {hit} {b}', c), (f'After {a} {hit} {b}, {c} {close}', c), (f'{a} {hit} {b} as {c} {close}', c),
+                               (f'{a} {hit} {b}, {c} responds, {close}', None)):
+                got = {r['country'] for r in C.read_headline(title)}
+                n += 1
+                wrong += [title] if got - {who} else []
+                missed += 1 if who not in (None, 'US') and not got else 0
+check(f'{n} attack-and-close sentences: none goes to the wrong country, none is missed', (wrong[:5], missed), ([], 0))
 
 # ---- one whole scan of the morning of January 2 ----
 ITEMS = [item(h, o, t) for h, o, t, _w in BOARD_ROWS]
@@ -274,6 +394,21 @@ korea = [c for c in A.to_legacy_notams(A.assemble([], READ, rules, PARTIAL, {}, 
 check('the FAA ban is for North Korea, not for the whole peninsula', [(c['country'], c['summary'][:41]) for c in korea],
       [('North Korea', 'US airlines may not fly over North Korea.')])
 A.configure('me')
+
+# ---- a main airport that stops its flights ----
+halt = [item(1, 'A News', 'Kuwait airport suspends flights'), item(2, 'B News', 'Flights suspended at Kuwait airport'),
+        item(3, 'C News', "Kuwait's main airport halts flights")]
+check('two outlets are not enough for a stopped airport', scan(halt[:2])['rows'], [])
+check('two outlets are enough where EASA warns', [r['status'] for r in scan(halt[:2], easa={'Kuwait'})['rows']], ['halted'])
+k = scan(halt)['rows']
+check('a stopped airport has its own row', [(r['country'], r['status'], C.TYPE[r['status']][0]) for r in k], [('Kuwait', 'halted', 'Main airport stopped flights')])
+check('and its own words', C.row_text(k[0]).split(' 3 outlets')[0], 'The main airport in Kuwait stopped its flights. No end is stated.')
+check('it is in the top line', C.summary_line(k), 'Main airport without flights: Kuwait.')
+check('closed by three outlets is closed', [r['status'] for r in scan(halt + [item(1, o, 'Kuwait airport closed after drone attack') for o in 'DEF'])['rows']], ['airport'])
+check('one outlet that says closed does not make it closed', [r['status'] for r in scan(halt + [item(1, 'D', 'Kuwait airport closed after drone attack')])['rows']], ['halted'])
+check('flights that resume end the row', scan(halt + [item(.2, 'D', 'Kuwait airport resumes flights'), item(.3, 'E', 'Flights resume at Kuwait airport')])['rows'], [])
+mixed = scan([item(1, o, 'Israel strikes Iran, closes its airspace') for o in ('A', 'B', 'C')], easa=EASA_12)['rows']
+check('a strike on Iran that closes Israeli airspace is an Israeli row only', [(r['country'], r['status']) for r in mixed], [('Israel', 'closed')])
 
 # ---- the clocks: a copy of a shared read keeps its own time ----
 store = {}

@@ -1,5 +1,5 @@
 """
-Asifah Analytics -- Airspace Closures  v1.0.0  (SHARED MODULE -- byte-identical on all five backends)
+Asifah Analytics -- Airspace Closures  v1.1.0  (SHARED MODULE -- byte-identical on all five backends)
 January 2, 2027
 
 WHAT IT DOES
@@ -16,6 +16,9 @@ RULES
   * A row needs 3 outlets in 48 hours, or 2 when EASA warns about the same country at the same time.
     One old story that Google News dates again as new can never make a row.
   * The country must be the one that closes. "Iraqi PM visit closes airspace at Reagan airport" is not Iraq.
+    "Israel strikes Iran, closes its airspace" is Israel. When a headline can be read two ways, it counts for nobody.
+  * A main airport that stops its flights has a row too, with its own words: it is not called closed. Weather,
+    accidents and staff walkouts do not count, and neither does one airline or one route.
   * "Partly closed" when two outlets say that only a part is closed.
   * Two outlets that report a reopening end the row, unless 3 outlets report a closure again later.
   * A row ends when its stated end passes. With no stated end it lasts 48 hours after the last
@@ -43,7 +46,7 @@ try:
 except Exception:
     _ET = timezone.utc
 
-CLOSURES_VERSION = '1.0.0'
+CLOSURES_VERSION = '1.1.0'
 GNEWS_URL = 'https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en'
 WINDOW_HOURS = 48          # reports this old still count
 AIRPORT_HOURS = 24         # an airport row with no stated end
@@ -176,7 +179,7 @@ _CLOSE_V = r'(?:(?:re-?)?clos(?:e|es|ed|ing)|shuts?(?:\s+down)?|shutting(?:\s+do
 _ADV = r'(?:temporarily|partially|partly|fully|completely|again|briefly|suddenly|now|also|all|its|their|the|entire|whole|national|civil|civilian|has|have|had|been|is|are|was|were|remains?|stays?|still|to remain|to stay|may|could|will|expected to)'
 _DROP = re.compile(r"\b(?:US|U\.S\.|Israel|US-Israel|Israel-US|US and Israel|Iran|Russia|Ukraine|India|Pakistan)\s*[-\u2013]\s*(?:US\s*[-\u2013]\s*)?"
                    r"(?:US|U\.S\.|Israel|Iran|Russia|Ukraine|India|Pakistan)\b(?:'s)?\s*(?:war|conflict|hostilities|clash(?:es)?|tensions?|strikes?|attacks?|"
-                   r"escalation|ceasefire)?|\b(?:Iran|Israel|Gaza|Ukraine|Russia|Middle East)\s+(?:war|conflict|strikes?|attacks?)\b", re.I)
+                   r"escalation|ceasefire)?|\b(?:Iran|Israel|Gaza|Ukraine|Russia|Middle East)\s+(?:war|conflict)\b", re.I)
 _MAYBE = re.compile(r"\b(?:could|may|might|would|plans?|planning|threatens?|threatened|considers?|considering|mulls?|urges?|urged|calls? (?:for|on|to)|"
                     r"prepares?|ready|wants?|asks?|refuses?|what if|if|unless|ahead of|drills?|exercises?)\b[^,;:.]{0,40}\b(?:clos|shut)", re.I)
 _STAY = re.compile(r"\b(?:stay|stays|remain|remains|kept|keeps?)\s+(?:closed|shut|sealed)\b", re.I)
@@ -184,9 +187,12 @@ _DENY = re.compile(rf"\b(?:denies|denied|deny|dismiss\w*|no plans?|not)\b[^,;:.]
                    rf"\bopen (?:skies|{_AIRSPACE})\b|\bopens? (?:its |the )?{_AIRSPACE}\s+to\b", re.I)
 _DRONES_ONLY = re.compile(r"\b(?:to|for)\s+(?:all\s+)?(?:civil\w*\s+|private\s+|hobby\s+)?drones?\b|\bdrone ban\b", re.I)
 _OTHER_SPEAKER = re.compile(r"\b(?:Trump|White House|Washington)\b[^,;:.]{0,30}\b(?:says|said|declares?|declared|orders?|announces?|warns?)\b", re.I)
-_REOPEN = re.compile(r"\b(?:re-?open(?:s|ed|ing)?|lifts?|lifted|fully opens?|resum(?:es|ed))\b", re.I)
+_REOPEN = re.compile(r"\b(?:re-?open(?:s|ed|ing)?|lifts?|lifted|fully opens?|resum(?:e|es|ed))\b", re.I)
 _REOPEN_LATER = re.compile(r"\b(?:to|will|may|could|might|when will|expected to|set to|prepares? to|hopes? to|plans? to|before|no date)\b[^,;:.]{0,40}\b(?:re-?open|lift|resum)", re.I)
 _QUESTION = re.compile(r"^(?:is|are|was|were|will|when|why|how|what|which|can|could|should|does|do)\b[^?]*\?", re.I)
+# "US, Israel strike Iran: is Dubai airport closed? Here's what we know": only the asking part is left out
+_ASKING = re.compile(r"(?:(?<=[:;.!?])|(?<=\s[-\u2013\u2014])|(?<=,)(?=\s*(?:is|are|was|will|when|why|how|what|which|can|could|should|does|do)\b)|^)"
+                     r"(?:(?![:;.!?]|\s[-\u2013\u2014]|,\s*(?:is|are|was|will|when|why|how|what|which|can|could|should|does|do)\b).)*\?(?!\s*yes\b)", re.I)
 _YES = re.compile(r"\?\s*yes\b", re.I)
 _TOLD_BEFORE = re.compile(r"\b(?:one|two|three|four|five|six|\d+)\s+(?:months?|years?)\s+(?:ago|on|after)\b|\blast (?:year|june|summer)\b|\banniversary\b|\btimeline\b|\bin review\b", re.I)
 _EXTEND = re.compile(r"\bexten(?:d|ds|ded|ding|sion)\b", re.I)
@@ -197,16 +203,38 @@ _P_SUBJECT = re.compile(rf"(?<![\w-])(?P<who>{_LIST})(?:'s)?\s+(?:government\s+|
                         rf"(?P<verb>{_CLOSE_V}|clos(?:ure|ing)\s+of)\s+(?P<mid>(?:(?:{_ADV}|{_PART}|off|of)\s+)*){_AIRSPACE}\b", re.I)
 _P_OWN = re.compile(rf"(?<![\w-])(?P<who>{_NAME}|{_ADJ})(?:'s|')?\s+(?P<mid>(?:(?:{_ADV}|{_PART}|announces?|extends?|extended|announced|orders?)\s+)*){_AIRSPACE}\s+"
                     rf"(?P<mid2>(?:(?:{_ADV}|{_PART})\s+)*)(?P<verb>{_CLOSE_V}|closures?|shutdown)\b", re.I)
-_P_INHERIT = re.compile(rf"(?:^|,|\band\b|;)\s*(?:and\s+)?(?P<verb>{_CLOSE_V})\s+(?P<mid>(?:(?:{_ADV}|{_PART}|off|of)\s+)*){_AIRSPACE}\b", re.I)
+_P_INHERIT = re.compile(rf"(?:,|\band\b|\bthen\b|;)\s*(?:and\s+)?(?:then\s+|also\s+|now\s+|immediately\s+|temporarily\s+|partially\s+|partly\s+)*(?P<verb>{_CLOSE_V})\s+(?P<mid>(?:(?:{_ADV}|{_PART}|off|of)\s+)*){_AIRSPACE}\b", re.I)
 _P_IN = re.compile(rf"\bin\s+(?P<who>{_NAME})\s*[,:\u2013\u2014-]+\s*(?P<mid>){_AIRSPACE}\s+(?P<verb>{_CLOSE_V})\b", re.I)
-_P_REOPEN = re.compile(rf"(?<![\w-])(?P<who>{_LIST}|{_ADJ})(?:'s|')?\s+(?:[\w-]+\s+){{0,3}}?(?:re-?open\w*|lifts?|lifted|resum\w+)\s+(?P<mid>(?:(?:{_ADV}|{_PART}|closure of|ban on|restrictions on)\s+)*){_AIRSPACE}\b", re.I)
+_P_REOPEN = re.compile(rf"(?<![\w-])(?P<who>{_LIST}|{_ADJ})(?:'s|')?\s+(?:(?!(?:and|then|as|after|while|but|before)\b)[\w-]+\s+){{0,3}}?(?P<verb>re-?open\w*|lifts?|lifted|resum\w+)\s+(?P<mid>(?:(?:{_ADV}|{_PART}|closure of|ban on|restrictions on)\s+)*){_AIRSPACE}\b", re.I)
+_P_INHERIT_REOPEN = re.compile(rf"(?:,|\band\b|\bthen\b|;)\s*(?:and\s+|then\s+|also\s+|now\s+)*(?P<verb>re-?opens?|re-?opened|lifts?|lifted)\s+(?P<mid>(?:(?:{_ADV}|{_PART}|closure of|ban on|restrictions on)\s+)*){_AIRSPACE}\b", re.I)
 _P_REOPEN_OWN = re.compile(rf"(?<![\w-])(?P<who>{_NAME}|{_ADJ})(?:'s|')?\s+(?P<mid>(?:(?:{_ADV}|{_PART})\s+)*){_AIRSPACE}\s+(?:(?:{_ADV}|{_PART})\s+)*re-?open\w*\b", re.I)
+_P_DENIES = re.compile(rf"(?<![\w-])(?P<who>{_LIST}|{_ADJ})(?:'s)?\s+(?:(?!(?:and|then|as|after|while|but|before)\b)[\w-]+\s+){{0,3}}?(?:denies|denied|deny)\b", re.I)
 _P_OPEN = re.compile(rf"(?<![\w-])(?P<who>{_NAME}|{_ADJ})(?:'s|')?\s+(?:[\w-]+\s+){{0,4}}?{_AIRSPACE}\b", re.I)
 _APT = r"(?:\s+(?:international\s+)?airports?)"
-_P_AIRPORT = re.compile(rf"(?<![\w-])(?P<apt>{_AIRPORT}){_APT}?\s+(?:{_ADV}\s+)*(?P<verb>{_CLOSE_V}|closures?)\b|"
+# These names mean the airport by themselves. A city or a country needs the word: "Dubai closes schools" is no airport.
+_ALONE = _rx_names(['Ben Gurion', 'Ben-Gurion', 'Rafic Hariri', 'Rafik Hariri', 'Imam Khomeini', 'Mehrabad', 'Queen Alia', 'Sheremetyevo', 'Domodedovo', 'Vnukovo',
+                    'Otopeni', 'Zvartnots', 'Noi Bai', 'Jomo Kenyatta', 'Mitiga', 'OR Tambo', 'O.R. Tambo', 'Maiquetía', 'Maiquetia', 'Toussaint Louverture', 'Tocumen', 'Guarulhos', 'Ezeiza'])
+_APT_NAMED = rf"(?:(?={_AIRPORT}{_APT}\b)|(?={_ALONE}\b))"
+_P_AIRPORT = re.compile(rf"(?<![\w-]){_APT_NAMED}(?P<apt>{_AIRPORT}){_APT}?\s+(?:{_ADV}\s+)*(?P<verb>{_CLOSE_V}|closures?)\b|"
                         rf"(?<![\w-])(?:main\s+)?(?P<who>{_NAME}|{_ADJ})(?:'s)?\s+(?:main\s+|only\s+|international\s+)*airports?\s+(?:{_ADV}\s+)*(?P<verb3>{_CLOSE_V})\b|"
                         rf"\b(?P<verb2>{_CLOSE_V})\s+(?:{_ADV}\s+|main\s+)*(?P<apt2>{_AIRPORT}){_APT}\b", re.I)
-_P_AIRPORT_OPEN = re.compile(rf"(?<![\w-])(?P<apt>{_AIRPORT}){_APT}?\s+(?:{_ADV}\s+)*re-?open\w*\b|\bre-?open\w*\s+(?:{_ADV}\s+|main\s+)*(?P<apt2>{_AIRPORT}){_APT}", re.I)
+_P_AIRPORT_OPEN = re.compile(rf"(?<![\w-]){_APT_NAMED}(?P<apt>{_AIRPORT}){_APT}?\s+(?:{_ADV}\s+)*re-?open\w*\b|\bre-?open\w*\s+(?:{_ADV}\s+|main\s+)*(?P<apt2>{_AIRPORT}){_APT}", re.I)
+_FLIGHTS = r"(?:(?:all|civil|civilian|commercial|passenger|incoming|outgoing|its|and|air)\s+)*(?:flights?(?:\s+operations)?|air traffic|traffic|operations|take-?offs(?:\s+and\s+landings)?|landings(?:\s+and\s+take-?offs)?|departures(?:\s+and\s+arrivals)?|arrivals(?:\s+and\s+departures)?)"
+_HALT_V = r"(?:suspends?|suspended|halts?|halted|stops?|stopped|pauses?|paused|grounds|grounded)"
+_ALL_ROUTES = r"(?!\s+(?:to|from|with|by|of|into|between|on)\b)(?!\s+for\s+(?!\d|the next|several|a few|an?\b|two|three|four|six|hours|second|third))"   # one route or one airline is not the airport
+_P_HALT = [
+    re.compile(rf"(?<![\w-])(?:(?P<apt>{_AIRPORT}){_APT}|(?P<who>{_NAME}|{_ADJ})(?:'s)?\s+(?:main\s+|only\s+|international\s+)*airport)\s+(?:(?:temporarily|has|have|again|briefly|also|now|partially)\s+)*"
+               rf"{_HALT_V}\s+(?P<obj>{_FLIGHTS})\b{_ALL_ROUTES}", re.I),
+    re.compile(rf"(?:^|[,;:]\s+|\s[-\u2013\u2014]\s+|\bas\s+|\band\s+)(?P<obj>{_FLIGHTS})\s+(?:(?:temporarily|has|have|been|are|were|is|was|again|briefly)\s+)*(?:suspended|halted|stopped|paused|grounded)\s+"
+               rf"(?:at|from|in and out of|out of|to and from)\s+(?:the\s+)?(?:main\s+)?(?P<apt>{_AIRPORT}){_APT}", re.I),
+    re.compile(rf"(?<![\w-])(?P<apt>{_AIRPORT}){_APT}\s+(?P<obj>{_FLIGHTS})\s+(?:(?:temporarily|has|have|been|are|were|is|was|again|briefly)\s+)*(?:suspended|halted|stopped|paused|grounded)\b{_ALL_ROUTES}", re.I),
+]
+# "Syria suspends flights at Damascus airport": only when the state itself does it; an airline that does it is one airline
+_P_HALT_BY = re.compile(rf"\b(?P<verb>{_HALT_V})\s+(?P<obj>{_FLIGHTS})\s+(?:at|from|in and out of|out of|to and from)\s+(?:(?:the|its|main|only|international|country's)\s+)*(?:(?P<apt>{_AIRPORT}){_APT}|(?P<any>airport))\b", re.I)
+_P_RESUME = re.compile(rf"(?<![\w-])(?P<apt>{_AIRPORT}){_APT}\s+(?:(?:partially|gradually|fully|has|now|again)\s+)*resum(?:es|ed)\s+{_FLIGHTS}\b{_ALL_ROUTES}|"
+                       rf"\b{_FLIGHTS}\s+(?:(?:have|has|now|gradually|partially)\s+)*resumed?\s+(?:at|from)\s+(?:the\s+)?(?P<apt2>{_AIRPORT}){_APT}", re.I)
+_NOT_SECURITY = re.compile(r"\b(?:snow\w*|storms?|sandstorm|thunderstorms?|fog|weather|ice|icy|hurricane|typhoon|cyclone|floods?|flooding|flooded|runway|outage|glitch|power cut|power failure|IT failure|"
+                           r"crash\w*|collision|emergency landing|workers|staff|unions?|walkout|volcan\w*|ash|haze|smog|dust|birds?)\b", re.I)
 _P_LIMITED = re.compile(rf"(?<![\w-])(?P<who>{_NAME}|{_ADJ})(?:'s)?\s+(?:{_ADV}\s+|extends?\s+|extended\s+|closes?\s+|bans?\s+|bars?\s+|announces?\s+)*(?:{_AIRSPACE}|ban|closure|overflights?)\b"
                         rf"[^,;:]{{0,30}}?\b(?:to|for|on|against|by)\s+(?:all\s+)?(?P<them>{_ADJ})(?:[- ]\w+)?\s+(?:aircrafts?|airlines?|planes?|flights?|carriers?|jets?|airliners?)\b", re.I)
 _AT_AIRPORT = re.compile(r"\bairspace\s+clos\w+\s+(?:at|near|around|over)\s+(?!the\b)", re.I)
@@ -231,6 +259,61 @@ def _who(text):
     return out
 
 
+# ---- who closes? ----
+# An attack verb or a small word right before a name makes that name the target: "strikes Iran", "fires at Israel".
+_HIT = (r"(?:strikes?|struck|hits?|attack(?:s|ed)?|bomb(?:s|ed)?|pounds?|pounded|shells?|shelled|raids?|raided|fires?|fired|launch(?:es|ed)?|targets?|targeted|"
+        r"invades?|invaded|warns?|warned|threatens?|threatened|blames?|blamed|accuses?|accused|tells?|told|retaliates?|retaliated|bombards?|bombarded)")
+_TARGET_BEFORE = re.compile(rf"\b(?:{_HIT}|back|on|at|against|with|of|by|from|to|near|over|in|into|inside|across|between|versus|vs\.?)\s+(?:the\s+)?$", re.I)
+_ONE = re.compile(r"^(?:re-?closes|closes|shuts|seals)\b", re.I)          # one country does it: "Iraq closes", "they close"
+_NOUN = re.compile(r"^(?:(?:strikes?|attacks?|raids?|hits?)(?:\s+(?:on|against|in|near|over|inside|across|kill\w*|continue\w*|resume\w*|force\w*|prompt\w*|close|shut)\b|\s*[,:;]|\s*$|\s+and\b)|"
+                   r"(?:war|conflict|tensions?|crisis|ceasefire|truce|escalation|hostilities|missiles?|drones?|rockets?|talks?|deal|news|live|latest|updates?)\b)", re.I)
+_OTHER_CLAUSE = re.compile(rf"\b(?:as|after|while|when|amid|because|since|before|until|but|so|which|who|that|says?|said|claims?|claimed|reports?)\s+(?:[\w-]+\s+){{0,2}}?{_NAME}\b(?!'s)", re.I)
+
+
+def _subjects(t, m):
+    """Who does it, when the names stand right before the verb: "US strikes Iran, Iraq closes airspace" is Iraq."""
+    a, text = m.start('who'), m.group('who')
+    names = [x.group(0) for x in re.finditer(rf'(?<![\w-])(?:{_NAME}|{_ADJ})(?![\w-])', text, re.I)]
+    gaps = re.split(rf'(?<![\w-])(?:{_NAME}|{_ADJ})(?![\w-])', text, flags=re.I)[1:-1]
+    target = bool(_TARGET_BEFORE.search(t[:a]))
+    one = bool('verb' in m.groupdict() and m.group('verb') and _ONE.search(m.group('verb')))
+    if len(names) < 2:
+        return [] if target else _who(text)            # "strikes Iran closes airspace": no way to know
+    if one and (target or ',' in gaps[-1]):
+        return _who(names[-1])                         # "strikes Iran, Iraq closes": the last name only
+    if target:                                         # "strikes Iran, Iraq and Jordan close": not the first name
+        first = next((i for i, g in enumerate(gaps) if ',' in g), None)
+        return [] if first is None else _who(' , '.join(names[first + 1:]))
+    return _who(text)
+
+
+def _head(t, end, verb=''):
+    """Who does it, when the verb comes after a comma or "and": "Israel strikes Iran, closes airspace" is Israel.
+    The subject opens the sentence. Any doubt gives nobody."""
+    seg = re.split(r"\s[-\u2013\u2014]\s|[:;]\s", t[:end].rstrip(' ,;'))[-1].strip()
+    m = re.match(rf"(?P<who>{_LIST})(?![\w'-])\s+(?P<rest>.+)$", seg, re.I)
+    if not m or _NOUN.match(m.group('rest')) or _OTHER_CLAUSE.search(m.group('rest')):
+        return []
+    who, rest = _who(m.group('who')), m.group('rest')
+    many = len(re.findall(rf'(?<![\w-]){_NAME}(?![\w-])', m.group('who'), re.I)) > 1
+    if many and _ONE.search(verb):                     # "US, Israel strike Iran, closes airspace"
+        return []
+    others = {c for c, _city in _who(rest)} - {c for c, _city in who}
+    if others and re.match(r"(?:clos(?:ing|ed)|shutting|sealed|shuttered)\b", verb, re.I):
+        return []                                      # "Israel strikes Iran, closing airspace": whose?
+    if ',' in rest and {c for c, _city in _who(rest.split(',', 1)[1])} - {c for c, _city in who}:
+        return []                                      # a second country comes in between
+    return who
+
+
+def _before(t, m):
+    """The state right before the verb: "Kuwait suspends flights at". Emirates is an airline here."""
+    w = re.search(rf"(?<![\w-])(?P<who>{_LIST})\s+(?:(?:temporarily|has|have|again|also|authorities)\s+)*$", t[:m.start()], re.I)
+    if not w or re.search(r'\bemirates\b', w.group('who'), re.I) or _TARGET_BEFORE.search(t[:w.start()]):
+        return []
+    return _who(w.group('who'))
+
+
 _PART_RX = re.compile(rf'\b{_PART}\b', re.I)
 _SIDE_RX = re.compile(r'\b((?:south|north)-?(?:eastern|western)|southern|northern|eastern|western)\b', re.I)
 _PART_AFTER = re.compile(r'^\s*(?:near|along|in (?:the )?(?:south|north|east|west|parts?)|over (?:the )?(?:gulf|border|south|north|east|west|parts?))|^\s*to the (?:south|north|east|west)', re.I)
@@ -238,7 +321,7 @@ _PART_AFTER = re.compile(r'^\s*(?:near|along|in (?:the )?(?:south|north|east|wes
 
 def read_headline(title):
     """-> [{'country', 'kind', 'side', 'against'}]
-    kind: closed | partial | airport | limited | reopened | airport_open | open | faa | faa_lifted"""
+    kind: closed | partial | airport | halted | limited | reopened | airport_open | open | faa | faa_lifted"""
     t = re.sub(r'\s+', ' ', _html.unescape(title or '')).replace('\u2019', "'").replace('\u2018', "'").strip()
     t = re.sub(r'\s+\|\s+[^|]{2,40}$', '', t)
     if not t or _TOLD_BEFORE.search(t):
@@ -258,7 +341,7 @@ def read_headline(title):
                         add(c, kind)
         return list(out.values())                      # the FAA's act is not the state's closure
 
-    text = _DROP.sub(lambda m: ' ' * len(m.group(0)), t)
+    text = _DROP.sub(lambda m: ' ' * len(m.group(0)), _ASKING.sub(lambda m: ' ' * len(m.group(0)), t))
     if asks or _DRONES_ONLY.search(text) or _OTHER_SPEAKER.search(text):
         return []
     lim = _P_LIMITED.search(text)
@@ -270,10 +353,11 @@ def read_headline(title):
     denied = bool(_DENY.search(text))
     if denied:
         for m in _P_OPEN.finditer(text):
-            for c, _city in _who(m.group('who')):
-                add(c, 'open')
-        if re.search(r'\bden(?:y|ies|ied)\b', text, re.I):
-            for c, _city in _who(text[:re.search(r'\bden(?:y|ies|ied)\b', text, re.I).start()]):
+            near = _who(m.group(0))                    # "Iran strikes Israel but Jordan airspace stays open" is Jordan
+            if near and (len({c for c, _city in near}) == 1 or re.search(rf"(?:{_NAME}|{_ADJ})(?:'s|')?\s+{_AIRSPACE}$", m.group(0), re.I)):
+                add(near[-1][0], 'open')
+        for m in _P_DENIES.finditer(text):
+            for c, _city in _subjects(t, m):
                 add(c, 'open')
         if out:
             return list(out.values())
@@ -282,10 +366,14 @@ def read_headline(title):
             for m in rx.finditer(text):
                 # "reopens southern airspace" or "partially reopens": a part stays closed
                 part = bool(_PART_RX.search(m.group(0)[len(m.group('who')):]))
-                for c, city in _who(m.group('who')):
+                for c, city in (_subjects(t, m) if rx is _P_REOPEN else _who(m.group('who'))):
                     add(c, 'partial' if part else 'reopened')
-        for m in _P_AIRPORT_OPEN.finditer(text):
-            add(_AIRPORT_OF[(m.group('apt') or m.group('apt2')).lower()], 'airport_open')
+        for m in _P_INHERIT_REOPEN.finditer(text):
+            for c, city in ([] if out else _head(t, m.start(), m.group('verb'))):
+                add(c, 'partial' if _PART_RX.search(m.group(0)) else 'reopened')
+        for rx in (_P_AIRPORT_OPEN, _P_RESUME):
+            for m in rx.finditer(text):
+                add(_AIRPORT_OF[(m.group('apt') or m.group('apt2')).lower()], 'airport_open')
         if out:
             return list(out.values())
     if _MAYBE.search(text) and not _STAY.search(text):
@@ -302,11 +390,12 @@ def read_headline(title):
     if not _AT_AIRPORT.search(text):
         for rx in (_P_SUBJECT, _P_OWN, _P_IN):
             for m in rx.finditer(text):
-                closure(m, _who(m.group('who')))
+                if rx is _P_IN and {c for c, _city in _who(t[:m.start()])} - {c for c, _city in _who(m.group('who'))}:
+                    continue                           # "Israel attacks in Iran - airspace closed": whose?
+                closure(m, _subjects(t, m) if rx is _P_SUBJECT else _who(m.group('who')))
         for m in _P_INHERIT.finditer(text):
-            first = re.match(rf"\s*(?P<who>{_LIST})\b(?!\s*[-\u2013])", text, re.I)
-            if first and not any(k[1] in ('closed', 'partial') for k in out):
-                closure(m, _who(first.group('who')))
+            if not any(k[1] in ('closed', 'partial') for k in out):
+                closure(m, _head(t, m.start(), m.group('verb')))
     for m in _P_AIRPORT.finditer(text):
         a = m.group('apt') or m.group('apt2')
         if a and m.group('apt') and re.match(rf"\s+{_AIRSPACE}", text[m.end('apt'):], re.I):
@@ -316,7 +405,18 @@ def read_headline(title):
         elif m.group('who'):
             for c, city in _who(m.group('who')):
                 add(c, 'airport')
-    return list(out.values())
+    if not _NOT_SECURITY.search(text):
+        for rx in _P_HALT:
+            for m in rx.finditer(text):
+                g = m.groupdict()
+                for c in ([_AIRPORT_OF[g['apt'].lower()]] if g.get('apt') else [c for c, _city in _who(g.get('who') or '')]):
+                    add(c, 'halted')
+        for m in _P_HALT_BY.finditer(text):
+            who = _head(t, m.start(), m.group('verb')) or _before(t, m)
+            for c, _city in who:
+                if not m.group('apt') or _AIRPORT_OF[m.group('apt').lower()] == c:
+                    add(c, 'halted')
+    return [r for r in out.values() if r['kind'] != 'halted' or (r['country'], 'airport') not in out]
 
 
 _HOURS = re.compile(r"\b(?:for|next|a)\s+(?:the next\s+|another\s+|at least\s+|a further\s+)?(\d{1,3}|six|twelve|twenty[- ]four|48|72)[- ]?(?:hours?|hrs?)\b", re.I)
@@ -366,7 +466,7 @@ def build_queries(backend):
     big = [a for a in airports if a]
     for i in range(0, len(big), CHUNK):
         where = ' OR '.join(_q(n) for n in big[i:i + CHUNK])
-        qs.append(f'airport (closed OR closes OR shut OR shuts OR reopens) ({where}) when:2d')
+        qs.append(f'airport (closed OR closes OR shuts OR suspends OR suspended OR halts OR halted OR reopens OR resumes) ({where}) when:2d')
     qs.append('FAA (prohibits OR bans OR bars OR restricts OR NOTAM OR lifts) airlines airspace when:3d')
     return qs
 
@@ -522,14 +622,15 @@ def rows_from(reports, backend, now, easa_countries=(), prev=None):
                 rows.append(lrow)
 
             apt_open = _nth_outlet_time([r for r in mine if r['kind'] in ('airport_open', 'reopened')], 2)
-            apt = [r for r in mine if r['kind'] == 'airport' and (not apt_open or _dt(r['at']) > apt_open)
+            apt = [r for r in mine if r['kind'] in ('airport', 'halted') and (not apt_open or _dt(r['at']) > apt_open)
                    and (now - _dt(r['at']) <= timedelta(hours=AIRPORT_HOURS) or r.get('end'))]
             if len(_outlets(apt)) >= (2 if row is not None else need):
-                a = {**base, 'lane': 'airport', 'status': 'airport'}
+                shut = [r for r in apt if r['kind'] == 'airport']       # "closed" needs as many outlets as the row itself
+                a = {**base, 'lane': 'airport', 'status': 'airport' if len(_outlets(shut)) >= (2 if row is not None else need) else 'halted'}
                 _fill(a, apt, now)
                 if not (a.get('end') and not a['end']['maybe'] and _dt(a['end']['at']) <= now):
                     if row is not None:
-                        row['airport'] = {k: a[k] for k in ('end', 'outlets', 'last_report', 'url', 'source')}
+                        row['airport'] = {k: a[k] for k in ('status', 'end', 'outlets', 'last_report', 'url', 'source')}
                     else:
                         rows.append(a)
 
@@ -549,7 +650,7 @@ def rows_from(reports, backend, now, easa_countries=(), prev=None):
     for e in ended:
         if e['country'] not in have:
             uniq.setdefault(e['country'], {**e, 'ended_at': e.get('ended_at') or e['end']['at']})
-    order = {'closed': 0, 'faa': 1, 'partial': 2, 'airport': 3, 'limited': 4}
+    order = {'closed': 0, 'faa': 1, 'partial': 2, 'airport': 3, 'halted': 4, 'limited': 5}
     rows.sort(key=lambda r: (order[r['status']], -r['outlets']))
     return rows, loose, [e for e in uniq.values() if now - _dt(e['ended_at']) <= timedelta(hours=ENDED_HOURS)]
 
@@ -568,7 +669,7 @@ def _fill(row, reps, now):
 # ========================================
 _THE = {'UAE': 'the UAE', 'Philippines': 'the Philippines'}
 TYPE = {'closed': ('Airspace closed', 'red'), 'partial': ('Airspace partly closed', 'orange'),
-        'airport': ('Main airport closed', 'orange'), 'limited': ('Airspace limited', 'yellow'),
+        'airport': ('Main airport closed', 'orange'), 'halted': ('Main airport stopped flights', 'orange'), 'limited': ('Airspace limited', 'yellow'),
         'faa': ('US flight ban reported', 'red')}
 
 
@@ -583,7 +684,7 @@ def end_text(row):
         return 'No end is stated.'
     at = _dt(e['at'])
     if e['maybe']:
-        return f"It may stay closed until at least {e['text'] if e['hours'] is None else _when(at)}."
+        return f"It may stay {'without flights' if row['status'] == 'halted' else 'closed'} until at least {e['text'] if e['hours'] is None else _when(at)}."
     if e['hours']:
         return f"The stated length is {e['hours']} hours, so it should end by about {_when(at)}."
     return f"The stated end is {e['text']}. The reports do not give the hour."
@@ -598,6 +699,8 @@ def row_text(row):
         s = f"{c} closed its {row['side']} airspace." if row.get('side') else f"{c} closed a part of its airspace. The rest stays open."
     elif st == 'airport':
         s = f"The main airport in {_the(row['country'])} is closed."
+    elif st == 'halted':
+        s = f"The main airport in {_the(row['country'])} stopped its flights."
     elif st == 'limited':
         s = f"{c} closed its airspace to aircraft from {_the(row['against'])}. Other flights can use it."
     else:
@@ -606,7 +709,7 @@ def row_text(row):
     s += ' ' + end_text(row) if st != 'faa' or row.get('end') else ''
     a = row.get('airport')
     if a:
-        s += ' The main airport is closed too.'
+        s += ' The main airport stopped its flights too.' if a.get('status') == 'halted' else ' The main airport is closed too.'
         if a.get('end') and a['end']['maybe']:
             s += f" Reports say that it may stay closed until at least {a['end']['text']}."
     return f"{s} {row['outlets']} outlets report it. Last report: {_when(_dt(row['last_report']))}."
@@ -653,6 +756,8 @@ def summary_line(rows):
         parts.append('Partly closed: ' + _join(of('partial')) + '.')
     if of('airport'):
         parts.append('Main airport closed: ' + _join(of('airport')) + '.')
+    if of('halted'):
+        parts.append('Main airport without flights: ' + _join(of('halted')) + '.')
     if of('faa'):
         parts.append('News reports say that the FAA bans or limits US flights over ' + _join(of('faa')) + '.')
     return ' '.join(parts) or None
