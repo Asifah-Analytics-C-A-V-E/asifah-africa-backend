@@ -1,4 +1,4 @@
-"""Tests for airspace_closures v1.1.0 and airspace_watch v3.3.0. No network, no Redis.
+"""Tests for airspace_closures v1.2.0 and airspace_watch v3.3.0. No network, no Redis.
 The headlines are the ones Google News gave on Jan 2 2027, and the EASA and Federal Register rows are
 what both sites showed that morning. Run: python tests/test_airspace_closures.py"""
 import os
@@ -58,7 +58,7 @@ BOARD = """3.7|Haaretz|Ben-Gurion airport shuts down as Israel's airspace closes
 5.4|Der Spiegel|Attacks on Shiite paramilitary targets in Iraq – airspace closed|Iraq closed
 4.3|Sada Elbalad English|Iran Extends Airspace Closure Until Sunday Amid Attacks|Iran closed
 9.1|Nacionale|When will flights to Israel resume? No date yet; the last two Ben Gurion closures lasted 12 days and six weeks|
-7.2|Live From A Lounge|Middle East Airspace Standoff: Dubai Airspace Closed; 10+ Air India Long-Haul Flights Diverted, IndiGo Warns of Cancellations as Airlines Face Major Disruption|UAE partial
+7.2|Live From A Lounge|Middle East Airspace Standoff: Dubai Airspace Closed; 10+ Air India Long-Haul Flights Diverted, IndiGo Warns of Cancellations as Airlines Face Major Disruption|UAE partial around Dubai
 8.6|Open Magazine|How Iran War Disrupts Dubai Flights: Impact on Air India, IndiGo, and Indian Passengers|
 1.3|Caspian Post|UAE Partially Closes Airspace, Introduces Four Flight Corridors|UAE partial
 13.2|IntelliNews|Iran halts all flights at main Tehran airport, shuts airspace|Iran closed, Iran halted
@@ -206,8 +206,30 @@ Brussels airport suspends flights as snow covers runway|
 Kuwait airport suspends flights for Air India|"""
 
 
+# The airspace around one city (Baku, January 2 2027: closed for two hours)
+CITY = """Azerbaijan Closes Baku Airspace After Explosions and Missile Reports|Azerbaijan partial around Baku
+Baku Airport Airspace Closure Disrupts Azerbaijan Airlines Flights and International Departures|Azerbaijan partial around Baku
+Azerbaijan Closes Airspace Around Baku Airport|Azerbaijan partial around Baku
+Azerbaijan closes Baku airport airspace until 18:10 UTC|Azerbaijan partial around Baku
+Azerbaijan shuts down airspace amid fears of Iran's strike|Azerbaijan closed
+Airspace over Baku closed after explosions|Azerbaijan partial around Baku
+Airspace closed over Baku as missiles fall in Salyan|Azerbaijan partial around Baku
+Israel strikes Iran, Azerbaijan closes Baku airspace|Azerbaijan partial around Baku
+Russia closes Moscow airspace after drone attack|Russia partial around Moscow
+Baku airspace reopens after two hours|Azerbaijan city_open around Baku
+Azerbaijan reopens airspace over Baku|Azerbaijan city_open around Baku
+Azerbaijan could close Baku airspace|
+Is Baku airspace closed?|
+Baku airspace to close for air show|
+Brussels airspace closed as snow falls|
+Brussels airspace closed for EU summit|
+Baku closes schools after missile alert|
+Israel closes airspace around Beirut|
+Azerbaijan denies closing Baku airspace|Azerbaijan open"""
+
+
 def reading(title):
-    return ', '.join(sorted(' '.join(x for x in (r['country'], r['kind'], r['side'] or r['against']) if x)
+    return ', '.join(sorted(' '.join(x for x in (r['country'], r['kind'], r['side'] or r['against'], r.get('city') and 'around ' + r['city']) if x)
                             for r in C.read_headline(title)))
 
 
@@ -219,7 +241,7 @@ def item(hours, outlet, title, now=NOW):
 BOARD_ROWS = [x.split('|') for x in BOARD.split('\n')]
 for h, outlet, title, want in BOARD_ROWS:
     check('reads: ' + title[:80], reading(title), ', '.join(sorted(want.split(', '))))
-for line in (MORE + '\n' + ATTACKS + '\n' + HALTS).split('\n'):
+for line in (MORE + '\n' + ATTACKS + '\n' + HALTS + '\n' + CITY).split('\n'):
     title, want = line.rsplit('|', 1)
     check('reads: ' + title[:80], reading(title), want)
 
@@ -268,6 +290,24 @@ check('Israel: the airport may stay shut until Wednesday', (by['Israel']['airpor
 check('the top line', C.summary_line(one['rows']),
       'Closed airspace: ' + C._join([r['country'] for r in one['rows'][:3]]) + '. Partly closed: ' + C._join([C._the(r['country']) for r in one['rows'][3:]]) + '.')
 print('\n'.join('      ' + C.row_text(r) + '\n      [' + C.valid_range(r) + ']' for r in one['rows']))
+
+# ---- Baku, two hours ----
+EVENING = datetime(2027, 1, 2, 17, 30, tzinfo=timezone.utc)
+baku = [item(0.3, 'Clash Report', 'Azerbaijan Closes Baku Airspace After Explosions and Missile Reports', EVENING),
+        item(0.6, 'JFeed', 'Azerbaijan Closes Airspace Around Baku Airport', EVENING),
+        item(0.2, 'KarloBag.eu', 'Baku Airport Airspace Closure Disrupts Azerbaijan Airlines Flights', EVENING)]
+seen = scan(baku, EVENING, backend='europe')['rows']
+check('three outlets: one row, only the sky around Baku', [(r['country'], r['status'], r.get('city')) for r in seen], [('Azerbaijan', 'partial', 'Baku')])
+check('its words', C.row_text(seen[0])[:82], 'Azerbaijan closed the airspace around Baku. The rest stays open. No end is stated.')
+check('six hours later the row is gone', scan(baku, EVENING + timedelta(hours=7), backend='europe')['rows'], [])
+timed = baku + [item(0.8, 'Monitor', 'Azerbaijan closes Baku airport airspace until 18:10 UTC', EVENING)]
+first = scan(timed, EVENING, backend='europe')
+check('a stated clock is the end', C.end_text(first['rows'][0]), 'The stated end is January 2, 1:10 PM EST.')
+past = scan(timed, EVENING + timedelta(hours=1), first, backend='europe')
+check('and the row ends at that time', (past['rows'], [e['country'] for e in past['ended']]), ([], ['Azerbaijan']))
+check('two outlets say that it reopened: the row ends', scan(baku + [item(0.1, 'APA', 'Baku airspace reopens', EVENING), item(0.05, 'Trend', 'Azerbaijan reopens airspace over Baku', EVENING)],
+      EVENING, backend='europe')['rows'], [])
+check('two outlets are not enough', scan(baku[:2], EVENING, backend='europe')['rows'], [])
 
 # ---- the rules ----
 old = [item(3, 'Gulf News', 'Kuwait closes airspace as region tensions rise')]

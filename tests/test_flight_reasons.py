@@ -1,4 +1,4 @@
-"""Tests for flight_reasons v1.1.1 and flight_watch v1.3.0: "Here's why", and one card per disruption.
+"""Tests for flight_reasons v1.1.1 and flight_watch v1.3.1: "Here's why", and one card per disruption.
 The headlines dated Dec 26 2026 and before are the ones the Middle East page showed that day.
 No network. Run: python tests/test_flight_reasons.py"""
 import os
@@ -435,6 +435,22 @@ def test_the_day_of_the_iran_strikes():
 def test_search_words_are_not_an_outlet():
     got = R.tracker_stories({'a': [story('US and Israel launch fresh strikes on Iran - investingLive', 'Khamenei+statement+when:7d', '20270102T001847Z')]})
     assert (got[0]['source'], got[0]['title']) == ('investingLive', 'US and Israel launch fresh strikes on Iran'), got
+
+
+def test_a_closed_sky_is_not_an_airline_that_stopped():
+    old = F.BACKEND if hasattr(F, 'BACKEND') else None
+    F.configure('europe')
+    try:
+        at = format_datetime(datetime(2027, 1, 2, 17, 12, tzinfo=timezone.utc))
+        now = datetime(2027, 1, 2, 18, 0, tzinfo=timezone.utc)
+
+        def read(t):
+            return [(r['airline'], r['status'], r['destination']) for r in F.parse_headline(t, 'https://x', at, now)]
+        assert read('Baku Airport Airspace Closure Disrupts Azerbaijan Airlines Flights and International Departures - KarloBag.eu') == []
+        assert read('Azerbaijan Closes Baku Airspace After Explosions and Missile Reports - ClashReport') == []
+        assert read('Finnair suspends Baku flights as airspace closes - Yle') == [('Finnair', 'Suspended', 'Baku')]
+    finally:
+        F.configure(old or 'me')
 
 
 if __name__ == '__main__':
