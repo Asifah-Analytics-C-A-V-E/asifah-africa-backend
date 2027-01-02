@@ -32,7 +32,7 @@ import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-VERSION = '1.5.1'   # Jan 2 2027: another place's headlines are never a country's reason (Niger quoted a Hormuz story) | 1.5.0 Dec 31 2026: Ethiopia | 1.4.0 Dec 27 2026: South Africa | 1.3.0 Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
+VERSION = '1.5.2'   # Jan 2 2027: the one that denounces, reports, suffers or repels an attack is never named as the attacker | 1.5.1 Jan 2 2027: another place's headlines are never a country's reason (Niger quoted a Hormuz story) | 1.5.0 Dec 31 2026: Ethiopia | 1.4.0 Dec 27 2026: South Africa | 1.3.0 Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
 
 _WORD = {0: 'monitoring', 1: 'rhetoric', 2: 'warning', 3: 'confrontation', 4: 'coercion', 5: 'active conflict',
          6: 'red line breached'}
@@ -469,6 +469,34 @@ def _up(t):
     return t[:1].upper() + t[1:]
 
 
+# "Le FRN denonce des attaques" (RFI, Jan 2 2027): the FRN says that it was attacked, and the page said that the FRN
+# attacked. The one that denounces, reports, suffers or repels an attack is the speaker or the target, never the attacker.
+_CONDEMNS = (r"denonc\w*|denounc\w*|denunci\w*|decr(?:y|ies|ied)|condemn\w*|condamn\w*|conden(?:a|an|o|aron|ado|ada|ados|adas)|deplor\w*|"
+             r"(?:[\u064a\u062a]\u062f\u064a\u0646|\u0627\u062f\u0627\u0646\w*|[\u064a\u062a]\u0646\u062f\u062f|\u0646\u062f\u062f\w*|[\u064a\u062a]\u0633\u062a\u0646\u0643\u0631|\u0627\u0633\u062a\u0646\u0643\u0631\w*|[\u064a\u062a]\u0634\u062c\u0628)")
+_REPORTS = (r"reports?|reporting|reported(?! (?:to|in|on)(?!\w))|complain\w*|se plain\w*|signal(?:e|ent|es|ees|ee|ait|aient)|rapport(?:e|ent|ees?|es)|fai(?:t|re|sant) etat|font etat|alert(?:e|ent|s|ed)|"
+            r"(?:[\u064a\u062a]\u0628\u0644\u063a|\u0627\u0628\u0644\u063a\w*)")
+_SUFFERS = (r"suffer\w*|repel\w*|repuls\w*|foil\w*|thwart\w*|fend\w* off|fought off|fights? off|beat\w* (?:back|off)|surviv\w*|withst\w*|(?:comes?|came|coming) under|under attack|fac(?:es?|ed|ing)|(?:was|were|been|being|are|is) (?:\w+ )?(?:hit|struck|attacked|bombed|shelled|raided|ambushed)|"
+            r"repouss\w*|dejou\w*|subi(?:t|s|e|es|ssent|ssait|r)?|essui\w*|vis(?:e|es|ee|ees) par|cibl(?:e|es|ee|ees) par|victimes? d\W?\w*|rechaz\w*|sufr\w*|repel\w*|"
+            r"(?:[\u064a\u062a]\u062a\u0635\u062f[\u064a\u0649]|\u062a\u0635\u062f\w*|[\u064a\u062a]\u0635\u062f|\u0635\u062f\u062a?|[\u064a\u062a]\u062d\u0628\u0637|\u0627\u062d\u0628\u0637\w*|[\u064a\u062a]?\u062a?\u062a\u0639\u0631\u0636\w*)")
+_CONDEMN_RX = re.compile(r"(?<!\w)(?:%s)(?!\w)" % _CONDEMNS)
+_NOT_ACTOR = re.compile(r"(?<!\w)(?:%s|%s|%s)(?!\w)" % (_CONDEMNS, _REPORTS, _SUFFERS))
+_TAKES_IT = re.compile(r"(?<!\w)(?:%s|%s)(?!\w)" % (_CONDEMNS, _SUFFERS))      # an army that reports a strike can be the one that struck
+_BEFORE_ACT = re.compile(r"[:;|]|(?<!\w)(?:%s|%s)(?!\w)" % (_KILL, _ATTACK))
+_BY = r"(?:by|par|por|\u0645\u0646 \u0642\u0628\u0644)(?: (?:the|le|la|les|des|el|los|un|une))?(?: [\w-]+){0,2}? ?"
+
+
+def _speaks_or_suffers(rx, h, words=_NOT_ACTOR):
+    """True when the headline makes this group the one that speaks of the attack or takes it: "M23 denounces attacks",
+    "the army repels a raid", "attaques denoncees par le FRN"."""
+    if re.search(r"(?<!\w)(?:%s|%s|%s) %s(?:%s)" % (_CONDEMNS, _REPORTS, _SUFFERS, _BY, rx), h):
+        return True
+    for m in re.finditer(r"(?<!\w)(?:%s)" % rx, h):
+        told = words.search(h, m.end())
+        if told and told.start() - m.end() <= 45 and not _BEFORE_ACT.search(h[m.end():told.start()]):
+            return True
+    return False
+
+
 def _did_it(slug, who, h, verbs):
     """True only when the headline itself says this group did it: the group stands
     before the verb, or right after "by" / "to" / "aux mains de". A group that is the
@@ -476,10 +504,14 @@ def _did_it(slug, who, h, verbs):
     rx = next((rx.pattern for rx, n in _WHO.get(slug, ()) if n == who), '')
     if not rx:
         return False
+    if _speaks_or_suffers(rx, h):
+        return False
     if re.search(r"(?:\bby|\bto|\bpar|aux mains|hands of)(?: (?:the|de|des|du|les|l.|d.))?(?: [\w-]+){0,2}? ?" + rx, h):
         return True
-    if re.search(r"(?<!\w)(?:accus\w*|blam\w*|den(?:y|ies|ied)|dement\w*|condemn\w*|condamn\w*)", h):
+    if re.search(r"(?<!\w)(?:accus\w*|blam\w*|den(?:y|ies|ied)|dement\w*)", h):
         return False
+    told = _CONDEMN_RX.search(h)                    # "Attaque du M23 a Uvira : l'ONU condamne": only the words before it say who acted
+    h = h[:told.start()] if told else h
     if re.search(r"(?:attaques?|avancee|offensives?|pression|blocus|progression)(?: [\w-]+){0,3} (?:de la|du|des|de l.|d.)(?: [\w-]+){0,2}? ?" + rx, h):
         return True
     m = re.search(rx + r"(?P<gap>.{0,45}?)(?<!\w)(?:%s)(?!\w)(?P<after>.{0,8})" % verbs, h)
@@ -501,12 +533,14 @@ def _event(rule, slug, h, who, country):
         if re.search(r"\bun (?:experts?|report|panel)|took part in", h):        # a report on older attacks
             return ''
         toll = _toll(h)
-        if re.search(r"(?:army|armed forces|forces|armee|military|troops)\b.{0,60}\b(?:strikes?|hit|frappe\w*)\b.{0,30}(?:bases?|positions?|hideouts?|camps?)", h) and re.search(r"militant\w*|jihad\w*|terror\w*|jnim|shabaab|rebel\w*", h):
+        army_took_it = _speaks_or_suffers(r"(?:army|armed forces|forces|armee|military|troops|ejercito|exercito|fama)(?!\w)", h, _TAKES_IT)
+        fighters_told = _speaks_or_suffers(r"(?:terrorist|islamist|jihad|djihad|militant|gunmen|rebel)\w*", h)
+        if not army_took_it and re.search(r"(?:army|armed forces|forces|armee|military|troops)\b.{0,60}\b(?:strikes?|hit|frappe\w*)\b.{0,30}(?:bases?|positions?|hideouts?|camps?)", h) and re.search(r"militant\w*|jihad\w*|terror\w*|jnim|shabaab|rebel\w*", h):
             return 'The army struck militant bases in ' + (at or country) + ' this week.'
         if who and not _did_it(slug, who, h, _KILL + '|' + _ATTACK):
             who = ''
         strike = re.search(r"drones?|air ?strikes?|frappes?|bombard\w*|shelling|\u0642\u0635\u0641|\u0645\u0633\u064a\u0631", h)
-        army = re.search(r"(?<!\w)(?:army|armed forces|armee|military|ejercito|exercito|fama)(?!\w)", h)
+        army = not army_took_it and re.search(r"(?<!\w)(?:army|armed forces|armee|military|ejercito|exercito|fama)(?!\w)", h)
         if strike:
             by = 'The army\u2019s ' if army and re.search(r"army\w* .{0,30}(?:strikes?|drones?)|(?:strikes?|drones?).{0,20} army", h) else ''
             kind = 'drone strikes' if re.search(r"drones?", h) else 'strikes'
@@ -527,11 +561,12 @@ def _event(rule, slug, h, who, country):
             return _up(toll) + ' were killed' + spot + ' this week.'
         if toll:
             did = who or ('armed men' if re.search(r"armed men|gunmen|hommes armes|homens armados", h) else 'gangs' if rule == 'gang_violence' else
-                          'Islamist fighters' if re.search(r"islamist\w*|jihad\w*|djihad\w*", h) else 'attackers')
+                          'Islamist fighters' if not fighters_told and re.search(r"islamist\w*|jihad\w*|djihad\w*", h) else 'attackers')
             if re.search(r"found dead|bodies", h):
                 return _up(toll) + ' were found dead' + spot + ' this week.'
             return _up(did) + ' killed ' + toll + spot + ' this week.'
-        if at and not re.search(r"(?<!\w)(?:repel\w*|foil\w*|repouss\w*|thwart\w*|accus\w*|blam\w*)", h) and (who or re.search(r"terrorist\w*|jihad\w*|militant\w*|gunmen|rebel\w*", h)):
+        if at and not re.search(r"(?<!\w)(?:repel\w*|foil\w*|repouss\w*|thwart\w*|accus\w*|blam\w*)", h) and (
+                who or not fighters_told and not re.search(r"(?<!\w)(?:denonc\w*|denounc\w*|denunci\w*|decr(?:y|ies|ied))(?!\w)", h) and re.search(r"terrorist\w*|jihad\w*|militant\w*|gunmen|rebel\w*", h)):
             return _up(who or 'armed militants') + ' attacked ' + at + ' this week.'
         return ''
     if rule == 'changed_hands':
