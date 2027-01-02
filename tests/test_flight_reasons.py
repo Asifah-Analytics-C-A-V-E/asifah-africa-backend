@@ -1,4 +1,4 @@
-"""Tests for flight_reasons v1.1.0 and flight_watch v1.2.0: "Here's why", and one card per disruption.
+"""Tests for flight_reasons v1.1.1 and flight_watch v1.3.0: "Here's why", and one card per disruption.
 The headlines dated Dec 26 2026 and before are the ones the Middle East page showed that day.
 No network. Run: python tests/test_flight_reasons.py"""
 import os
@@ -388,6 +388,53 @@ def test_scan_survives_a_bad_tracker():
 def test_labels_match_the_destinations():
     labels = {e['label'] for p in F.PROFILES.values() for e in p['destinations']}
     assert set(R.TRACKERS) <= labels, set(R.TRACKERS) - labels
+
+
+# What the Middle East page showed on Jan 2 2027, the day of the new US and Israeli strikes on Iran:
+# headline | where each record must go ("airline > country" or "origin > country")
+STRIKE_DAY = """Iran war throws NYC air travel into chaos as JFK flights canceled, Newark jet forced to turn around over Atlantic|
+Flights Cancelled Amid US-Iran War: What Happens To Your Booked Tickets?|
+Damascus airport suspends flights for 24 hours: Syria state media|Not named > Syria
+Syria, Iraq suspends flights for 24 hours|Not named > Syria; Not named > Iraq
+Emirates suspends Dubai check-in, Air India and IndiGo warn of flight disruptions amid rising Middle East tensions|Air India > UAE; Emirates > UAE; IndiGo > UAE
+IndiGo, Air India Cancel Flights To Middle East As US-Iran War Resumes|Air India > Region; IndiGo > Region
+Emirates suspends Dubai flights over Middle East tension|Emirates > UAE
+Emirates cancels Entebbe\u2013Dubai flights amid Middle East escalation|Emirates > Region
+Is flydubai flying today? Yes, but Tel Aviv, Beirut and Iraq flights are cancelled|flydubai > Israel; flydubai > Lebanon; flydubai > Iraq
+Middle East at war: Scores of flights cancelled, delayed after US-Israel strikes against Iran|
+Israel, Iran and Syria close airspace after US-Israeli strikes disrupt Middle East flights|
+Iraq closes airspace for 24 hours: State media|
+Israel closes airspace, suspends flights as sirens sound nationwide amid Iran strikes|Not named > Israel
+Kazakhstan's airlines suspend flights to Dubai amid Middle East situation|Kazakhstan > UAE
+SriLankan Airlines cancels Middle East flights amid escalating tensions|SriLankan Airlines > Region
+British Airways cancels Heathrow flights to Middle East including Dubai as Trump launches strikes on Iran|British Airways > Region
+US-Iran conflict disrupts flights as Air India, IndiGo suspend services|Air India > Region; IndiGo > Region
+US strikes on Iran disrupts flights, Air India warns of delays and cancellations|Air India > Region
+US-Iran conflict: Emirates resumes Dubai airport check-in, several flights cancelled|Emirates > UAE
+Emirates Confirms International Flight Cancellations After Iran Strikes|Emirates > Region
+Iran halts all flights at main Tehran airport, shuts airspace|Not named > Iran
+Lufthansa suspends flights to Tehran and Tel Aviv as Iran war resumes|Lufthansa > Iran; Lufthansa > Israel
+Air Canada, Lufthansa cancel Israel flights after Iran attacks|Air Canada > Israel; Lufthansa > Israel
+Iraq suspends all Beirut flights|Iraq > Lebanon
+Iran war: Norse Atlantic halts flights as fuel costs rise|"""
+
+
+def test_the_day_of_the_iran_strikes():
+    F._build_tables('me')
+    now, wrong = datetime(2027, 1, 2, 9, tzinfo=timezone.utc), []
+    for line in STRIKE_DAY.split('\n'):
+        t, want = line.rsplit('|', 1)
+        recs = F.parse_headline(t + ' - Paper', 'x', 'Sat, 02 Jan 2027 08:00:00 GMT', now=now)
+        got = [f"{r['origin'] if r['origin'] != 'Various' else r['airline']} > "
+               f"{'Region' if 'region-wide' in r['country'] else r['country']}" for r in recs]
+        if sorted(got) != sorted(w for w in want.split('; ') if w):
+            wrong.append((t, got))
+    assert not wrong, wrong
+
+
+def test_search_words_are_not_an_outlet():
+    got = R.tracker_stories({'a': [story('US and Israel launch fresh strikes on Iran - investingLive', 'Khamenei+statement+when:7d', '20270102T001847Z')]})
+    assert (got[0]['source'], got[0]['title']) == ('investingLive', 'US and Israel launch fresh strikes on Iran'), got
 
 
 if __name__ == '__main__':

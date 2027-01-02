@@ -38,7 +38,7 @@ import re
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlparse
 
-FLIGHT_REASONS_VERSION = '1.1.0'
+FLIGHT_REASONS_VERSION = '1.1.1'
 
 # Destination label (flight_watch.PROFILES) -> tracker id. The page is
 # rhetoric-<id>.html and the stored result is rhetoric:<id>:latest.
@@ -269,11 +269,24 @@ def _when(s):
         return None
 
 
+# Some trackers store the search words as the source: "Khamenei+statement+when:7d". That is not an outlet.
+_SEARCH_WORDS_RX = re.compile(r'^\S*\+\S*$|\bwhen:\d+[dhy]\b|\bOR\b|^"')
+
+
+def _name_from_title(item):
+    """Google News puts the outlet at the end of the title: "... Khamenei - investingLive"."""
+    t = str(item.get('title') or item.get('headline') or '')
+    tail = t.rsplit(' - ', 1)[1].strip() if ' - ' in t else ''
+    return tail if 0 < len(tail) <= 50 else ''
+
+
 def _outlet(item):
     src = item.get('source') or item.get('outlet') or ''
     if isinstance(src, dict):
         src = src.get('name') or ''
     src = str(src).strip()
+    if _SEARCH_WORDS_RX.search(src):
+        src = _name_from_title(item)
     url = str(item.get('url') or item.get('link') or '')
     host = (urlparse(url).hostname or '').lower() if url.startswith('http') else ''
     if not src or src.lower().startswith(('gdelt', 'google news', 'newsapi', 'brave', 'unknown')):
@@ -299,6 +312,9 @@ def tracker_stories(payload, limit=600):
                     if isinstance(src, dict):
                         src = src.get('name')
                     src = str(src or '').strip()
+                    if _SEARCH_WORDS_RX.search(src):
+                        src = _name_from_title(o) or outlet
+                        title = re.sub(r'\s+-\s+' + re.escape(src) + r'\s*$', '', title)
                     out.append({'title': re.sub(r'\s+', ' ', title).strip()[:160], 'when': d, 'outlet': outlet,
                                 'source': outlet if not src or src.lower().startswith('gdelt') else src,
                                 'url': url if url.startswith('http') else ''})
