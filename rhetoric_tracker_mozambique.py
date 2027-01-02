@@ -1338,7 +1338,7 @@ def _score_actor(articles):
         if a.get('voice') == 'maputo_aligned':
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
-            if not tracker_discipline.not_an_attack(a):
+            if not tracker_discipline.not_an_attack(a) and not tracker_discipline.abroad(a, 'mozambique', STRONG_TOKENS):
                 tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     scored = [a for a in articles if a.get('voice') != 'voice_of_russia']
     ranked = sorted(scored, key=lambda a: (a.get('voice') != 'maputo_aligned', a.get('feed_weight', 1.0)),

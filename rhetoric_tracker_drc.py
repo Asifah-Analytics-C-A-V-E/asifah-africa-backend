@@ -1411,7 +1411,7 @@ def _score_actor(articles):
         langs[a.get('language', 'en')] = langs.get(a.get('language', 'en'), 0) + 1
         srcs[a.get('source', '?')] = srcs.get(a.get('source', '?'), 0) + 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
-            if not tracker_discipline.not_an_attack(a):
+            if not tracker_discipline.not_an_attack(a) and not tracker_discipline.abroad(a, 'drc', STRONG_TOKENS):
                 tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     ranked = sorted(articles, key=lambda a: (ladder_rung('%s %s' % (a.get('title', ''), a.get('description', ''))),
                                              a.get('feed_weight', 1.0)), reverse=True)

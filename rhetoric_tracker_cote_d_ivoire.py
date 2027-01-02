@@ -85,7 +85,7 @@ except ImportError:
     FEEDPARSER_AVAILABLE = False
     print("[CI Rhetoric] feedparser unavailable -- RSS disabled")
 
-MODULE_VERSION = '1.0.2'   # Dec 6 2026 (c): Burkina Faso's coast-edge read feeds the northern shield (pressure next door, labelled, never an incident). 1.0.1 Dec 6 2026 (b): writes its northern ladder to the shared coast:reached signal (coast_reached.py) and carries the coast panel. 1.0.0 Dec 6 2026: first build (succession watch, northern shield, China debt-call watch)
+MODULE_VERSION = '1.0.3'   # Jan 2 2027: an attack in Cameroon, a training for health workers and a general's warning are no attack in the north; "will" is not "ill". 1.0.2 Dec 6 2026 (c): Burkina Faso's coast-edge read feeds the northern shield (pressure next door, labelled, never an incident). 1.0.1 Dec 6 2026 (b): writes its northern ladder to the shared coast:reached signal (coast_reached.py) and carries the coast panel. 1.0.0 Dec 6 2026: first build (succession watch, northern shield, China debt-call watch)
 _RECENCY_STATE = {'last': None}
 OUTLET_CAP = 2
 
@@ -500,7 +500,7 @@ _NUM = (r'(?:1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}|ten|eleven|twelve|fifteen|twenty|t
         r'des dizaines de)')
 _NORTH_TOWNS = (r'(?:kafolo|tougbo|t[ée]hini|bouna|doropo|kong|ferk[ée]|ferkess[ée]dougou|korhogo|odienn[ée]|'
                 r'tengr[ée]la)')
-_TAKEN = r'(?:captured|seized|overrun|overran|falls|fell|occupied|taken|prise?s?|occup[ée]e?s?|tomb[ée]e?)'
+_TAKEN = r'(?:captured|seized|overrun|overran|falls|fell|occupied|taken|prise?s?|occup[ée]e?s?|tomb[ée]e?)' + tracker_discipline.NOT_A_CAPTURE
 NORTH_LADDER = [
     (5, [_NORTH_TOWNS + r'[^.]{0,30}' + _TAKEN,
          r'(?:attack|attentat|attaque)[^.]{0,20}(?:in|à|a) abidjan', r'abidjan[^.]{0,20}(?:attack|attentat)',
@@ -525,6 +525,8 @@ SHIELD_STATES = ['unread', 'thin', 'shield_holds', 'pressure_next_door', 'shield
 # ════════════════════════════════════════════════════════════
 SUCCESSION_ANCHOR = ['ouattara', 'chef de l\'état', 'président ivoirien', 'ivorian president', 'présidence ivoirienne',
                      "ivory coast's president", 'président de la république']
+# Short words that hide in others: "Ivory Coast will pay a 13th month" read as the president being "ill".
+_WHOLE_WORDS = {'ill ', 'heir', 'is well'}
 SUCCESSION_LAYERS = {
     'health':       ['health', 'santé', 'hospital', 'hôpital', 'hospitalisé', 'hospitalised', 'hospitalized',
                      'medical', 'médical', 'soins', 'treatment', 'malade', 'ill ', 'illness', 'evacuated',
@@ -1028,6 +1030,8 @@ def front_ladder(articles, rung_fn):
     rated = []
     for a in articles:
         r = rung_fn('%s %s' % (a.get('title', ''), a.get('description', '')))
+        if r >= 3 and tracker_discipline.only_a_warning(a.get('title', ''), rung_fn):
+            r = 2
         rated.append((r, (a.get('source') or a.get('feed_id') or '?').lower(), a))
     rated = tracker_discipline.fighting_rungs(rated, 'cote_d_ivoire', STRONG_TOKENS)
     raw_max = max(r for r, _, _ in rated)
@@ -1094,7 +1098,7 @@ def _score_actor(articles):
         if a.get('voice') == 'abidjan_aligned':
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
-            if not tracker_discipline.not_an_attack(a):
+            if not tracker_discipline.not_an_attack(a) and not tracker_discipline.abroad(a, 'cote_d_ivoire', STRONG_TOKENS):
                 tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     scored = [a for a in articles if not _is_voice_of(a)]
     ranked = sorted(scored, key=lambda a: (a.get('voice') != 'abidjan_aligned', a.get('feed_weight', 1.0)),
@@ -1184,7 +1188,7 @@ def _succession_watch(gated, today=None):
             continue
         src = (a.get('source') or '?').lower()
         for layer, words in SUCCESSION_LAYERS.items():
-            if any(w in body for w in words):
+            if any(_wb(w.strip(), body) if w in _WHOLE_WORDS else w in body for w in words):
                 layers[layer].setdefault(src, a)
     n = {k: len(v) for k, v in layers.items()}
     if n['death_report'] >= 2 and n['reassurance'] == 0:

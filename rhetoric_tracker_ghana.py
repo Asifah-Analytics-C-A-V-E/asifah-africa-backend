@@ -451,7 +451,7 @@ _NUM = (r'(?:1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}|ten|eleven|twelve|fifteen|twenty|t
         r'a dozen|dozens of|hundreds of)')
 _NORTH_TOWNS = (r'(?:bawku|bolgatanga|tamale|paga|hamile|pusiga|zebilla|garu|binduri|bunkpurugu|yendi|'
                 r'chereponi|nkwanta|navrongo|lawra|tumu|walewale|damongo)')
-_TAKEN = r'(?:captured|seized|overrun|overran|falls|fell|occupied|taken)'
+_TAKEN = r'(?:captured|seized|overrun|overran|falls|fell|occupied|taken)' + tracker_discipline.NOT_A_CAPTURE
 NORTH_LADDER = [
     (5, [_NORTH_TOWNS + r'[^.]{0,30}' + _TAKEN, r'(?:attack|bombing|blast)[^.]{0,20}in accra',
          r'(?:military|army|police) (?:base|camp|post) (?:overrun|captured)']),
@@ -957,6 +957,8 @@ def front_ladder(articles, rung_fn, cap=5):
     rated = []
     for a in articles:
         r = min(rung_fn('%s %s' % (a.get('title', ''), a.get('description', ''))), cap)
+        if r >= 3 and tracker_discipline.only_a_warning(a.get('title', ''), rung_fn):
+            r = 2
         rated.append((r, (a.get('source') or a.get('feed_id') or '?').lower(), a))
     rated = tracker_discipline.fighting_rungs(rated, 'ghana', STRONG_TOKENS)
     raw_max = max(r for r, _, _ in rated)
@@ -1023,7 +1025,7 @@ def _score_actor(articles):
         if a.get('voice') == 'accra_aligned':
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
-            if not tracker_discipline.not_an_attack(a):
+            if not tracker_discipline.not_an_attack(a) and not tracker_discipline.abroad(a, 'ghana', STRONG_TOKENS):
                 tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     scored = [a for a in articles if not _is_voice_of(a)]
     ranked = sorted(scored, key=lambda a: (a.get('voice') != 'accra_aligned', a.get('feed_weight', 1.0)), reverse=True)
@@ -1074,7 +1076,8 @@ def _north_split(kinetic_articles):
         feud = 'bawku' in body or 'chieftaincy' in body or 'kusasi' in body or 'mamprusi' in body
         if north and jw:
             jihad.append(a)
-            if feud and not _HISTORICAL_YEAR.search(body):   # a retrospective is not a meeting point
+            # neither a retrospective nor a headline about another country is a meeting point
+            if feud and not _HISTORICAL_YEAR.search(body) and not tracker_discipline.abroad(a, 'ghana', STRONG_TOKENS):
                 meeting.append(a)
         elif north or feud:
             communal.append(a)

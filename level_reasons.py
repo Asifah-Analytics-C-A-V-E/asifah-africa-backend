@@ -32,7 +32,7 @@ import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-VERSION = '1.5.0'   # Dec 31 2026: Ethiopia | 1.4.0 Dec 27 2026: South Africa | 1.3.0 Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
+VERSION = '1.5.1'   # Jan 2 2027: another place's headlines are never a country's reason (Niger quoted a Hormuz story) | 1.5.0 Dec 31 2026: Ethiopia | 1.4.0 Dec 27 2026: South Africa | 1.3.0 Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
 
 _WORD = {0: 'monitoring', 1: 'rhetoric', 2: 'warning', 3: 'confrontation', 4: 'coercion', 5: 'active conflict',
          6: 'red line breached'}
@@ -74,7 +74,7 @@ _C = {
 _START = {'car': 'The Central African Republic', 'drc': 'The DR Congo', 'us': 'The United States'}
 # Other places. A headline about one of these and not about the country itself
 # is not a reason for the country's level.
-_ELSEWHERE = r"nigeria\w*|benin\w*|togo\w*|chad\b|tchad\w*|ethiopia\w*|kenya\w*|uganda\w*|burundi\w*|ukrain\w*|gaza|israel\w*|iran\w*|syria\w*|yemen\w*|colombia\w*|ecuador\w*|brazil\w*|brasil\w*|haiti\w*|nicaragua\w*|guatemala\w*|el salvador|greenland\w*|taiwan\w*|japan\w*|philippin\w*|pakistan\w*|afghan\w*|iraq\w*|lebanon|south sudan\w*|libya\w*"
+_ELSEWHERE = r"nigeria\w*|benin\w*|togo\w*|chad\b|tchad\w*|ethiopia\w*|kenya\w*|uganda\w*|burundi\w*|ukrain\w*|gaza|israel\w*|iran\w*|syria\w*|yemen\w*|colombia\w*|ecuador\w*|brazil\w*|brasil\w*|haiti\w*|nicaragua\w*|guatemala\w*|el salvador|greenland\w*|taiwan\w*|japan\w*|philippin\w*|pakistan\w*|afghan\w*|iraq\w*|lebanon|south sudan\w*|libya\w*|irgc|tehran|hormuz|cameroon\w*|cameroun\w*|tanzania\w*|tanzanie\w*|zambia\w*|zambie\w*|malawi\w*|angola\w*|guinea\w*|guinee\w*|senegal\w*|gabon\w*|mauritania\w*|mauritanie\w*|algeri\w*|libye\w*"
 
 # Armed groups by country: (words in the headline, name for a general reader)
 _WHO = {
@@ -212,7 +212,8 @@ _ASKS = re.compile(r"\?\s*$|^list:|^(?:how|why|what|who|when|where|is|are|can|co
 _SKIP_OUTLET = re.compile(r"britannica|wikipedia|facebook|youtube|reddit|holiday hours|instagram|tiktok|bluesky|pinterest|tasnim|press ?tv|fars news|mehr news|hispantv|sputnik|\brt\b|\btass\b|cgtn|xinhua|global times", re.I)
 _FEEDS = re.compile(r"^(?:googlenews|google news|gnews|gdelt|rss|newsapi|brave|bing|telegram|bluesky|reddit|unknown)\b", re.I)
 _SKIP_KEYS = {'voice_of_lane', 'voices', 'voice_of', 'spokes', 'spokes_written', 'outbound_spokes', 'convergence_panel', 'ripple', 'ripples', 'ripple_map',
-              'historical_matches', 'level_explainer', 'milestones', 'hub_presence', 'rumint', 'foreign_shabaab_dropped', 'disaster_state', 'humanitarian_context'}
+              'historical_matches', 'level_explainer', 'milestones', 'hub_presence', 'rumint', 'foreign_shabaab_dropped', 'disaster_state', 'humanitarian_context',
+              'crosstheater_amplifiers'}      # Jan 2 2027: other places' readings, kept for context. Niger's holds the Strait of Hormuz and its headlines
 _NAMES = {'rfi': 'RFI', 'rfi afrique': 'RFI', 'bbc': 'BBC', 'tv5monde': 'TV5Monde', 'dw.com': 'DW', 'bloomberg.com': 'Bloomberg', 'corbeaunews-centrafrique.org': 'Corbeau News',
           'un news': 'UN News', 'citinewsroom.com': 'Citi Newsroom', 'ibtimes.co.uk': 'International Business Times', 'ghanamma.com': 'Ghanamma', 'اليوم السابع': 'Youm7'}
 _LANG = {'fr': 'French', 'es': 'Spanish', 'pt': 'Portuguese', 'ar': 'Arabic'}

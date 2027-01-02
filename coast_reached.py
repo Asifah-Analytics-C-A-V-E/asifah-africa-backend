@@ -38,13 +38,16 @@ from datetime import datetime, timezone
 
 import requests
 
-VERSION = '1.1.0'
+VERSION = '1.1.1'   # Jan 2 2027: a crossing that never happened is taken out of the record (TAKEN_BACK)
 KEY = 'coast:reached'
 TTL_SEC = 14 * 24 * 3600
 STALE_HOURS = 36
 
 UPSTASH_REDIS_URL = (os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL') or '').rstrip('/')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN') or ''
+
+# A crossing that this tracker got wrong: its time of first record, and why. The next scan drops it.
+TAKEN_BACK = {'cote_d_ivoire': '2027-01-02T06:05'}   # no attack: a health training, a warning and an attack in Cameroon
 
 # Coastal states on the watch, with the last attack year that is public record.
 # Benin and Togo are ALREADY reached (the warning cases); listed so the panel can
@@ -92,6 +95,9 @@ def update(country, jihadist_level, outlets_at_level, state, evidence=None, now=
     rec = _get() or {'rows': {}}
     rows = rec.setdefault('rows', {})
     prev = rows.get(country) or {}
+    wrong = TAKEN_BACK.get(country)
+    if wrong and str(prev.get('first_reached_at') or '').startswith(wrong):
+        prev = {}
     reached = jihadist_level >= 3 and outlets_at_level >= 2
     row = {'country': country, 'jihadist_level': jihadist_level, 'outlets_at_level': outlets_at_level,
            'state': state, 'reached': reached, 'checked_at': now,
