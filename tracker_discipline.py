@@ -537,8 +537,32 @@ def fighting_rungs(rated, home=None, places=()):
 _COUP = re.compile(r'coup|mutin|regime', re.I)
 
 
+# "En Centrafrique, pourquoi parle-t-on encore de l'independance ... massacres ...?" (Jan 2 2027): an opinion piece that
+# asks why is no report of a massacre.
+_ASKS_WHY = re.compile(r"^(?:[^,?]{0,40}, )?(?:pourquoi|why|por qu[eé]|porque)\b.{20,}\?", re.I)
+
+
+# "Ses partisans réclament l'arrestation de ..." asks for an arrest and reports none; a warrant is no arrest either.
+# The Americas server has the same rule (wha_rhetoric_engine.py, Jan 2 2027).
+_ARREST = r"(?:arrest(?:s|ed|ation|ations)?|capture|detention|détention|interpellation|arrêtée?s?|aprehensi[oó]n|captura|detenci[oó]n|arresto|pris[aã]o|deten[cç][aã]o)"
+_WANTED = re.compile(
+    r"(?<!\w)(?:demand\w*|call(?:s|ed|ing)? for|urg(?:e|es|ed|ing)|ask(?:s|ed|ing)? for|seek(?:s|ing)?|sought|wants?|warrants?|orders?|"
+    r"exig\w*|r[eé]clam\w*|solicit\w*|insist\w*|appel\w* (?:à|a)|requier\w*|mandats?|pid(?:e|en|i[oó]|ieron)|orden(?:es)?|"
+    r"ped(?:e|em|iu|iram)|mandados?)(?: [\w'’-]+){0,6}?(?: |['’])" + _ARREST + r"(?!\w)", re.I)
+
+
+def _only_wanted(text):
+    """True when the text speaks of an arrest only as something asked for or ordered."""
+    rest = _WANTED.sub(' ', text)
+    return rest != text and not re.search(r"(?<!\w)" + _ARREST + r"(?!\w)", rest, re.I)
+
+
 def saw_tripwire(seen, tid, sev, article, in_title):
     """Note one outlet's story for a red line (Dec 27 2026). in_title: the headline itself names it."""
+    if _ASKS_WHY.search(str(article.get('title') or '').strip()):
+        return
+    if 'arrest' in str(tid) and _only_wanted('%s %s' % (article.get('title') or '', article.get('description') or '')):
+        return
     outlets, name = seen.setdefault((tid, sev), {}), str(article.get('source', '?')).lower()
     if name not in outlets or (in_title and not outlets[name][0]):
         outlets[name] = (bool(in_title), article)
