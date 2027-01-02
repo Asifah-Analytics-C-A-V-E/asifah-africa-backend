@@ -1,6 +1,15 @@
 """
-Asifah Analytics -- Flight Watch  v1.2.0  (SHARED MODULE -- byte-identical on all five backends)
+Asifah Analytics -- Flight Watch  v1.3.0  (SHARED MODULE -- byte-identical on all five backends)
 November 1, 2026; v1.1.0 and v1.2.0 December 26, 2026
+
+v1.3.0 (January 2, 2027): FIXES FROM THE DAY OF THE NEW IRAN STRIKES
+  * A war is no route. "US-Iran conflict disrupts flights as Air India suspends services" stood on the board
+    as Air India's flights to Iran. It is the region's news now, and "Dubai flights suspended over Middle
+    East tension" is Dubai.
+  * Places in a list are all destinations: "Tel Aviv, Beirut and Iraq flights are cancelled" is no Iraq to
+    Beirut route, and "Syria, Iraq suspend flights" is two countries.
+  * "Israel, Iran and Syria close airspace" is a row in the airspace panel (airspace_closures.py), not a route.
+  * While a country in the region has closed airspace, the scan runs every 2 hours, not every 6.
 
 v1.2.0: FIXES FROM THE FIRST LIVE SCAN
   * One snowfall or fog day at one place is one card, however many outlets count
@@ -85,7 +94,7 @@ except Exception as _fr_err:                      # the scan runs without the "w
     print(f"[Flights] flight_reasons not loaded: {type(_fr_err).__name__}: {str(_fr_err)[:100]}")
     attach_reasons = cause_kind = other_cause = None
 
-FLIGHT_WATCH_VERSION = '1.2.0'
+FLIGHT_WATCH_VERSION = '1.3.0'
 FLIGHT_USER_AGENT = (f'AsifahAnalytics-Flights/{FLIGHT_WATCH_VERSION} '
                      f'(OSINT monitoring tool; +https://asifahanalytics.com)')
 
@@ -94,6 +103,7 @@ UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN')
 
 GNEWS_URL = 'https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en'
 SCAN_INTERVAL_SEC = 6 * 60 * 60
+BUSY_INTERVAL_SEC = 2 * 60 * 60    # while a country in the region has closed airspace
 NEWS_WINDOW_DAYS = 30          # plain suspensions / cancellations / resumptions
 DECLARED_WINDOW_DAYS = 180     # a suspension with a future end date stays this long
 INDEFINITE_WINDOW_DAYS = 90    # "until further notice"
@@ -616,12 +626,29 @@ def _cause_spans(text):
     return spans
 
 
+def _acting_list(text, dests):
+    """The places at the start of "Syria, Iraq suspend flights": both stop flights, and there is no route."""
+    run, at = [], 0
+    for d in sorted(dests, key=lambda d: d[2]):
+        if not re.fullmatch(r'\s*(?:,|and|&|,\s*and)?\s*', text[at:d[2]]):
+            break
+        run.append(d)
+        at = d[2] + len(d[1])
+    if len(run) > 1 and re.match(r"\s+(?:has\s+|have\s+|will\s+|to\s+)?" + _STOP_VERB + r'\s+(?:all\s+)?(?:\w+\s+)?flights\b', text[at:], re.I):
+        return run
+    return []
+
+
 def choose_destinations(text, dests):
     """dests: [(entry, alias, pos)] -> (the destinations, [labels of the other places named]).
     A place that flights go to beats a place that only acts ("Iraq suspends all Beirut
     flights" is Beirut), and both beat a place that is only in the reason."""
     if len(dests) < 2:
         return dests, []
+    together = _acting_list(text, dests)
+    if together:
+        names = {d[0]['label'] for d in together}
+        return together, [d[0]['label'] for d in dests if d[0]['label'] not in names]
     causes = _cause_spans(text)
     ranked = []
     for entry, alias, pos in dests:
@@ -682,14 +709,14 @@ def find_destinations(text):
             nonhub_elsewhere.add(lab)
     out = []
     for lab, h in hits.items():
-        if h['all_hub'] and (nonhub_elsewhere - {lab}):
-            continue
+        if h['all_hub'] and (nonhub_elsewhere - {lab}) and not re.search(r'\b(?:to|for)\s+$', text[:h['pos']], re.I):
+            continue                                # "flights to Dubai" by Kazakhstan's airlines do go to Dubai
         out.append((h['entry'], h['alias'], h['pos']))
     out.sort(key=lambda r: r[2])
     return out[:MAX_DEST_PER_HEADLINE]
 
 
-def find_origin(text, dest_label, dest_alias=''):
+def find_origin(text, dest_label, dest_alias='', skip=()):
     """The other end of the route, only where the headline gives one: "from X", "between X
     and Y", "X-Beirut", "X to Beirut", or the place that acts ("Iraq suspends Beirut flights")."""
     if '(region-wide)' in dest_label:
@@ -697,7 +724,7 @@ def find_origin(text, dest_label, dest_alias=''):
     causes = _cause_spans(text)
     acts = None
     for lab, name, rx in _GLOBAL_ALL:
-        if lab == dest_label:
+        if lab == dest_label or lab in skip:        # another destination of this headline is no origin
             continue
         for m in rx.finditer(text):
             if any(a <= m.start() < b for a, b in causes):
@@ -707,7 +734,9 @@ def find_origin(text, dest_label, dest_alias=''):
                 return name
             if dest_alias and re.match(r'^\s*(?:[-\u2013\u2014/]|to\b)\s*' + re.escape(dest_alias) + r'(?!\w)', after, re.I):
                 return name
-            if acts is None and re.match(r"^(?:'s)?(?:\s+[\w-]+){0,3}?\s+" + _STOP_VERB + r'\b', after, re.I):
+            # "Tel Aviv, Beirut and Iraq flights are cancelled": Iraq is one more destination there
+            if acts is None and not re.match(r"^(?:'s)?\s+(?:airport\s+)?(?:flights?|routes?|services?)\b", after, re.I) and \
+                    re.match(r"^(?:'s)?(?:\s+[\w-]+){0,3}?\s+" + _STOP_VERB + r'\b', after, re.I):
                 acts = name
     return acts
 
@@ -840,7 +869,27 @@ def is_one_off(r):
     return r['airline'] == 'Not named' and bool(_AIRPORT_PAUSE_RX.search(h))
 
 
-_PLACE_WAR_RX = re.compile(r'\b(?:Iran|Israel|Gaza|Ukraine|Russia|Middle East|Lebanon|Sudan)[- ]war\b', re.I)
+# A war is a reason, not a route: "US-Iran conflict disrupts flights as Air India suspends services" is no
+# route to Iran, and "flights to Dubai amid Middle East tensions" goes to Dubai. Blanked before the places are read.
+_SIDE = r"(?:US|U\.S\.|USA|America|Israel|Iran|Gaza|Ukraine|Russia|Lebanon|Sudan|India|Pakistan|Hamas|Hezbollah|Houthi)"
+_FIGHT = (r"(?i:wars?|conflicts?|strikes?|airstrikes?|air strikes?|attacks?|hostilities|tensions?|clash(?:es)?|escalation|crisis|"
+          r"confrontation|standoff|ceasefire|situation|unrest|flare-?up)")
+_PLACE_WAR_RX = re.compile(
+    rf"\b{_SIDE}(?:(?:\s*[-\u2013/]\s*|\s+and\s+){_SIDE})*(?:'s)?[- ]{_FIGHT}\b(?:\s+(?i:on|in|against|with)\s+{_SIDE}\b)?|"
+    rf"\b{_FIGHT}\s+(?i:on|in|against|with|between|over)\s+{_SIDE}\b|\b(?i:attacks?|strikes?|bombs?|hits?)\s+(?:Iran|Israel)\b|"
+    rf"\b(?:Middle East|Mideast|Gulf|Gulf region)\s+{_FIGHT}\b|\b(?:Middle East|Mideast) (?i:at war)\b|"
+    rf"\b{_FIGHT}\s+(?i:in|across|over)\s+(?i:the\s+)?(?:Middle East|Mideast|Gulf)\b")
+
+
+def _airspace_news(title):
+    """True for "Israel, Iran and Syria close airspace": a country that shuts its sky is a row in the
+    airspace panel, not a route. A headline about one country that also stops flights stays here."""
+    try:
+        from airspace_closures import read_headline
+    except Exception:
+        return False
+    shut = {r['country'] for r in read_headline(title) if r['kind'] in ('closed', 'partial', 'limited', 'reopened')}
+    return len(shut) > 1 or bool(shut and not re.search(r'\b(?:flights?|airports?|airlines?|carriers?)\b', title, re.I))
 
 
 def parse_headline(raw_title, link, pub_str, now=None):
@@ -867,9 +916,15 @@ def parse_headline(raw_title, link, pub_str, now=None):
         return []
     if airlines and not (_FLIGHT_CTX_RX.search(title) or status in ('Suspended', 'Cancelled', 'Extended', 'Resumed')):
         return []
-    if _NOT_ABOUT_A_ROUTE_RX.search(title):
-        rest = _PLACE_WAR_RX.sub(' ', rest)         # "Iran war drives up fuel costs" is no route to Iran
+    if not airlines and _airspace_news(title):
+        return []
+    had = rest
+    rest = _blank(rest, _PLACE_WAR_RX)
     dests, also = choose_destinations(rest, find_destinations(rest))
+    if not dests and rest != had and not _NOT_ABOUT_A_ROUTE_RX.search(title) and (
+            airlines or re.search(r'\b(?:airlines|carriers)\b', title, re.I)):
+        # An airline stops flights because of the war, and the headline names no route: the region's news.
+        dests = [(e, e['aliases'][0], 0) for e in _PROFILE['destinations'] if '(region-wide)' in e['label']]
     if not dests:
         return []
     until, until_label, kind = parse_until(title, pub)
@@ -881,8 +936,9 @@ def parse_headline(raw_title, link, pub_str, now=None):
         if not re.match(r'\s+(?:has\s+|will\s+|to\s+)?' + _STOP_VERB + r'\b', _after_airline(title, airlines[0]), re.I):
             airlines = ['Several carriers'] if len(airlines) > 1 else ['Not named']
     recs = []
+    here = {e['label'] for e, _a, _p in dests}
     for entry, alias, _pos in dests:
-        origin = find_origin(rest, entry['label'], alias)
+        origin = find_origin(rest, entry['label'], alias, skip=here)
         for a in airlines:
             recs.append({
                 'airline': a,
@@ -1327,7 +1383,8 @@ def register_flight_endpoints(app, backend, legacy_routes=None, job_name=None):
                       f"{len(fresh['resumptions'])} resumed, {fresh['raw_items']} raw items")
             except Exception as e:
                 print(f"[Flights:{backend}] scan error: {type(e).__name__}: {str(e)[:200]}")
-            time.sleep(SCAN_INTERVAL_SEC)
+            shut = (_rget(f'airspace:{backend}:closures') or {}).get('rows')
+            time.sleep(BUSY_INTERVAL_SEC if shut else SCAN_INTERVAL_SEC)
 
     threading.Thread(target=_loop, daemon=True).start()
     print(f"[Flights:{backend}] ✅ Background thread (every {SCAN_INTERVAL_SEC // 3600} h, leader only)")

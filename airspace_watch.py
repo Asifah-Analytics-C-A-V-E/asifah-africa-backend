@@ -1,6 +1,6 @@
 """
-Asifah Analytics -- Airspace Watch  v3.2.0  (SHARED MODULE -- byte-identical on all five backends)
-November 1, 2026 (v3.1.0: December 26, 2026)
+Asifah Analytics -- Airspace Watch  v3.3.0  (SHARED MODULE -- byte-identical on all five backends)
+November 1, 2026 (v3.3.0: January 2, 2027)
 
 One file, five backends. Each backend calls
     register_airspace_endpoints(app, '<backend>', legacy_route='/api/<x>/notams')
@@ -16,8 +16,13 @@ returns 403); WHA had no airspace sensor at all.
 SOURCES (no logins)
   PAPER      EASA Conflict Zone Information Bulletins (JSON + RSS) and the FAA
              "Prohibitions, Restrictions and Notices" page (SFAR + KICZ).
-             Fetched once per 6 h and SHARED through Redis (airspace:paper:shared),
-             so five backends do not each hit EASA and the FAA.
+             EASA is read once an hour and the FAA every 6 h, and both are SHARED through Redis
+             (airspace:paper:shared), so five backends do not each hit EASA and the FAA.
+             The FAA page refuses our servers (HTTP 403). We do not go round that. The Federal
+             Register, the US government's open record, gives the FAA's long-running flight bans.
+             It does not hold the FAA's urgent notices, and the page says so.
+  CLOSURES   A country that closes its own airspace or main airport, from the news
+             (airspace_closures.py, which holds the rules).
   BEHAVIOUR  Airborne aircraft per region: OpenSky Network (OAuth client creds in
              env OPENSKY_CLIENT_ID / OPENSKY_CLIENT_SECRET), else adsb.lol (no key).
              Baselines per provider, per region, same clock hour on prior days.
@@ -28,6 +33,16 @@ DOCTRINE
   Unread is not quiet. Thin coverage is labelled, not scored. No baseline -> no
   claim (3 days). One low reading is 'below normal'; 'sharp drop' needs two.
   Descriptive states only -- no ladder level is asserted from traffic.
+
+v3.3.0 (Jan 2 2027) -- what the pages missed on the first day of the new Iran strikes
+  * Closed airspace has its own rows, first in the panel (airspace_closures.py).
+  * EASA is read each hour. Copies of a shared read no longer restart the clock: the old code
+    could show a 12-hour-old read, and missed EASA's new Middle East bulletin.
+  * EASA's new status word "Suspended" means that a newer bulletin replaced the old one. It is not
+    told as "no longer active" for a place that another active bulletin still covers.
+  * One bulletin for 12 countries is one event and one card, not 12.
+  * "No new notice" is said only when EASA and the FAA were both read.
+  * FAA flight bans come from the Federal Register when the FAA page refuses us.
 
 v3.2.0 (Dec 26 2026, later the same day) -- GPS watch reads one daily file
   v3.1.0 took the GPS numbers from adsb.lol's live answers. On the live servers adsb.lol
@@ -56,7 +71,13 @@ from datetime import datetime, timezone
 
 import requests
 
-AIRSPACE_VERSION = '3.2.1'
+try:
+    import airspace_closures as closures
+except Exception as _ac_err:                      # the panel runs without the closure rows
+    print(f"[Airspace] airspace_closures not loaded: {type(_ac_err).__name__}: {str(_ac_err)[:100]}")
+    closures = None
+
+AIRSPACE_VERSION = '3.3.0'
 # v3.0.1 (Nov 3 2026): WHA region set gains Argentina, Paraguay and Canada (bulletins only,
 # traffic=False -- no extra OpenSky credits). Other backends are unaffected; the file can be
 # copied to them at any time.
@@ -83,10 +104,17 @@ PROVIDER_LABELS = {'os': 'OpenSky Network', 'al': 'adsb.lol'}
 EASA_JSON_URL = ('https://www.easa.europa.eu/en/domains/air-operations/czibs/'
                  'export-json?page&_format=json')
 EASA_RSS_URL = 'https://www.easa.europa.eu/en/domains/air-operations/czibs/feed.xml'
-EASA_PAGE_URL = 'https://www.easa.europa.eu/en/domains/international-cooperation/easa-by-country/conflict-zones'
+EASA_PAGE_URL = 'https://www.easa.europa.eu/en/domains/air-operations/czibs'
 FAA_RESTRICTIONS_URL = 'https://www.faa.gov/air_traffic/publications/us_restrictions'
+FEDREG_URL = ('https://www.federalregister.gov/api/v1/documents.json'
+              '?conditions%5Bagencies%5D%5B%5D=federal-aviation-administration'
+              '&conditions%5Bterm%5D=%22Prohibition+Against+Certain+Flights%22&conditions%5Btype%5D%5B%5D=RULE'
+              '&order=newest&per_page=40&fields%5B%5D=title&fields%5B%5D=publication_date'
+              '&fields%5B%5D=html_url&fields%5B%5D=abstract')
 
-PAPER_INTERVAL_SEC = 6 * 60 * 60      # EASA + FAA: every 6 h (shared across backends)
+PAPER_INTERVAL_SEC = 55 * 60          # EASA: once an hour, shared across backends (a bulletin can last two days)
+FAA_INTERVAL_SEC = 6 * 60 * 60        # FAA page + Federal Register: every 6 h, shared
+CLOSURES_INTERVAL_SEC = 55 * 60       # closed airspace, from the news: once an hour per backend
 HISTORY_DAYS = 8                      # traffic samples kept
 BASELINE_MIN_DAYS = 3                 # days of samples before any ratio is claimed
 THIN_COVERAGE_MEDIAN = 10             # usually fewer planes than this = too few to call a drop
@@ -248,14 +276,14 @@ REGIONS = {}
 NEIGHBOURS = {}
 PAPER_ALIASES = {}
 TRAFFIC_INTERVAL_SEC = 30 * 60
-K_LATEST = K_TRAFFIC = K_PAPER = K_CHANGES = None
+K_LATEST = K_TRAFFIC = K_PAPER = K_CHANGES = K_CLOSURES = None
 K_LEGACY = None
 
 
 def configure(backend):
     """Select the region set for this process. Called by register_airspace_endpoints."""
     global BACKEND, REGIONS, NEIGHBOURS, PAPER_ALIASES, TRAFFIC_INTERVAL_SEC
-    global K_LATEST, K_TRAFFIC, K_PAPER, K_CHANGES, K_LEGACY, AIRSPACE_USER_AGENT
+    global K_LATEST, K_TRAFFIC, K_PAPER, K_CHANGES, K_CLOSURES, K_LEGACY, AIRSPACE_USER_AGENT
     if backend not in REGION_SETS:
         raise ValueError(f'unknown backend {backend!r}; expected one of {sorted(REGION_SETS)}')
     cfg = REGION_SETS[backend]
@@ -268,6 +296,7 @@ def configure(backend):
     K_TRAFFIC = f'airspace:{backend}:traffic_history'
     K_PAPER = f'airspace:{backend}:paper_snapshot2'     # 2: names match whole words since 3.2.1
     K_CHANGES = f'airspace:{backend}:changes'
+    K_CLOSURES = f'airspace:{backend}:closures'
     K_LEGACY = 'mideast_notam_cache' if backend == 'me' else None   # v1.1.0 key, overwritten so nothing stale lingers
     AIRSPACE_USER_AGENT = (f"Mozilla/5.0 (compatible; AsifahAnalytics-{cfg['tag']}-Airspace/{AIRSPACE_VERSION}; "
                            f"+https://asifahanalytics.com)")
@@ -432,6 +461,24 @@ def parse_easa_rss(xml_text):
     return items
 
 
+_links_ok = set()
+
+
+def _working_link(url):
+    """The bulletin's own page when it opens, else EASA's list of bulletins."""
+    if url in _links_ok or url == EASA_PAGE_URL:
+        return url
+    try:
+        r = requests.get(url, headers={'User-Agent': AIRSPACE_USER_AGENT}, timeout=12, stream=True)
+        ok = r.status_code == 200
+        r.close()
+    except Exception:
+        return url                           # not known to be dead
+    if ok:
+        _links_ok.add(url)
+    return url if ok else EASA_PAGE_URL
+
+
 def fetch_easa():
     src = {'state': 'unread', 'read_at': None, 'error': None, 'count': 0, 'rss_items': 0}
     czibs = []
@@ -457,7 +504,8 @@ def fetch_easa():
             src['rss_items'] = len(rss)
             for c in czibs:
                 key = (c['country'] or c['name']).lower()
-                hits = [i for i in rss if key and _names(key.split(' (')[0], i['title'])]
+                hits = [i for i in rss if c['name'] and i['title'].lower() == c['name'].lower()] or \
+                       [i for i in rss if key and _names(key.split(' (')[0], i['title'])]
                 hits.sort(key=lambda i: i['pub'] or '', reverse=True)
                 if hits:
                     c['czib_id'] = hits[0]['czib_id']
@@ -469,6 +517,10 @@ def fetch_easa():
     except Exception as e:
         if not src['error']:
             src['error'] = f'RSS {type(e).__name__}'
+
+    for c in czibs:                          # EASA's own link to a new bulletin can be dead for hours
+        if c['status'].lower() == 'active':
+            c['source_url'] = _working_link(c['source_url'])
 
     if czibs:
         src.update(state='read', read_at=_iso(_now()), count=len(czibs))
@@ -536,17 +588,82 @@ def fetch_faa():
         r = requests.get(FAA_RESTRICTIONS_URL, headers={'User-Agent': AIRSPACE_USER_AGENT}, timeout=25)
         if r.status_code != 200:
             src['error'] = f'HTTP {r.status_code}'
-            return {}, src
+            return _fedreg_instead(src)
         sections, updated = parse_faa_page(r.text)
         if not sections:
             src['error'] = 'page read but no country sections parsed (layout change?)'
             src['state'] = 'parse_failed'
-            return {}, src
+            return _fedreg_instead(src)
         src.update(state='read', read_at=_iso(_now()), page_updated=updated, sections=len(sections))
         return sections, src
     except Exception as e:
         src['error'] = f'{type(e).__name__}: {str(e)[:120]}'
+        return _fedreg_instead(src)
+
+
+# The FAA's long-running bans (SFARs) are rules, so the Federal Register publishes each one with its
+# end date. Urgent notices (KICZ NOTAMs) are not rules and are not there.
+_FIR_PLACE = {'OIIX': 'Iran', 'ORBB': 'Iraq', 'OSTT': 'Syria', 'OYSC': 'Yemen', 'OAKX': 'Afghanistan',
+              'ZKKP': 'North Korea', 'HLLL': 'Libya', 'UKDV': 'Ukraine', 'UKFV': 'Ukraine', 'UKBV': 'Ukraine',
+              'LLLL': 'Israel', 'OJAC': 'Jordan', 'OTDF': 'Qatar', 'OKAC': 'Kuwait', 'OLBB': 'Lebanon',
+              'OMAE': 'United Arab Emirates', 'OBBB': 'Bahrain', 'OEJD': 'Saudi Arabia', 'OOMM': 'Oman',
+              'HSSS': 'Sudan', 'GOOO': 'Mali', 'SVZM': 'Venezuela', 'MUFH': 'Cuba', 'OPKR': 'Pakistan', 'OPLR': 'Pakistan'}
+_LONG_DATE = (r'((?:January|February|March|April|May|June|July|August|September|October|November|December)'
+              r'\s+\d{1,2},\s+20\d{2})')
+
+
+def parse_fedreg(payload, now=None):
+    """Federal Register search -> {place_lower: section}, only the bans still in force.
+    The newest rule for a place counts; its end is the last "to / until <date>" in the abstract."""
+    now = now or _now()
+    out, seen = {}, set()
+    docs = sorted((payload or {}).get('results') or [], key=lambda d: d.get('publication_date') or '', reverse=True)
+    for d in docs:
+        title = _squash(d.get('title'))
+        if 'certain flights' not in title.lower():
+            continue
+        m = re.search(r'(?i:territory and airspace of) ([A-Z][\w ]+)$', title)
+        places = {m.group(1).strip()} if m else {_FIR_PLACE[c] for c in re.findall(r'\b([A-Z]{4})\b', title) if c in _FIR_PLACE}
+        for place in places:
+            if place in seen:
+                continue
+            text = _squash(d.get('abstract'))
+            ends = re.findall(r'\b(?:to|until|through)\s+' + _LONG_DATE, text)
+            if title.lower().startswith('removal'):
+                seen.add(place)
+                continue
+            if not ends:
+                continue                     # a technical change; the rule before it has the date
+            seen.add(place)
+            end = datetime.strptime(ends[-1], '%B %d, %Y').replace(hour=23, minute=59, tzinfo=timezone.utc)
+            if end < now:
+                continue
+            fl = re.search(r'below (?:Flight Level )?(?:\(FL\)\s*|FL\s*)?(\d{3})\b', text.split('by all')[0])
+            out[place.lower()] = {'heading': place, 'kicz': [], 'sfar': [], 'links': [d.get('html_url') or FAA_RESTRICTIONS_URL],
+                                  'rule': {'until': _iso(end), 'below_ft': int(fl.group(1)) * 100 if fl else None,
+                                           'part': 'specified areas' in title.lower(),
+                                           'published': d.get('publication_date')}}
+    return out
+
+
+def _fedreg_instead(src):
+    """The FAA page was not read: take the long-running bans from the Federal Register. 'partial' means
+    that the FAA's urgent notices are missing, so nothing here may say "no new notice"."""
+    try:
+        r = requests.get(FEDREG_URL, headers={'User-Agent': AIRSPACE_USER_AGENT, 'Accept': 'application/json'}, timeout=25)
+        if r.status_code != 200:
+            src['error'] = f"{src['error']}; Federal Register HTTP {r.status_code}"
+            return {}, src
+        sections = parse_fedreg(r.json())
+    except Exception as e:
+        src['error'] = f"{src['error']}; Federal Register {type(e).__name__}"
         return {}, src
+    if not sections:
+        src['error'] = f"{src['error']}; Federal Register gave no rule in force"
+        return {}, src
+    src.update(state='partial', read_at=_iso(_now()), sections=len(sections), via_register=True,
+               note='FAA page not read. Long-running flight bans come from the Federal Register. Urgent FAA notices are missing.')
+    return sections, src
 
 
 # ========================================
@@ -935,6 +1052,8 @@ def _paper_for_region(key, czibs, faa_sections):
             faa['sfar'] = sorted(set(faa['sfar']) | set(sec['sfar']))
             faa['links'] = (faa['links'] + sec['links'])[:4]
             faa['headings'].append(sec['heading'])
+            if sec.get('rule'):
+                faa['rules'] = faa.get('rules', []) + [{**sec['rule'], 'place': sec['heading'], 'url': sec['links'][0]}]
     return active, faa
 
 
@@ -950,38 +1069,66 @@ def _fingerprint(region_paper):
     return out
 
 
-def diff_paper(prev, cur, now_iso):
-    """Compare fingerprints -> list of change events. First run (prev None) = no events."""
+def _bulletin_places(regions_of):
+    return _join([REGIONS[k]['name'] for k in regions_of]) if len(regions_of) <= 4 else \
+        f"{_join([REGIONS[k]['name'] for k in regions_of[:3]] + [f'{len(regions_of) - 3} more places here'])}"
+
+
+def diff_paper(prev, cur, now_iso, faa=True):
+    """Compare fingerprints -> list of change events, one per bulletin. First run (prev None) = no events.
+    faa=False: the FAA page was not read, so its entries are not compared."""
     if not prev:
         return []
-    events = []
+    events, new, gone, revised = [], {}, {}, {}
     for key, c in cur.items():
         p = prev.get(key) or {'czib': [], 'kicz': [], 'sfar': []}
         name = REGIONS[key]['name']
         pn = {x.split('|')[0]: x for x in p['czib']}
         cn = {x.split('|')[0]: x for x in c['czib']}
         for nid in cn.keys() - pn.keys():
-            events.append({'at': now_iso, 'region': key, 'kind': 'czib_new',
-                           'text': f'EASA issued a conflict-zone bulletin covering {name}.'})
+            new.setdefault(nid, []).append(key)
         for nid in pn.keys() - cn.keys():
-            events.append({'at': now_iso, 'region': key, 'kind': 'czib_withdrawn',
-                           'text': f'EASA bulletin covering {name} is no longer active.'})
+            if not cn:                       # else another active bulletin still covers this place
+                gone.setdefault(nid, []).append(key)
         for nid in cn.keys() & pn.keys():
             if cn[nid] != pn[nid]:
-                events.append({'at': now_iso, 'region': key, 'kind': 'czib_revised',
-                               'text': f'EASA revised or extended its bulletin covering {name}.'})
+                revised.setdefault(nid, []).append(key)
+        if not faa:
+            continue
         for k in sorted(set(c['kicz']) - set(p['kicz'])):
             events.append({'at': now_iso, 'region': key, 'kind': 'faa_new',
-                           'text': f'FAA listed new security NOTAM {k} for {name}.'})
+                           'text': f'The FAA listed a new security notice for {name} ({k}).'})
         for s in sorted(set(c['sfar']) - set(p['sfar'])):
             events.append({'at': now_iso, 'region': key, 'kind': 'faa_new',
-                           'text': f'FAA listed SFAR {s} for {name}.'})
+                           'text': f'The FAA listed a flight ban for {name} (SFAR {s}).'})
+    for group, kind, text in ((gone, 'czib_withdrawn', 'The EASA bulletin for {} is no longer active.'),
+                              (revised, 'czib_revised', 'EASA changed or extended its bulletin for {}.'),
+                              (new, 'czib_new', 'EASA issued a new conflict-zone bulletin for {}.')):
+        for nid, keys in group.items():
+            events.insert(0, {'at': now_iso, 'region': keys[0], 'regions': keys, 'kind': kind,
+                              'text': text.format(_bulletin_places(keys))})
     return events
 
 
-def build_lines(regions, changes, traffic_read=True):
-    """So What lines: convergence and divergence between paper and behaviour."""
+def not_read_line(sources):
+    """What the reader must know is missing, with no claim that it is quiet. None when all was read."""
+    easa, faa = ((sources or {}).get(k, {}).get('state') for k in ('easa', 'faa'))
+    parts = []
+    if easa not in ('read', 'partial'):
+        parts.append('We could not read the newest bulletins from Europe\'s regulator (EASA).')
+    if faa == 'partial':
+        parts.append('We could not read the FAA website, so its urgent notices are missing here. '
+                     'Its long-running flight bans are shown. Check the FAA page for the rest.')
+    elif faa != 'read':
+        parts.append('We could not read the FAA website, so its notices are missing here. Check the FAA page.')
+    return ' '.join(parts) or None
+
+
+def build_lines(regions, changes, traffic_read=True, closed=None, sources=None):
+    """So What lines: closed airspace first, then convergence and divergence between paper and behaviour."""
     lines = []
+    if closures and closed:
+        lines += closures.read_line(closed) + closures.ended_line(closed.get('ended') or [])
     for key, r in regions.items():
         name = r['name']
         paper = bool(r['czib']) or bool(r['faa'])
@@ -1006,24 +1153,29 @@ def build_lines(regions, changes, traffic_read=True):
     recent = [c for c in (changes or [])
               if c.get('at') and (_now() - datetime.fromisoformat(c['at'])).total_seconds() < 72 * 3600]
     for c in recent[:4]:
-        lines.append(c['text'] + ' (last 72h)')
+        lines.append(f"{c['text']} ({_gps_day(c['at'][:10])})")
+    all_read = all((sources or {}).get(k, {}).get('state') == 'read' for k in ('easa', 'faa')) if sources else True
+    missing = not_read_line(sources) if sources else None
     if not lines:
         warned = [r['name'] for r in regions.values() if r['czib'] or r['faa']]
         if warned:
-            lines.append(f"Standing regulator warnings cover {', '.join(warned)}; no new notice"
-                         + (" and no unusual drop in traffic this time." if traffic_read else
-                            ". Air traffic was not read this time."))
+            lines.append(f"Regulators already warn about {_join(warned)}."
+                         + (' There is no new notice.' if all_read else '')
+                         + (' Air traffic shows no unusual drop.' if traffic_read else ' Air traffic was not read this time.'))
+    if missing:
+        lines.append(missing)
     return lines
 
 
-def assemble(czibs, easa_src, faa_sections, faa_src, history, traffic_src, changes, gps=None, gps_src=None):
+def assemble(czibs, easa_src, faa_sections, faa_src, history, traffic_src, changes, gps=None, gps_src=None, closed=None):
     regions = {}
     for key, meta in REGIONS.items():
         active, faa = _paper_for_region(key, czibs, faa_sections)
         regions[key] = {
             'name': meta['name'], 'flag': meta['flag'], 'fir': meta['fir'],
             'czib': [{k: c.get(k) for k in ('name', 'czib_id', 'issued', 'valid_until',
-                                             'valid_until_text', 'updated', 'source_url')} for c in active],
+                                             'valid_until_text', 'updated', 'source_url', 'nid')} for c in active],
+            'closures': [r for r in (closed or {}).get('rows') or [] if r['region'] == key],
             'faa': faa,
             'traffic': (assess_region_traffic((history or {}).get(
                 f"{traffic_src.get('provider', 'os')}:{key}", []))
@@ -1044,17 +1196,24 @@ def assemble(czibs, easa_src, faa_sections, faa_src, history, traffic_src, chang
         'region_label': REGION_SETS[BACKEND]['label'] if BACKEND else None,
         'scanned_at': _iso(_now()),
         'state': state,
-        'sources': {'easa': easa_src, 'faa': faa_src, 'opensky': traffic_src},   # key kept for the page
+        'sources': {'easa': easa_src, 'faa': faa_src, 'opensky': traffic_src,    # key kept for the page
+                    'news': {k: (closed or {}).get(k) for k in ('state', 'read_at', 'error')}},
+        'closures': (closed or {}).get('rows') or [],
+        'closures_ended': (closed or {}).get('ended') or [],
+        'closures_unconfirmed': (closed or {}).get('unconfirmed') or [],
         'regions': regions,
         'changes': (changes or [])[:20],
-        'lines': build_lines(regions, changes, traffic_src.get('state') in ('read', 'partial')),
+        'lines': build_lines(regions, changes, traffic_src.get('state') in ('read', 'partial'), closed,
+                             {'easa': easa_src, 'faa': faa_src}),
         'gps_line': gps_line(regions, (gps or {}).get('date')),
         'gps_source': {**{k: (gps_src or {}).get(k) for k in ('state', 'read_at', 'error')},
                        'provider': 'adsb.lol', 'credit': ADSBLOL_CREDIT,
                        'licence': 'https://opendatacommons.org/licenses/odbl/1-0/'},
         'all_czibs_active': [{k: c.get(k) for k in ('country', 'name', 'czib_id', 'valid_until', 'source_url')}
                              for c in czibs if c['status'].lower() == 'active'],
-        'method': ('Paper: EASA conflict-zone bulletins + FAA prohibitions page. Behaviour: airborne aircraft '
+        'method': ('Closed airspace: news reports, 3 outlets in 48 hours (2 when EASA warns about the same place). '
+                   'Paper: EASA conflict-zone bulletins + FAA prohibitions page (or the Federal Register for its '
+                   'long-running bans). Behaviour: airborne aircraft '
                    'counted per region (OpenSky Network; adsb.lol if OpenSky is unreachable -- never mixed), compared with the median for the same clock hour '
                    f'on prior days (needs {BASELINE_MIN_DAYS} days). ADS-B coverage is uneven; thin regions are '
                    'labelled, not scored. GPS watch: the share of planes that report a poor GPS position '
@@ -1063,26 +1222,88 @@ def assemble(czibs, easa_src, faa_sections, faa_src, history, traffic_src, chang
     }
 
 
+def _long_day(iso):
+    d = datetime.fromisoformat(iso)
+    return f'{d:%B} {d.day}, {d.year}'
+
+
+def _easa_text(c, names):
+    what = f"EASA tells airlines to avoid this airspace: {_join(names)}." if len(names) > 1 else \
+        'EASA tells airlines about a high risk in this airspace.'
+    end = f" It is valid until {_long_day(c['valid_until'])}, unless EASA changes it first." if c.get('valid_until') else ''
+    return f"{what}{end} {c['name']}{' (' + c['czib_id'] + ')' if c.get('czib_id') else ''}."
+
+
+def _faa_text(name, rule):
+    where = f'over {_join([name])}'
+    if rule.get('part'):
+        where = f'over parts of {_join([name])}'
+    if rule.get('below_ft'):
+        where += f", below {rule['below_ft']:,} feet"
+    return f"US airlines may not fly {where}. The FAA rule ends {_long_day(rule['until'])}."
+
+
+def _page_lines(payload):
+    lines = list(payload.get('lines') or [])
+    gps = [payload['gps_line']] if payload.get('gps_line') else []
+    missing = not_read_line(payload.get('sources')) if payload.get('regions') else None
+    if missing in lines:
+        lines.remove(missing)
+    if not (payload.get('closures') or payload.get('closures_ended')):
+        return gps + lines[:2] + ([missing] if missing else []) + lines[2:]
+    keep = 1 if missing else 2
+    return lines[:1 + keep] + ([missing] if missing else []) + gps + lines[1 + keep:]
+
+
 def to_legacy_notams(payload):
-    """Shape for the existing ME widget (expects data.notams[])."""
+    """Shape for the existing page widgets (they expect data.notams[])."""
     items = []
-    for key, r in (payload.get('regions') or {}).items():
+    regs = payload.get('regions') or {}
+    for row in (payload.get('closures') or []) if closures else []:
+        kind, color = closures.TYPE[row['status']]
+        r = regs.get(row['region']) or {}
+        rng = closures.valid_range(row)
+        items.append({
+            'region': row['region'], 'country': row['country'], 'flag': row['flag'], 'icao_location': r.get('fir') or '',
+            'type': kind, 'type_color': color, 'kind': 'closure', 'status': row['status'],
+            'summary': closures.row_text(row),
+            'valid_from': row['first_report'][:10], 'valid_to': ((row.get('end') or {}).get('at') or '')[:10],
+            'valid_range': rng, 'effective': rng, 'effective_date': rng,
+            'read_at': row['read_at'], 'outlets': row['outlets'],
+            'source': f"{row['source']} and {row['outlets'] - 1} more", 'source_url': row['url'],
+        })
+    groups = {}                                   # one card per bulletin, however many countries it names
+    for key, r in regs.items():
         for c in r['czib']:
-            items.append({
-                'region': key, 'country': r['name'], 'flag': r['flag'], 'icao_location': r['fir'],
-                'type': 'EASA Conflict Zone Bulletin', 'type_color': 'red',
-                'summary': f"{c['name']}{' (' + c['czib_id'] + ')' if c.get('czib_id') else ''}. "
-                           f"{c.get('valid_until_text') or ''}".strip(),
-                'valid_from': (c.get('issued') or '')[:10], 'valid_to': (c.get('valid_until') or '')[:10],
-                'source': 'EASA', 'source_url': c.get('source_url'),
-            })
+            groups.setdefault(c.get('nid') or c['name'], (c, []))[1].append(key)
+    for c, keys in groups.values():
+        names = [regs[k]['name'] for k in keys]
+        end = f"until {_long_day(c['valid_until'])}" if c.get('valid_until') else 'no end stated'
+        rng = (f"{_long_day(c['issued'])}, {end}" if c.get('issued') else end[0].upper() + end[1:])
+        items.append({
+            'region': keys[0], 'regions': keys, 'country': names[0] if len(names) == 1 else f'{len(names)} places',
+            'countries': names, 'flag': regs[keys[0]]['flag'] if len(names) == 1 else '🌍',
+            'icao_location': regs[keys[0]]['fir'] if len(names) == 1 else '',
+            'type': 'EASA Conflict Zone Bulletin', 'type_color': 'red', 'kind': 'easa',
+            'summary': _easa_text(c, names),
+            'valid_from': (c.get('issued') or '')[:10], 'valid_to': (c.get('valid_until') or '')[:10],
+            'valid_range': rng, 'effective': rng, 'effective_date': rng,
+            'source': 'EASA', 'source_url': c.get('source_url'),
+        })
+    for key, r in regs.items():
         if r['faa']:
+            rules = r['faa'].get('rules') or []
             ids = ', '.join((['SFAR ' + s for s in r['faa']['sfar']] + r['faa']['kicz'])[:6])
+            rng = f"Until {_long_day(rules[0]['until'])}" if rules else 'In force when last read'
             items.append({
-                'region': key, 'country': r['name'], 'flag': r['flag'], 'icao_location': r['fir'],
-                'type': 'US Operator Restriction', 'type_color': 'orange',
-                'summary': f"FAA restrictions listed for US operators: {ids}.",
-                'valid_from': '', 'valid_to': '',
+                # the rule's own place: "North Korea", not our region "Korean Peninsula"
+                'region': key, 'country': _join([x['place'] for x in rules]).replace('the ', '') if rules else r['name'],
+                'flag': r['flag'] if not rules or rules[0]['place'] == r['name'] else '', 'icao_location': r['fir'] if not rules or rules[0]['place'] == r['name'] else '',
+                'type': 'FAA flight ban' if rules else 'US Operator Restriction', 'type_color': 'orange', 'kind': 'faa',
+                'summary': ' '.join(_faa_text(x['place'], x) for x in rules) if rules else
+                           f"The FAA lists limits for US airlines here: {ids}.",
+                'valid_from': '', 'valid_to': rules[0]['until'][:10] if rules else '',
+                'valid_range': rng, 'effective': rng, 'effective_date': rng,
                 'source': 'FAA', 'source_url': (r['faa']['links'] or [FAA_RESTRICTIONS_URL])[0],
             })
         t = r['traffic']
@@ -1094,6 +1315,7 @@ def to_legacy_notams(payload):
                 'summary': f"{t['now']} aircraft airborne vs ~{t['baseline']} usual for this hour "
                            f"({round((1 - t['ratio']) * 100)}% below).",
                 'valid_from': (payload.get('scanned_at') or '')[:10], 'valid_to': '',
+                'valid_range': f"Read {_long_day(payload['scanned_at'])}" if payload.get('scanned_at') else '',
                 'source': t.get('provider') or 'ADS-B',
                 'source_url': ('https://adsb.lol/' if t.get('provider') == 'adsb.lol'
                                else 'https://opensky-network.org/'),
@@ -1112,12 +1334,20 @@ def to_legacy_notams(payload):
                 'source': 'adsb.lol (ODbL)', 'source_url': 'https://adsb.lol/',
             })
     order = {'red': 0, 'orange': 1, 'yellow': 2}
-    items.sort(key=lambda x: order.get(x['type_color'], 9))
+    # Closed airspace first, then the other cards by color.
+    items.sort(key=lambda x: (0 if x.get('kind') == 'closure' else 1, order.get(x['type_color'], 9)))
     return {
         'success': True, 'state': payload.get('state', 'unread'),
         'sources': payload.get('sources'),
-        # The GPS line goes first: the pages show the first four lines.
-        'lines': ([payload['gps_line']] if payload.get('gps_line') else []) + payload.get('lines', []),
+        # The pages show the first four lines: closures and what was not read come before the GPS line.
+        'lines': _page_lines(payload),
+        'closures': [{**{k: row.get(k) for k in ('region', 'country', 'flag', 'status', 'outlets', 'url', 'source', 'last_report', 'read_at')},
+                      'type': closures.TYPE[row['status']][0], 'text': closures.row_text(row),
+                      'until': (row.get('end') or {}).get('at'), 'until_maybe': (row.get('end') or {}).get('maybe'),
+                      'until_text': closures.until_text(row)}
+                     for row in (payload.get('closures') or [])] if closures else [],
+        'warned': sorted({REGIONS[k]['name'] for k, r in regs.items() if r['czib'] and k in REGIONS}),
+        'faa_url': FAA_RESTRICTIONS_URL,
         'gps_source': payload.get('gps_source'),
         'notams': items, 'total_notams': len(items), 'count': len(items),
         'timestamp': payload.get('scanned_at'), 'data_source': 'EASA + FAA + ADS-B (OpenSky or adsb.lol)',
@@ -1129,39 +1359,88 @@ def to_legacy_notams(payload):
 # SCAN CYCLE
 # ========================================
 _paper_cache = {'czibs': [], 'easa': {'state': 'unread'}, 'faa_sections': {}, 'faa': {'state': 'unread'},
-                'at': 0}
+                'at': 0, 'faa_at': 0}
+_closed = {'data': None, 'at': 0}
+
+
+def _read_paper():
+    """EASA each hour, the FAA every 6 h, one read for all five backends. Each half has its own clock,
+    and a copy of a shared read keeps the time of that read."""
+    global _paper_cache
+    t, pc = time.time(), _paper_cache
+    need_easa = t - pc['at'] >= PAPER_INTERVAL_SEC
+    need_faa = t - pc['faa_at'] >= FAA_INTERVAL_SEC
+    if not (need_easa or need_faa):
+        return pc
+    shared = _rget(K_PAPER_SHARED) or {}
+    share = dict(shared)
+    new = dict(pc)
+    if need_easa:
+        if shared.get('czibs') and t - shared.get('at', 0) < PAPER_INTERVAL_SEC:
+            new.update(czibs=shared['czibs'], easa={**shared['easa'], 'via': 'shared cache'}, at=shared['at'])
+        else:
+            czibs, src = fetch_easa()
+            new.update(czibs=czibs, easa=src, at=t)
+            # Share only a real read: a failed fetch must not be reused by four other backends.
+            if src.get('state') in ('read', 'partial'):
+                share.update(czibs=czibs, easa=src, at=t)
+    if need_faa:
+        if shared.get('faa_sections') and t - shared.get('faa_at', 0) < FAA_INTERVAL_SEC:
+            new.update(faa_sections=shared['faa_sections'], faa={**shared['faa'], 'via': 'shared cache'}, faa_at=shared['faa_at'])
+        else:
+            sections, src = fetch_faa()
+            new.update(faa_sections=sections, faa=src, faa_at=t)
+            if src.get('state') in ('read', 'partial'):
+                share.update(faa_sections=sections, faa=src, faa_at=t)
+    if share != shared and share.get('czibs'):
+        _rset(K_PAPER_SHARED, share)
+    # A failed fetch keeps the last good read, labelled stale -- the bulletins
+    # did not vanish because EASA's server blinked.
+    if new['easa'].get('state') not in ('read', 'partial') and pc['czibs']:
+        new.update(czibs=pc['czibs'], easa={**new['easa'], 'state': 'stale', 'kept_from': pc['easa'].get('read_at')
+                                            or pc['easa'].get('kept_from')})
+    if new['faa'].get('state') not in ('read', 'partial') and pc['faa_sections']:
+        new.update(faa_sections=pc['faa_sections'], faa={**new['faa'], 'state': 'stale', 'kept_from': pc['faa'].get('read_at')
+                                                         or pc['faa'].get('kept_from')})
+    _paper_cache = new
+    return new
+
+
+def easa_countries(czibs):
+    """Countries that an active bulletin names, for the two-outlet rule in airspace_closures."""
+    out = set()
+    for key, aliases in PAPER_ALIASES.items():
+        if any(c['status'].lower() == 'active' and any(_names(a, c['country'] + ' ' + c['name']) for a in aliases) for c in czibs):
+            out |= {c[0] for c in closures._P[BACKEND].get(key, [])}
+    return out
+
+
+def _read_closures(czibs):
+    """Closed airspace from the news, once an hour. None when the module is missing."""
+    if not closures:
+        return None
+    if _closed['data'] is None:
+        _closed['data'] = _rget(K_CLOSURES)
+        seen = (_closed['data'] or {}).get('read_at')
+        _closed['at'] = datetime.fromisoformat(seen).timestamp() if seen else 0
+    if time.time() - _closed['at'] >= CLOSURES_INTERVAL_SEC:
+        try:
+            _closed['data'] = closures.scan(BACKEND, AIRSPACE_USER_AGENT, easa_countries(czibs), _closed['data'])
+            _closed['at'] = time.time() if _closed['data']['state'] in ('read', 'partial') else 0
+            _rset(K_CLOSURES, _closed['data'])
+            d = _closed['data']
+            print(f"[Airspace:{BACKEND}] closures: {d['state']} {d['queries_ok']}/{d['queries']} searches, "
+                  f"{d['headlines']} headlines, rows={[(r['country'], r['status'], r['outlets']) for r in d['rows']]}")
+        except Exception as e:
+            print(f"[Airspace:{BACKEND}] closures skipped: {type(e).__name__}: {str(e)[:160]}")
+    return _closed['data']
 
 
 def run_cycle(force_paper=False):
-    global _paper_cache
-    now = _now()
-    if force_paper or time.time() - _paper_cache['at'] >= PAPER_INTERVAL_SEC:
-        shared = _rget(K_PAPER_SHARED)
-        if shared and time.time() - shared.get('at', 0) < PAPER_INTERVAL_SEC:
-            # Another backend fetched EASA + FAA within 6 h -- reuse it.
-            czibs, easa_src = shared['czibs'], {**shared['easa'], 'via': 'shared cache'}
-            faa_sections, faa_src = shared['faa_sections'], {**shared['faa'], 'via': 'shared cache'}
-        else:
-            czibs, easa_src = fetch_easa()
-            faa_sections, faa_src = fetch_faa()
-            # Share only when EASA was read: a failed fetch must not be reused by four other
-            # backends for 6 h. (FAA's state is shared as-is -- a 403 here is a 403 there.)
-            if easa_src.get('state') in ('read', 'partial'):
-                _rset(K_PAPER_SHARED, {'czibs': czibs, 'easa': easa_src, 'faa_sections': faa_sections,
-                                       'faa': faa_src, 'at': time.time()})
-        # A failed fetch keeps the last good read, labelled stale -- the bulletins
-        # did not vanish because EASA's server blinked.
-        if easa_src.get('state') != 'read' and _paper_cache['czibs']:
-            czibs = _paper_cache['czibs']
-            easa_src = {**easa_src, 'state': 'stale', 'kept_from': _paper_cache['easa'].get('read_at')
-                        or _paper_cache['easa'].get('kept_from')}
-        if faa_src.get('state') != 'read' and _paper_cache['faa_sections']:
-            faa_sections = _paper_cache['faa_sections']
-            faa_src = {**faa_src, 'state': 'stale', 'kept_from': _paper_cache['faa'].get('read_at')
-                       or _paper_cache['faa'].get('kept_from')}
-        _paper_cache = {'czibs': czibs, 'easa': easa_src, 'faa_sections': faa_sections,
-                        'faa': faa_src, 'at': time.time()}
-    pc = _paper_cache
+    if force_paper:                               # first cycle after a start: look at the shared read again
+        _paper_cache.update(at=0, faa_at=0)
+    pc = _read_paper()
+    closed = _read_closures(pc['czibs'])
 
     counts, traffic_src = scan_traffic()
     now = _now()                                  # a slow adsb.lol pass can take minutes
@@ -1172,11 +1451,12 @@ def run_cycle(force_paper=False):
 
     gps, gps_src = load_gps()
     payload = assemble(pc['czibs'], pc['easa'], pc['faa_sections'], pc['faa'], history, traffic_src, [],
-                       gps, gps_src)
+                       gps, gps_src, closed)
 
-    # Change detection only when BOTH paper sources were read (a failed fetch is not a withdrawal).
+    # Change detection only for a source that was read (a failed fetch is not a withdrawal).
     changes = _rget(K_CHANGES) or []
-    if pc['easa'].get('state') == 'read' and pc['faa'].get('state') == 'read':
+    if pc['easa'].get('state') == 'read':
+        faa_read = pc['faa'].get('state') == 'read'
         region_paper = {k: {'czib': [c for c in pc['czibs'] if c['status'].lower() == 'active'
                                      and any(_names(a, c['country'] + ' ' + c['name'])
                                              for a in PAPER_ALIASES[k])],
@@ -1184,14 +1464,19 @@ def run_cycle(force_paper=False):
                         for k in REGIONS}
         fp = _fingerprint(region_paper)
         prev = _rget(K_PAPER)
-        events = diff_paper(prev, fp, _iso(now))
-        if events:
-            changes = (events + changes)[:CHANGES_KEEP]
+        if prev and not faa_read:                 # keep what the FAA page said when it was last read
+            for k in fp:
+                fp[k].update({f: (prev.get(k) or {}).get(f, []) for f in ('kicz', 'sfar')})
+        events = diff_paper(prev, fp, _iso(now), faa=faa_read)
+        # An older version told a replaced bulletin as "no longer active" for places that are still covered.
+        kept = [c for c in changes if not (c.get('kind') == 'czib_withdrawn' and region_paper.get(c.get('region'), {}).get('czib'))]
+        if events or kept != changes:
+            changes = (events + kept)[:CHANGES_KEEP]
             _rset(K_CHANGES, changes)
         _rset(K_PAPER, fp)
     payload['changes'] = changes[:20]
     payload['lines'] = build_lines(payload['regions'], changes,
-                                   traffic_src.get('state') in ('read', 'partial'))
+                                   traffic_src.get('state') in ('read', 'partial'), closed, payload['sources'])
 
     _rset(K_LATEST, payload)
     if K_LEGACY:
@@ -1289,4 +1574,4 @@ def register_airspace_endpoints(app, backend, legacy_route=None, job_name=None):
 
     threading.Thread(target=_loop, daemon=True).start()
     print(f"[Airspace:{backend}] ✅ Background thread (traffic every {cfg['traffic_interval_min']} min, "
-          f"paper every {PAPER_INTERVAL_SEC // 3600} h shared)")
+          f"EASA and closures hourly, FAA every {FAA_INTERVAL_SEC // 3600} h)")
