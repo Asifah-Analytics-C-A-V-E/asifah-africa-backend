@@ -1,6 +1,6 @@
 """
 redated.py -- Asifah Analytics -- SHARED MODULE (the same file on every backend)
-v1.0.0 -- 26 December 2026
+v1.2.0 -- 2 January 2027 (first version 26 December 2026)
 
 AN OLD STORY WITH A NEW DATE IS NOT THIS WEEK'S NEWS.
 
@@ -33,6 +33,14 @@ WHAT IS LEFT OUT (before any scoring)
     the Philippines page at L3. A Manila Standard item read from the outlet's
     own site or feed is not touched.
 
+  * One known old headline from one named outlet, through Google News, when other
+    outlets show its real date (_KNOWN_OLD). On Jan 2 2027 Sudinfo's "Attaque dans
+    l'Est du Burkina Faso : au moins 50 morts" led the Burkina Faso page as that
+    week's news; Euronews ran the same headline on May 27, 2022. New Vision's "US
+    slaps sanctions on Rwanda military over DR Congo" was one of DR Congo's lines;
+    The Manila Times ran it on March 3, 2026. Nothing else from these outlets is
+    touched.
+
 WHAT IS NOT LEFT OUT
   * "Peace Spring": Turkish outlets still use it as the name of an area.
   * "Olive branch" alone: it also means an offer of peace.
@@ -48,8 +56,9 @@ It calls no news source and starts no scan. It never raises.
 import re
 import threading
 import time
+import unicodedata
 
-__version__ = '1.1.0'   # Dec 28 2026: Manila Standard's Google News copies are left out
+__version__ = '1.2.0'   # Jan 2 2027: two known old headlines (Sudinfo 2022, New Vision March 2026) | 1.1.0 Dec 28 2026: Manila Standard's Google News copies are left out
 # v1.0.1 Dec 26 2026: only operation names; places and battles stay in
 COUNT_FOR = 900                     # seconds: one scan's count is not used for a later scan
 
@@ -69,6 +78,12 @@ _PAST_CAMPAIGN = re.compile(
     r"|\bzeytin dal[ıi] (?:harek[aâ]t[ıi]|operasyonu)\b"
     r"|درع الفرات|عملية غصن الزيتون",
     re.I)
+
+# (outlet, words the headline holds), lower case without accents. Google News copies only.
+_KNOWN_OLD = (
+    (re.compile(r"\bsudinfo\b"), "attaque dans l'est du burkina faso : au moins 50 morts"),          # May 27, 2022
+    (re.compile(r"\bnew ?vision\b"), "us slaps sanctions on rwanda military over dr congo"),          # March 3, 2026
+)
 
 _left_out = threading.local()
 
@@ -95,6 +110,16 @@ def _headline(a):
     return title
 
 
+def _plain(t):
+    t = unicodedata.normalize('NFKD', t.lower().replace('\u2019', "'"))
+    return re.sub(r'\s+', ' ', ''.join(c for c in t if not unicodedata.combining(c)))
+
+
+def _known_old(article):
+    outlet, head = _outlet_text(article).lower(), _plain(_headline(article))
+    return any(rx.search(outlet) and re.sub(r'\s', '', words) in re.sub(r'\s', '', head) for rx, words in _KNOWN_OLD)
+
+
 def why_redated(article):
     """A short reason when the item is an old story under a new date, else ''."""
     try:
@@ -105,6 +130,8 @@ def why_redated(article):
         link = _s(article.get('url')) or _s(article.get('link'))
         if _GOOGLE_NEWS_LINK.match(link) and _REDATED_VIA_GOOGLE.search(_outlet_text(article)):
             return 'outlet whose Google News copies are re-dated'
+        if _GOOGLE_NEWS_LINK.match(link) and _known_old(article):
+            return 'an old headline that Google News re-dated'
         m = _PAST_CAMPAIGN.search(_headline(article))
         if m:
             return 'names a past campaign (%s)' % m.group(0).lower()

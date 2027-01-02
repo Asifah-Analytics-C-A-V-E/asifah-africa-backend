@@ -32,7 +32,7 @@ import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-VERSION = '1.5.2'   # Jan 2 2027: the one that denounces, reports, suffers or repels an attack is never named as the attacker | 1.5.1 Jan 2 2027: another place's headlines are never a country's reason (Niger quoted a Hormuz story) | 1.5.0 Dec 31 2026: Ethiopia | 1.4.0 Dec 27 2026: South Africa | 1.3.0 Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
+VERSION = '1.5.3'   # Jan 2 2027: 20 or more dead in one outlet only, for a day, gives way to the next reason | 1.5.2 Jan 2 2027: the one that denounces, reports, suffers or repels an attack is never named as the attacker | 1.5.1 Jan 2 2027: another place's headlines are never a country's reason (Niger quoted a Hormuz story) | 1.5.0 Dec 31 2026: Ethiopia | 1.4.0 Dec 27 2026: South Africa | 1.3.0 Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
 
 _WORD = {0: 'monitoring', 1: 'rhetoric', 2: 'warning', 3: 'confrontation', 4: 'coercion', 5: 'active conflict',
          6: 'red line breached'}
@@ -280,6 +280,9 @@ def _saved(raw):
                     out.append(seen[key])
                 elif key:
                     seen[key]['_papers'].add((outlet(x) or '?').lower())
+                    when = _s(x.get('published') or x.get('date') or x.get('published_at'))
+                    if when and not _s(seen[key].get('published')):
+                        seen[key]['published'] = when
             for k, v in x.items():
                 if k not in _SKIP_KEYS and isinstance(v, (dict, list)):
                     walk(v, depth + 1)
@@ -290,19 +293,25 @@ def _saved(raw):
     return out
 
 
-def _old(item, days=8):
-    """True when the story is dated and older than the week the line speaks of."""
+def _age(item):
+    """How many hours ago the story was dated, or None when it carries no date that can be read."""
     d = _s(item.get('published') or item.get('date') or item.get('published_at'))
     if not d:
-        return False
+        return None
     for read in (lambda x: datetime.fromisoformat(x.replace('Z', '+00:00')), parsedate_to_datetime, lambda x: datetime.strptime(x[:8], '%Y%m%d')):
         try:
             t = read(d)
             t = t if t.tzinfo else t.replace(tzinfo=timezone.utc)
-            return (datetime.now(timezone.utc) - t).days >= days
+            return (datetime.now(timezone.utc) - t).total_seconds() / 3600
         except Exception:
             continue
-    return False
+    return None
+
+
+def _old(item, days=8):
+    """True when the story is dated and older than the week the line speaks of."""
+    h = _age(item)
+    return h is not None and h // 24 >= days
 
 
 def _about(slug, head):
@@ -735,6 +744,52 @@ def _count(h):
     return int(m.group(0).replace(',', '')) if m else next((n for w, n in small.items() if w in _toll(h).split()), 0)
 
 
+# "Attaque dans l'Est du Burkina Faso : au moins 50 morts" (Jan 2 2027): one outlet, no date on it, and the attack was in
+# May 2022. An attack with this many dead is in other outlets within a day. When it is not, the story is most likely an
+# old one with a new date, so the next best reason is given in its place.
+_MANY_DEAD, _SOON = 20, 24
+
+
+def _only_one(x, rows, raw):
+    """'' | 'new' | 'old': many dead in one outlet only, and how long that outlet has had the story to itself."""
+    n = _count(x['h'])
+    if x['s'] < 3 or n < _MANY_DEAD:
+        return ''
+    papers = {p for y in rows if y['s'] >= 3 and not y['doubt'] and _count(y['h']) * 2 >= n
+              and (not x['at'] or not y['at'] or x['at'] in y['at'] or y['at'] in x['at']) for p in y['papers']}
+    most, held = _front(raw, x['h'])
+    if len(papers | x['papers']) >= 2 or most >= 2:
+        return ''
+    hours = _age(x['a'])
+    if hours is None:                       # no date on it: believe the tracker, which held it as one outlet's word
+        return 'old' if held else ''
+    return 'new' if hours < _SOON else 'old'
+
+
+def _front(raw, h):
+    """Where this is the worst report on a front: (how many outlets the tracker counted, held by its two-outlet rule)."""
+    most, held = 0, False
+
+    def walk(x, depth):
+        nonlocal most, held
+        if depth > 5:
+            return
+        if isinstance(x, dict):
+            if isinstance(x.get('worst'), dict) and _fold(_head(x['worst'])) == h:
+                if x.get('held_by_two_outlet_rule'):
+                    held = True
+                else:
+                    most = max(most, int(x.get('outlets_at_level') or 0))
+            for k, v in x.items():
+                if k not in _SKIP_KEYS and isinstance(v, (dict, list)):
+                    walk(v, depth + 1)
+        elif isinstance(x, list):
+            for v in x[:40]:
+                walk(v, depth + 1)
+    walk(raw, 0)
+    return most, held
+
+
 def _find(slug, raw, level):
     """{'rule', 'say', 'item', 'more'} for the event that best explains the level, or
     None. 'say' is '' when the headline is clear but no sentence pattern fits it."""
@@ -778,6 +833,15 @@ def _find(slug, raw, level):
         x['n'] = len(same)
         if x['rule'] == 'changed_hands' and x['n'] < 2:         # one paper alone does not move a town
             x['say'] = ''
+    alone = {}
+    for x in rows:                                          # one headline can match more than one rule
+        alone[id(x['a'])] = alone.get(id(x['a'])) or _only_one(x, rows, raw)
+    rows = [x for x in rows if alone[id(x['a'])] != 'old']
+    if not rows:
+        return None
+    for x in rows:
+        if alone[id(x['a'])] == 'new' and x['say']:
+            x['say'] += ' Only one outlet reports it so far.'
     real = [x for x in rows if x['s'] > 0]
     if not real:
         x = min(rows, key=lambda x: (x['doubt'], not x['named'], -x['n'], x['lang'], _ORDER.get(x['rule'], 99)))
