@@ -32,7 +32,7 @@ import re
 
 import strike_words as _SW     # who struck: a state, an army, jets, drones
 
-__version__ = '1.4.0'   # Dec 27 2026 (b): each red line keeps one story, for display only (saw_tripwire()). Was 1.3.0:   # Dec 27 2026: the country named only as where attackers fled, hid or came from reads L2 at most (crossed_border()). Was 1.2.0:   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
+__version__ = '1.5.0'   # Jan 2 2027: abroad(), a headline that opens with another country ("Cameroun : ...") tells of an event there; NOT_A_CAPTURE and only_a_warning(). Was 1.4.0:   # Dec 27 2026 (b): each red line keeps one story, for display only (saw_tripwire()). Was 1.3.0:   # Dec 27 2026: the country named only as where attackers fled, hid or came from reads L2 at most (crossed_border()). Was 1.2.0:   # Dec 26 2026: happened_elsewhere(), a neighbor's event does not set a level. Was 1.1.0:   # Dec 24 2026: volume_cap(), confirmed_tripwires(), fighting_rungs(). Was 1.0.1:   # Dec 6 2026 (b): split_voice() and historical() for trackers that already run their own recency gate (Niger, CAR, DRC)
 
 VOICE_OF_DEFAULT = {
     'rt': 'voice_of_russia', 'rt france': 'voice_of_russia', 'rt en français': 'voice_of_russia',
@@ -417,6 +417,43 @@ def _unless_then_attack(m):
     return m.group(0) if _THEN_ATTACK.search(rest) and not _AFTER.search(rest) else ' '
 
 
+# v1.5.0 (Jan 2 2027): THE HEADLINE OPENS WITH ANOTHER COUNTRY.
+# "Cameroun : douze soldats tués dans une attaque jihadiste" is an attack in Cameroon. Its summary
+# named Côte d'Ivoire, and it became an attack in Côte d'Ivoire.
+_DATELINE = re.compile(r"^\W*" + _COUNTRY + r"\s*(?:[:\u2013\u2014|]|-\s)", re.I)
+
+
+def _named_or_town(text, home, places):
+    named = re.compile(r"(?<!\w)" + _named_rx(home) + r"(?!\w)", re.I)
+    return bool(named.search(text) or any(re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", text, re.I) for p in places
+                                          if not re.search(r'border|fronti', p, re.I)))
+
+
+def abroad(article, home, places=()):
+    """True when the headline places the event in another country and names neither `home`
+    nor one of its places. What the summary adds does not bring the event home."""
+    if home not in _HOME:
+        return False
+    title = _title(article)
+    return bool(_DATELINE.search(title) or _IN_COUNTRY.search(title)) and not _named_or_town(title, home, places)
+
+
+# The words after "prise" or "taken" that make it no capture: "agents formés à la prise en charge
+# des grossesses" was read as the town of Bouna taken. Add it after a list of capture words.
+NOT_A_CAPTURE = (r"(?!\w*\s+(?:en\s+(?:charge|compte|main)|de\s+(?:conscience|parole|contact|position|fonctions?|service|sang|risques?)|"
+                 r"part|place|to\s+(?:the\s+|a\s+)?(?:hospital|court|clinic)|into\s+(?:custody|care|account))(?!\w))")
+
+# "Un général alerte sur un risque d'affrontement" warns of fighting. It does not report any.
+_FIGHT = r"(?:affrontements?|attaques?|attentats?|combats?|conflits?|guerre|incursions?|clash(?:es)?|attacks?|fighting|war|conflict)"
+_WARNING = re.compile(r"(?<!\w)(?:(?:risques?|menaces?|craintes?|dangers?)\s+(?:de\s+la\s+|des\s+|d['\u2019]\s*|de\s+)(?:\w+\s+)?|"
+                      r"(?:risks?|threats?|fears?|dangers?)\s+of\s+(?:an?\s+)?(?:\w+\s+)?)" + _FIGHT + r"(?!\w)", re.I)
+
+
+def only_a_warning(title, rung_fn):
+    """True when the headline warns of fighting, and without that phrase it reports none."""
+    return bool(_WARNING.search(title or '')) and rung_fn(_WARNING.sub(' ', title)) < 3
+
+
 def _place(article, home, places=()):
     """'here', 'elsewhere' (a neighbor's event) or 'crossed' (the country is named
     only as where the attackers fled, hid or came from)."""
@@ -427,6 +464,8 @@ def _place(article, home, places=()):
     town = re.compile(r"(?<!\w)(?:" + '|'.join(re.escape(p) for p in towns) + r")(?!\w)", re.I) if towns else None
     title = _title(article)
     text = '%s. %s' % (title, article.get('description') or '')
+    if abroad(article, home, places):
+        return 'elsewhere'
     if town and town.search(text):
         return 'here'
     near, at = _border_rx(home)

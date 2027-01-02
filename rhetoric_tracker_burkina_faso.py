@@ -652,7 +652,7 @@ WEAK_TOKENS = {'traore': ['burkina', 'captain', 'capitaine', 'junta', 'junte', '
 # ── FOUR FRONTS (L5 only from here) ──────────────────────────
 _NUM = (r'(?:1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|a dozen|'
         r'dozens of|hundreds of|dizaines de|vingtaine|trentaine|centaine)')
-_TAKEN = r'(?:captured|seized|overrun|overran|falls|fell|taken|occupied|tombée?|prise|conquise|sous contrôle)'
+_TAKEN = r'(?:captured|seized|overrun|overran|falls|fell|taken|occupied|tombée?|prise|conquise|sous contrôle)' + tracker_discipline.NOT_A_CAPTURE
 FRONT_PLACES = {
     'north':  ['djibo', 'dori', 'arbinda', 'gorom-gorom', 'sebba', 'titao', 'ouahigouya', 'soum', 'oudalan',
                'seno', 'yagha', 'loroum', 'sahel region', 'région du sahel', 'aribinda'],
@@ -1254,7 +1254,7 @@ def _score_actor(articles):
         if a.get('voice') and a.get('voice') not in VOICE_OF:
             aligned += 1
         for tw_id, sev in _check_tripwires('%s %s' % (a.get('title', ''), a.get('description', ''))):
-            if not tracker_discipline.not_an_attack(a):
+            if not tracker_discipline.not_an_attack(a) and not tracker_discipline.abroad(a, 'burkina_faso', COUNTRY_GATE):
                 tracker_discipline.saw_tripwire(tw_seen, tw_id, sev, a, (tw_id, sev) in _check_tripwires(a.get('title', '')))
     scored = [a for a in articles if not _is_voice_of(a)]
     ranked = sorted(scored, key=lambda a: (not a.get('voice'), a.get('feed_weight', 1.0)), reverse=True)
