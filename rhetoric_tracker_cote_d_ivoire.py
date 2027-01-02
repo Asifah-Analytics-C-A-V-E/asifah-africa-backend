@@ -711,11 +711,14 @@ def is_cache_fresh(data):
 # MATCHING
 # ════════════════════════════════════════════════════════════
 _WB_CACHE = {}
+_RUSSE = re.compile(r'(?<![a-z0-9à-ÿ])russes?(?![a-z0-9à-ÿ])')
 
 
 def _kw_in(kw, body):
     """Substring match, with a WORD-BOUNDARY rule for short keywords
     (so 'eni' does not match inside another word and 'imf' stays the IMF)."""
+    if kw == 'russe':          # Jan 2 2027: it stands inside "Brussels"; The Brussels Times is no Russian voice
+        return _RUSSE.search(body) is not None
     if (' ' in kw) or ('-' in kw) or len(kw) > 4:
         return kw in body
     pat = _WB_CACHE.get(kw)
@@ -985,6 +988,29 @@ def _is_voice_of(a):
     return a.get('voice') in VOICE_OF
 
 
+# Jan 2 2027: "Yamoussoukro FC - CO Korhogo", a meter theft in Bouna and a children's park in Korhogo lit "Jihadist
+# pressure in the north" at ELEVATED, because the town names alone counted. A town counts for that line only beside a
+# word about security, and a match never does. The northern shield still reads every other story from the north.
+_JIHAD_GROUP = re.compile(r"jihad|djihad|jnim|gsim|islamic state|[ée]tat islamique|terroris|incursion", re.I)
+_SECURITY = re.compile(r"(?<!\w)(?:attack\w*|attaqu\w*|assault\w*|assaut\w*|ambush\w*|embuscade\w*|clash\w*|affrontement\w*|gunm[ae]n|militants?|"
+                       r"hommes arm[ée]s|groupes? arm[ée]s?|armed (?:men|groups?)|soldiers?|soldats?|troops|troupes|arm[ée]e|army|militaires?|"
+                       r"insurg\w*|extr[ée]mis\w*|abduct\w*|kidnap\w*|enlev\w*|enl[èe]vements?|explos\w*|drones?|ied|killed|tu[ée]s?|refugees?|r[ée]fugi[ée]s?)(?!\w)", re.I)
+_SPORT = re.compile(r"(?<!\w)(?:football\w*|soccer|foot|basket\w*|handball|rugby|ligue \d|ligue lonaci|championnat|coupe (?:du|d'|de)|afcon|"
+                    r"score final|compos|\d{1,2} ?- ?\d{1,2}|fc|mercato|ballon)(?!\w)", re.I)
+_SPORT_OUTLET = re.compile(r"sport|foot", re.I)
+# "AIP/ Inter/" is the state agency's world news. Its story on China, Russia and Cuba says nothing about Abidjan.
+_WORLD_NEWS = re.compile(r"aip ?/ ?inter(?:national)? ?/", re.I)
+
+
+def _is_sport(article):
+    title = _norm(article.get('title'))
+    return bool(_SPORT.search(title) or _SPORT_OUTLET.search(str(article.get('source') or ''))) and not _JIHAD_GROUP.search(title)
+
+
+def _about_jihad(article, body):
+    return not _is_sport(article) and bool(_JIHAD_GROUP.search(body) or _SECURITY.search(body))
+
+
 def _classify_article(article):
     body = _stripped_body(article)
     out = []
@@ -994,6 +1020,10 @@ def _classify_article(article):
                 w in body for w in ('base', 'military', 'militaire', 'macron', 'ambassad', 'troops', 'soldats',
                                     'coopération', 'cooperation', 'diplomat', 'paris says', 'quai')):
             # "France" is everywhere in French-language copy; count it only with a relationship word.
+            hits = 0
+        if actor_id == 'northern_jihad' and hits and not _about_jihad(article, body):
+            hits = 0
+        if actor_id in ('russia_silent', 'china_debt') and _WORLD_NEWS.search(_norm(article.get('title'))):
             hits = 0
         if hits:
             out.append((actor_id, hits))
@@ -1532,8 +1562,9 @@ def score_articles(articles, today=None):
 
     # The northern shield: every article a kinetic actor matched, split IN the north vs NEXT DOOR.
     kin, seen_u = [], set()
-    for aid in _KINETIC_ACTORS:
-        for a in by_actor[aid]:
+    north_news = [a for a in gated if not _is_sport(a) and any(_kw_in(k, _stripped_body(a)) for k in ACTORS['northern_jihad']['keywords'])]
+    for pool in [by_actor[aid] for aid in _KINETIC_ACTORS] + [north_news]:
+        for a in pool:
             if a.get('url') not in seen_u:
                 seen_u.add(a.get('url'))
                 kin.append(a)

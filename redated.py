@@ -1,6 +1,6 @@
 """
 redated.py -- Asifah Analytics -- SHARED MODULE (the same file on every backend)
-v1.2.0 -- 2 January 2027 (first version 26 December 2026)
+v1.2.1 -- 2 January 2027 (first version 26 December 2026)
 
 AN OLD STORY WITH A NEW DATE IS NOT THIS WEEK'S NEWS.
 
@@ -38,7 +38,9 @@ WHAT IS LEFT OUT (before any scoring)
     l'Est du Burkina Faso : au moins 50 morts" led the Burkina Faso page as that
     week's news; Euronews ran the same headline on May 27, 2022. New Vision's "US
     slaps sanctions on Rwanda military over DR Congo" was one of DR Congo's lines;
-    The Manila Times ran it on March 3, 2026. Nothing else from these outlets is
+    The Manila Times ran it on March 3, 2026. KSDK's "Ebola death toll in Congo
+    rises to at least 930" was DR Congo's Ebola line while the same page gave 6,710
+    deaths; AP's story is from July 20, 2026. Nothing else from these outlets is
     touched.
 
 WHAT IS NOT LEFT OUT
@@ -58,7 +60,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = '1.2.0'   # Jan 2 2027: two known old headlines (Sudinfo 2022, New Vision March 2026) | 1.1.0 Dec 28 2026: Manila Standard's Google News copies are left out
+__version__ = '1.2.1'   # Jan 2 2027 (b): KSDK's Ebola toll of July 2026 | 1.2.0 Jan 2 2027: two known old headlines (Sudinfo 2022, New Vision March 2026) | 1.1.0 Dec 28 2026: Manila Standard's Google News copies are left out
 # v1.0.1 Dec 26 2026: only operation names; places and battles stay in
 COUNT_FOR = 900                     # seconds: one scan's count is not used for a later scan
 
@@ -83,6 +85,7 @@ _PAST_CAMPAIGN = re.compile(
 _KNOWN_OLD = (
     (re.compile(r"\bsudinfo\b"), "attaque dans l'est du burkina faso : au moins 50 morts"),          # May 27, 2022
     (re.compile(r"\bnew ?vision\b"), "us slaps sanctions on rwanda military over dr congo"),          # March 3, 2026
+    (re.compile(r"\bksdk\b"), "ebola death toll in congo rises to at least 930"),                     # July 20, 2026
 )
 
 _left_out = threading.local()

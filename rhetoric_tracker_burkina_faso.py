@@ -682,8 +682,10 @@ FRONT_LADDER = [
          r'deadliest attack', r'mass casualty']),
     (3, [r'attack(?:s|ed)?', r'attaque', r'ambush', r'embuscade', r'killed', r'tués?', r'\bdead\b', r'clash(?:es)?',
          r'affrontements?', r'\bied\b', r'engin explosif', r'abduct', r'enlèvement', r'kidnap', r'drone strike',
-         r'frappe', r'besieged', r'assiégée?', r'siege', r'siège']),
-    (2, [r'threat', r'menace', r'tension', r'reinforce', r'renfort', r'deploy', r'curfew', r'couvre-feu',
+         r'frappe', r'(?<!\w)(?:lays?|laid|laying) siege', r'(?<!\w)besieg(?:es?|ing)(?!\w)', r'(?<!\w)assiège(?:nt)?(?!\w)']),
+    # Jan 2 2027: "besieged" describes Djibo since 2022 and reports no new attack ("pledges more troops and road works to
+    # besieged Djibo" read as one). "siège" in French is also a head office or a seat.
+    (2, [r'besieged', r'under siege', r'assiégée?s?(?!\w)', r'threat', r'menace', r'tension', r'reinforce', r'renfort', r'deploy', r'curfew', r'couvre-feu',
          r'incursion', r'blockade', r'blocus', r'displaced', r'déplacés']),
 ]
 _HISTORICAL_YEAR = re.compile(r'(?<!\d)(?:20(?:0[0-9]|1[0-9]|2[0-4])|19[5-9][0-9])(?!\d)')
@@ -693,7 +695,7 @@ FRONT_LADDER_RX = {fid: [(lv, [re.compile(p.replace('{towns}', _TOWN_RX[fid])) f
 # ── THE SIEGES -- the territorial ledger ─────────────────────
 BESIEGED_TOWNS = ['djibo', 'sebba', 'titao', 'arbinda', 'aribinda', 'diapaga', 'gorom-gorom', 'pama', 'mansila',
                   'solenzo', 'tougouri']
-SIEGE_WORDS = ['besieged', 'blockade', 'blockaded', 'siege', 'encircled', 'cut off', 'assiégée', 'assiégé',
+SIEGE_WORDS = ['besieged', 'besieging', 'blockade', 'blockaded', 'siege', 'encircled', 'cut off', 'assiégée', 'assiégé', 'assiège',
                'blocus', 'encerclée', 'convoy', 'convoi', 'ravitaillement', 'resupply', 'airlift', 'food shortages']
 SIEGE_STATES = ['unread', 'quiet', 'sieges_held', 'siege_pressed', 'siege_breaks']
 
